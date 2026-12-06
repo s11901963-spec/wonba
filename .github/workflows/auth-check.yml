@@ -15,4 +15,27 @@ jobs:
           echo "LOGIN: $(echo "$R" | sed 's/"token":"[^"]*"/"token":"…"/')"
           T=$(echo "$R" | jq -r '.token // empty')
           echo "ME: $(curl -sS -m 30 "$URL/api/auth/me" -H "$O" -H "authorization: Bearer $T" -w ' [HTTP %{http_code}]')"
+          echo "OWNER-EMAIL WRONG PASS: $(curl -sS -m 30 -X POST "$URL/api/auth/login" -H "$O" -H 'content-type: application/json' -d '{"email":"s11901963@gmail.com","password":"not-the-password-0"}' -w ' [HTTP %{http_code}]')"
           echo "CORS: $(curl -sS -m 30 -o /dev/null -D - -X OPTIONS "$URL/api/auth/login" -H "$O" -H 'Access-Control-Request-Method: POST' | grep -i 'access-control-allow-origin' | tr -d '\r')"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: The real sign-up and sign-in pages in a browser
+        run: |
+          pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+          cat > ui.py <<'PY'
+          import time
+          from playwright.sync_api import sync_playwright
+          S = "https://s11901963-spec.github.io/wonba/"
+          email, pw = f"ui-{int(time.time())}@example.com", "Ui-check-pass-123"
+          with sync_playwright() as p:
+              b = p.chromium.launch(); pg = b.new_page(); logs = []
+              pg.on("console", lambda m: logs.append(m.text)); pg.on("requestfailed", lambda r: logs.append("FAILED " + r.url + " " + str(r.failure)))
+              for page in ("signup.html", "login.html"):
+                  pg.goto(S + page, wait_until="load"); pg.wait_for_timeout(1000)
+                  for inp in pg.locator("form input").all():
+                      t = inp.get_attribute("type"); inp.fill(email if t == "email" else pw)
+                  pg.locator("form button, form [type=submit]").first.click(); pg.wait_for_timeout(4000)
+                  print(page.upper(), "->", pg.url, "|", pg.locator("body").inner_text()[:200].replace("\n", " "))
+              print("LOGS:", logs[:10]); b.close()
+          PY
+          python ui.py
