@@ -756,7 +756,32 @@ TOOLS.push({ name: n, description, inputSchema: { type: "object", properties: Ob
 const deepWork = text => /احترافي|أفضل نتيجة|أعلى جودة|اعلى جودة|بكل التفاصيل|professional|best result|deep work/i.test([text, ...S.hist.slice(-6).filter(m => m.role === "user").map(m => m.content)].join(" "));
 /* ---------------- chat ---------------- */
 function addMsg(node) { $("#msgs").append(node); $("#msgs").scrollTop = 1e9; return node; }
-const say = (t, c = "") => addMsg(el("div", "m " + c, t));
+/* safe Markdown for answers: everything is escaped first; code blocks get a copy button; only http(s) links */
+function mdToHtml(src) {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const blocks = [];
+  let s = String(src || "").replace(/```([\w+-]*)[ \t]*\n?([\s\S]*?)```/g, (_, lang, code) => { blocks.push({ lang, code: code.replace(/\n$/, "") }); return `\u0000${blocks.length - 1}\u0000`; });
+  s = esc(s)
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/^#{1,6}[ \t]*(.+)$/gm, "<strong class=\"md-h\">$1</strong>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
+    .replace(/^[ \t]*[*\-][ \t]+/gm, "• ")
+    .replace(/^---+$/gm, "<hr>")
+    .replace(/\n/g, "<br>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
+    const b = blocks[+i];
+    return `<div class="md-code"><div class="md-bar"><span>${esc(b.lang || "code")}</span><button type="button" class="md-copy">نسخ</button></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
+  });
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest(".md-copy"); if (!btn) return;
+  const code = btn.closest(".md-code").querySelector("code").textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
+    .catch(() => { btn.textContent = "انسخ يدوياً"; });
+});
+const say = (t, c = "") => { const d = el("div", "m " + c); if (/(^|\s)u(\s|$)/.test(c)) d.textContent = t; else d.innerHTML = mdToHtml(t); return addMsg(d); };
 function replies(bubble) { const t = bubble.textContent || ""; if (!/[?؟]/.test(t)) return;
 const row = el("div", "row qr"); for (const q of ["مسودة سريعة", "جودة عالية", "احترافية كاملة بكل التفاصيل", "ابدأ بما تراه الأفضل"]) { const b = el("button", "", q); b.onclick = () => { row.remove(); handle(q); }; row.append(b); }
 bubble.after(row); }
@@ -780,7 +805,7 @@ if (p && (p.slash || !prov)) { const r = await offline(p); if (r != null) { say(
 if (!prov) { say(p ? tr("notUnderstood") : tr("noModel") + help()); return; }
 await ensureSkills(text);
 const bubble = say("…"); S.abort = new AbortController();
-const out = await runProvider(text, prov, bubble); bubble.textContent = out; replies(bubble);
+const out = await runProvider(text, prov, bubble); bubble.innerHTML = mdToHtml(out); replies(bubble);
 S.hist.push({ role: "user", content: text }, { role: "assistant", content: out.slice(0, 3000) }); audit("assistant", `[${prov.kind}:${prov.model}] ` + out.slice(0, 400));
 } catch (e) {
 say("✗ " + (e?.message || e), "t bad");

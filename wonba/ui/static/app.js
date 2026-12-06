@@ -38,7 +38,32 @@ function openTab(name) {
 
 /* ---------------- chat ---------------- */
 const messages = $("#messages");
-function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
+/* safe Markdown for answers: everything is escaped first; code blocks get a copy button; only http(s) links */
+function mdToHtml(src) {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const blocks = [];
+  let s = String(src || "").replace(/```([\w+-]*)[ \t]*\n?([\s\S]*?)```/g, (_, lang, code) => { blocks.push({ lang, code: code.replace(/\n$/, "") }); return `\u0000${blocks.length - 1}\u0000`; });
+  s = esc(s)
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/^#{1,6}[ \t]*(.+)$/gm, "<strong class=\"md-h\">$1</strong>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
+    .replace(/^[ \t]*[*\-][ \t]+/gm, "• ")
+    .replace(/^---+$/gm, "<hr>")
+    .replace(/\n/g, "<br>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
+    const b = blocks[+i];
+    return `<div class="md-code"><div class="md-bar"><span>${esc(b.lang || "code")}</span><button type="button" class="md-copy">نسخ</button></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
+  });
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest(".md-copy"); if (!btn) return;
+  const code = btn.closest(".md-code").querySelector("code").textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
+    .catch(() => { btn.textContent = "انسخ يدوياً"; });
+});
+function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; if (cls === "final" || (cls === "" && text)) m.innerHTML = mdToHtml(text); else m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
 $("#chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const t = $("#chat-input").value.trim(); if (!t) return;
@@ -434,7 +459,7 @@ function handle(ev) {
       let m = deltas.get(ev.task_id); if (!m) { m = addMsg("", ""); deltas.set(ev.task_id, m); }
       m.textContent += ev.text || ""; break; }
     case "assistant_message": {
-      const m = deltas.get(ev.task_id); if (m) { m.textContent = ev.text; deltas.delete(ev.task_id); if (ev.final) m.classList.add("final"); }
+      const m = deltas.get(ev.task_id); if (m) { m.innerHTML = mdToHtml(ev.text); deltas.delete(ev.task_id); if (ev.final) m.classList.add("final"); }
       else addMsg(ev.final ? "final" : "", ev.text); break; }
     case "tool_start": {
       const m = el("div", "msg tool", `🔧 ${ev.tool} — ${ev.summary || ""} `); m.dir = "auto"; m.appendChild(riskBadges(ev.risk && ev.risk.categories));
