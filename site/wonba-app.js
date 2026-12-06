@@ -785,14 +785,34 @@ function mdToHtml(src) {
     .replace(/\n/g, "<br>");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
     const b = blocks[+i];
-    return `<div class="md-code"><div class="md-bar"><span>${esc(b.lang || "code")}</span><button type="button" class="md-copy">نسخ</button></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
+    const prev = /^(html?|svg)$/i.test(b.lang) || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(b.code);
+    return `<div class="md-code" data-lang="${esc(b.lang || "")}"><div class="md-bar"><span>${esc(b.lang || "code")}</span><span class="md-acts">${prev ? '<button type="button" class="md-prev">▶ معاينة</button>' : ""}<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button></span></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
   });
 }
+/* code blocks in answers: copy, download as a file, and a live preview of HTML/SVG in a sealed frame */
+const CODE_EXT = { html: "html", htm: "html", css: "css", js: "js", javascript: "js", ts: "ts", typescript: "ts", jsx: "jsx", tsx: "tsx",
+  python: "py", py: "py", json: "json", bash: "sh", sh: "sh", shell: "sh", powershell: "ps1", ps1: "ps1", bat: "bat", cmd: "bat",
+  sql: "sql", java: "java", c: "c", cpp: "cpp", "c++": "cpp", cs: "cs", csharp: "cs", go: "go", rust: "rs", rs: "rs", php: "php",
+  ruby: "rb", rb: "rb", kotlin: "kt", swift: "swift", dart: "dart", yaml: "yml", yml: "yml", xml: "xml", svg: "svg",
+  md: "md", markdown: "md", csv: "csv", txt: "txt" };
 document.addEventListener("click", (e) => {
-  const btn = e.target.closest && e.target.closest(".md-copy"); if (!btn) return;
-  const code = btn.closest(".md-code").querySelector("code").textContent;
-  (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
-    .catch(() => { btn.textContent = "انسخ يدوياً"; });
+  const btn = e.target.closest && e.target.closest(".md-copy, .md-dl, .md-prev"); if (!btn) return;
+  const box = btn.closest(".md-code"), code = box.querySelector("code").textContent, lang = (box.dataset.lang || "").toLowerCase();
+  if (btn.classList.contains("md-copy")) {
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
+      .catch(() => { btn.textContent = "انسخ يدوياً"; });
+  } else if (btn.classList.contains("md-dl")) {
+    const ext = CODE_EXT[lang] || (/^\s*<(!doctype|html)/i.test(code) ? "html" : "txt");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([code], { type: "text/plain;charset=utf-8" }));
+    a.download = "wonba-code." + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } else {
+    let f = box.querySelector("iframe.md-frame");
+    if (f) { f.remove(); btn.textContent = "▶ معاينة"; return; }
+    f = document.createElement("iframe"); f.className = "md-frame"; f.title = "معاينة";
+    f.setAttribute("sandbox", "allow-scripts allow-forms");     // no same-origin: the preview cannot reach this page
+    f.srcdoc = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
+    box.append(f); btn.textContent = "✕ إغلاق المعاينة";
+  }
 });
 const say = (t, c = "") => { const d = el("div", "m " + c); if (/(^|\s)u(\s|$)/.test(c)) d.textContent = t; else d.innerHTML = mdToHtml(t); return addMsg(d); };
 function replies(bubble) { const t = bubble.textContent || ""; if (!/[?؟]/.test(t)) return;
