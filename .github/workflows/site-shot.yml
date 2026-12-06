@@ -1,0 +1,35 @@
+# Real pictures of the live site (by hand): asks the real server one question and keeps
+# the screenshots on the "shots" branch, so progress can be shown with real pictures.
+name: site-shot
+on:
+  workflow_dispatch:
+    inputs:
+      level: { description: "max | strong | medium | light | fast", default: "fast" }
+      question: { description: "the question", default: "اكتب لي كود HTML لزر أزرق بسيط" }
+      page: { description: "page of the site", default: "app.html" }
+permissions:
+  contents: write
+concurrency: { group: site-shot, cancel-in-progress: false }
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Browser
+        run: pip install -q playwright && python -m playwright install --with-deps chromium
+      - name: Ask the live site and take pictures
+        env: { LEVEL: "${{ inputs.level }}", Q: "${{ inputs.question }}", PAGE: "${{ inputs.page }}" }
+        run: python scripts/site_shot.py
+      - name: Keep the pictures on the shots branch
+        if: always()
+        run: |
+          ls shots/*.png >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp shots/*.png /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+          cp /tmp/out/*.png .
+          git add *.png && git commit -qm "Pictures of the live site ($LEVEL)" && git push -q origin shots
+        env: { LEVEL: "${{ inputs.level }}" }
