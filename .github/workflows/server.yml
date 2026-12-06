@@ -31,7 +31,11 @@ jobs:
         if: steps.ready.outputs.ok == 'true'
         run: |
           ACC=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=5" | jq -r '.result[0].id // empty')
-          if [ -n "$ACC" ]; then echo "::add-mask::$ACC"; echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> "$GITHUB_ENV"; echo "account found from the key"; else echo "using the CLOUDFLARE_ACCOUNT_ID secret"; fi
+          if [ -z "$ACC" ]; then        # the secret, even pasted with spaces or as the whole dashboard address
+            ACC=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1 | tr 'A-F' 'a-f')
+            echo "account from the secret: length $(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | wc -c), 32-character id inside: $([ -n "$ACC" ] && echo yes || echo no)"
+          else echo "account found from the key"; fi
+          if [ -n "$ACC" ]; then echo "::add-mask::$ACC"; echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> "$GITHUB_ENV"; fi
       - name: workers.dev address (create one if the account has none)
         if: steps.ready.outputs.ok == 'true'
         run: |
