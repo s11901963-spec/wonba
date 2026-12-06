@@ -267,8 +267,69 @@ async function refreshStatus() {
   return st;
 }
 
+/* ---------------- live computer dashboard ---------------- */
+const INPUT_TOOLS = /^(mouse_|keyboard_|key_press|ui_click|ui_set_text|window_|browser_|app_launch|app_open|app_close)/;
+const LIVE = { steps: 0, done: 0, pending: new Map() };
+function liveItem(id, text, cls, max = 60) {
+  const ul = $(id); if (!ul) return; const li = el("li", cls || "", text); li.dir = "auto"; ul.prepend(li);
+  while (ul.children.length > max) ul.lastChild.remove();
+}
+function liveApprovals() {
+  const ul = $("#live-approvals"); ul.replaceChildren(...[...LIVE.pending.values()].map(r => { const li = el("li", "", `${r.tool}: ${r.summary || ""}`); li.dir = "auto"; return li; }));
+  $("#live-apcount").textContent = LIVE.pending.size; $("#live-apcount").classList.toggle("hidden", !LIVE.pending.size);
+}
+function liveEvent(ev) {
+  const t = fmtTime(ev.ts);
+  if (ev.type === "tool_start") {
+    LIVE.steps += 1; $("#live-step").textContent = `${t} ▶ ${ev.tool}: ${ev.summary || ""}`;
+    $("#live-prog").style.width = Math.min(95, LIVE.steps * 8) + "%";
+    liveItem("#live-timeline", `${t} ▶ ${ev.tool}: ${ev.summary || ""}`);
+    if (INPUT_TOOLS.test(ev.tool)) liveItem("#live-input", `${t} ${ev.tool}: ${ev.summary || ""}`);
+  } else if (ev.type === "tool_end") {
+    liveItem("#live-timeline", `${t} ${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.duration}s)`, ev.ok ? "" : "muted");
+    if (!ev.ok) liveItem("#live-errors", `${t} ${ev.tool}: ${ev.error || ev.status}`);
+  } else if (ev.type === "approval_request") { LIVE.pending.set(ev.request.id, ev.request); liveApprovals(); }
+  else if (ev.type === "approval_resolved") { LIVE.pending.delete(ev.request_id); liveApprovals(); }
+  else if (ev.type === "task_status") {
+    $("#live-task").textContent = `${(ev.goal || ev.task_id || "").slice(0, 120)} — ${STATUS_AR[ev.status] || ev.status}`;
+    if (ev.status === "running" || ev.status === "queued") { LIVE.steps = 0; $("#live-prog").style.width = "3%"; }
+    if (["completed", "failed", "stopped", "denied", "blocked", "unverified", "incomplete"].includes(ev.status)) {
+      $("#live-prog").style.width = "100%";
+      liveItem(ev.status === "completed" ? "#live-done" : "#live-errors", `${t} ${(ev.goal || ev.task_id || "").slice(0, 80)} — ${STATUS_AR[ev.status] || ev.status}`);
+    }
+  } else if (ev.type === "stopped") liveItem("#live-errors", `${t} ⏹ ${ev.reason || "إيقاف طارئ"}`);
+}
+let liveTimer = null, liveBusy = false;
+async function liveTick() {
+  clearTimeout(liveTimer);
+  const on = $("#tab-live").classList.contains("active") && $("#live-on").checked;
+  if (on && !liveBusy) {
+    liveBusy = true;
+    try {
+      const r = await fetch("/api/live/screen?ts=" + Date.now(), { headers: { "X-WONBA-Token": TOKEN } });
+      if (r.ok) { const u = URL.createObjectURL(await r.blob()); const img = $("#live-img"); const old = img.src; img.src = u; if (old.startsWith("blob:")) URL.revokeObjectURL(old); $("#live-none").classList.add("hidden"); img.classList.remove("hidden"); }
+      else { const j = await r.json().catch(() => ({})); $("#live-none").textContent = "لا يمكن عرض الشاشة: " + (j.error || r.status); $("#live-none").classList.remove("hidden"); $("#live-img").classList.add("hidden"); }
+      const s = await api("GET", "/api/live/state");
+      if (s.ok) {
+        const fg = s.foreground || {}; $("#live-app").textContent = fg.title ? `${fg.title}${fg.process ? " — " + fg.process : ""}` : (fg.error || "—");
+        $("#live-mouse").textContent = s.mouse ? `الماوس: ${s.mouse.x}, ${s.mouse.y}` : "";
+        $("#live-meta").textContent = new Date().toLocaleTimeString() + (s.stopped ? " — ⏹ متوقف" : "");
+        $("#live-bwrap").classList.toggle("hidden", !(s.browser && s.browser.open));
+        if (s.browser && s.browser.open) {
+          $("#live-burl").textContent = s.browser.url || "";
+          const rb = await fetch("/api/live/browser?ts=" + Date.now(), { headers: { "X-WONBA-Token": TOKEN } });
+          if (rb.ok) { const u = URL.createObjectURL(await rb.blob()); const im = $("#live-bimg"); const old = im.src; im.src = u; if (old.startsWith("blob:")) URL.revokeObjectURL(old); }
+        }
+      }
+    } catch (e) { /* the engine restarted: try again next tick */ }
+    liveBusy = false;
+  }
+  liveTimer = setTimeout(liveTick, on ? 1500 : 3000);
+}
+
 /* ---------------- events ---------------- */
 function handle(ev) {
+  liveEvent(ev);
   switch (ev.type) {
     case "user_message": addMsg("user", ev.text); break;
     case "assistant_delta": {
@@ -362,6 +423,7 @@ $("#btn-keys").onclick = async () => {
 };
 
 (async function init() {
+  liveTick();
   loadLevels().catch(() => {});
   loadSetup().catch(() => {});
   const st = await refreshStatus();

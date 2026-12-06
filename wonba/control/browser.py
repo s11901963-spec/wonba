@@ -204,6 +204,21 @@ class BrowserController:
             return {"path": str(out), "url": self._page.url}
         return self._call(go)
 
+    def view(self) -> bytes | None:
+        """The current page as a JPEG for the live view (None when no page is open)."""
+        if self._page is None or self._thread is None:
+            return None
+        return self._call(lambda: None if self._page is None or self._page.is_closed()
+                          else self._page.screenshot(type="jpeg", quality=60), timeout=15)
+
+    def state(self) -> dict:
+        if self._page is None:
+            return {"open": False}
+        try:
+            return self._call(lambda: {"open": True, "url": self._page.url, "title": self._page.title()}, timeout=10)
+        except Exception:  # noqa: BLE001
+            return {"open": False}
+
     def back(self) -> dict:
         return self._call(lambda: (self._page.go_back(wait_until="domcontentloaded") or True) and self._snapshot())
 

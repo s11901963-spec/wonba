@@ -23,6 +23,7 @@
 </header>
 <nav id="tabs">
   <button data-tab="chat" class="active">المحادثة <span id="appr-count" class="count hidden"></span></button>
+  <button data-tab="live">🖥️ مراقبة حية</button>
   <button data-tab="terminal">الطرفية</button>
   <button data-tab="files">الملفات</button>
   <button data-tab="monitor">المتابعة</button>
@@ -65,6 +66,28 @@
       <select id="level" class="level" title="مستوى النموذج"></select>
       <button type="submit" id="chat-send">إرسال</button>
     </form>
+  </section>
+
+  <section id="tab-live" class="tab">
+    <div class="live">
+      <div class="live-main">
+        <div class="toolbar"><strong>الشاشة الآن</strong><span id="live-meta" class="muted small"></span><span class="spacer"></span>
+          <label class="chk"><input type="checkbox" id="live-on" checked> بث مباشر</label></div>
+        <div class="screen"><img id="live-img" alt="شاشة الكمبيوتر"><div id="live-none" class="muted hidden"></div></div>
+        <div id="live-bwrap" class="hidden"><div class="toolbar"><strong>متصفح WONBA</strong><span id="live-burl" class="muted small" dir="ltr"></span></div>
+          <div class="screen"><img id="live-bimg" alt="متصفح WONBA"></div></div>
+      </div>
+      <div class="live-side">
+        <div class="card"><h3>التطبيق الحالي</h3><div id="live-app" class="muted">—</div><div id="live-mouse" class="muted small"></div></div>
+        <div class="card"><h3>المهمة الحالية</h3><div id="live-task" class="muted">لا توجد مهمة.</div>
+          <div class="bar"><div id="live-prog" style="width:0%"></div></div><div id="live-step" class="small" dir="auto"></div></div>
+        <div class="card warn-card"><h3>⚠ بانتظار موافقتك <span id="live-apcount" class="count hidden"></span></h3><ul id="live-approvals" class="list small"></ul></div>
+        <div class="card"><h3>🖱️ الماوس والكيبورد والمتصفح</h3><ul id="live-input" class="list small"></ul></div>
+        <div class="card"><h3>سجل الإجراءات</h3><ul id="live-timeline" class="list small"></ul></div>
+        <div class="card"><h3>❌ الأخطاء</h3><ul id="live-errors" class="list small"></ul></div>
+        <div class="card"><h3>✅ المهام المكتملة</h3><ul id="live-done" class="list small"></ul></div>
+      </div>
+    </div>
   </section>
 
   <section id="tab-terminal" class="tab">

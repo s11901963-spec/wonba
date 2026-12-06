@@ -796,6 +796,63 @@ def _projects(h, q, b):
     return {"ok": True, "projects": h.mod("projects").list()}
 
 
+@route("GET", r"/api/live/screen")
+def _live_screen(h, q, b):
+    """The real screen right now, as a small JPEG (kept in memory, never saved)."""
+    import io
+    import sys
+    try:
+        from PIL import ImageGrab
+        if os.name == "nt":
+            img = ImageGrab.grab(all_screens=True)
+        elif sys.platform == "darwin":
+            img = ImageGrab.grab()
+        elif os.environ.get("DISPLAY"):
+            img = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+        else:
+            return {"ok": False, "error": "no screen on this computer (no display)", "_status": 503}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": f"screen capture failed: {e}", "_status": 503}
+    img.thumbnail((1280, 1280))
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, "JPEG", quality=70)
+    h._send(200, buf.getvalue(), "image/jpeg")
+    return None
+
+
+@route("GET", r"/api/live/browser")
+def _live_browser(h, q, b):
+    br = getattr(h.app, "browser", None)
+    data = br.view() if br is not None else None
+    if not data:
+        return {"ok": False, "error": "WONBA's browser is not open", "_status": 404}
+    h._send(200, data, "image/jpeg")
+    return None
+
+
+@route("GET", r"/api/live/state")
+def _live_state(h, q, b):
+    app = h.app
+    out = {"ok": True, "stopped": app.stop.stopped, "pending_approvals": len(app.approvals.pending())}
+    d = getattr(app, "desktop", None)
+    if d is not None:
+        try:
+            out["foreground"] = d.foreground()
+        except Exception as e:  # noqa: BLE001
+            out["foreground"] = {"error": str(e)[:200]}
+        try:
+            pg = d._pg()
+            pos = pg.position()
+            out["mouse"] = {"x": pos[0], "y": pos[1]}
+        except Exception:  # noqa: BLE001
+            out["mouse"] = None
+    br = getattr(app, "browser", None)
+    out["browser"] = br.state() if br is not None else {"open": False}
+    ag = getattr(app, "agent", None)
+    out["task"] = getattr(ag, "current", None) if ag is not None else None
+    return out
+
+
 @route("GET", r"/api/screenshots/([\w.-]+\.(?:png|jpg|jpeg))")
 def _screenshot(h, q, b, name):
     f = h.app.data_dir / "screenshots" / name
