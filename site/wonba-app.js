@@ -460,6 +460,39 @@ function checkLimit(p) { if (p.limit && p.usage?.day === today() && p.usage.toke
 const stripThink = t => (t || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 function textCalls(c) { if (!c) return null; const m = c.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/) || c.match(/<tool_call>\s*(\{[\s\S]*?\})\s*<\/tool_call>/) || (c.trim().startsWith("{") ? [0, c.trim()] : null);
 if (!m) return null; try { const j = JSON.parse(m[1]), name = j.tool || j.name; return name && T[name] ? [{ name, arguments: j.arguments || j.args || j.parameters || {} }] : null; } catch { return null; } }
+/* talk or task: a question or a chat gets a direct, quick answer with no tools; only a request to make, add, change,
+   run or open something starts the tools. The depth of the answer follows the user: "فكر بعمق" or "باختصار". */
+const TASK_RX = new RegExp([
+"(أنشئ|انشئ|انشى|أنشى|اصنع|ابن|ابني|سوّ|سوي|سو|صمم|جهّز|جهز|برمج)\\s+(لي\\s+)?\\S*\\s*(موقع|مشروع|تطبيق|لعب|ملف|مجلد|برنامج|صفح|متجر|سكربت|داشبورد|نظام)",
+"(أضف|اضف|ضيف|ضف|زد|عدّل|عدل|غيّر|غير|حسّن|حسن|صلّح|صلح|احذف|امسح|احفظ|انقل|انسخ|رتّب|رتب)\\s+.{0,40}(ملف|ملفات|صفح|مجلد|ميز|قسم|زر|كود|الموقع|المشروع|التطبيق|اللعبة|الواجهة|المظهر|ألوان|الالوان|الألوان)",
+"(^|\\s)(شغّل|شغل|نفّذ|نفذ|ثبّت|ثبت|افتح|اعرض الملفات|اعرض المجلد)(\\s|$)",
+"\\b(create|build|make|scaffold)\\b.{0,30}\\b(site|website|app|project|game|file|folder|page|store)\\b",
+"\\b(add|edit|change|fix|delete|remove|save|rename)\\b.{0,30}\\b(files?|folder|page|feature|section|button|code|site|project|app)\\b",
+"\\b(run|install|open|execute)\\b", "\\.(html|css|js|py|json|txt|md|ts|jsx|tsx)(\\s|$)"].join("|"), "iu");
+const isTask = text => TASK_RX.test(text) || (S.lastMode === "task" && text.trim().length < 50 && /^(نعم|اي|إي|أيوه|ايوه|تمام|ابدأ|ابدا|كمل|كمّل|استمر|يلا|موافق|اوكي|ok|yes|go|continue|مسودة سريعة|جودة عالية|احترافية كاملة بكل التفاصيل|ابدأ بما تراه الأفضل)/iu.test(text.trim()));
+function depthOf(text) {
+if (/(فكر|فكّر)\s*(بعمق|زين|كويس|عدل|بتمعن)|بعمق|بتعمق|تعمّق|تعمق|خذ وقتك|بالتفصيل|بالتفاصيل|مفصّل|مفصل|اشرح.{0,10}(كامل|زين)|حلل|حلّل|think\s+(hard|deep)|in\s+detail|step\s+by\s+step/iu.test(text)) return "deep";
+if (/باختصار|بإختصار|مختصر|بسرعة|بسرعه|بكلمة|بكلمتين|سطر واحد|جملة وحدة|briefly|quick(ly)?|tl;?dr|short/iu.test(text)) return "short";
+return "normal";
+}
+function chatSys(text) {
+const d = depthOf(text);
+return `You are WONBA, a smart, friendly assistant. This is a conversation, not a task: answer the user's message directly. Do not start projects, create files or plan builds unless the user asks to make something.
+Understand what the user really means even when the wording is loose or in Saudi dialect. Reply in the user's language and dialect (Arabic if they write Arabic).
+${d === "deep" ? "The user wants you to think hard: reason carefully step by step, consider other angles and edge cases, then give a thorough, well-organized answer." : d === "short" ? "The user wants it short: answer in one to three sentences, no lists, no extras." : "Be natural and to the point, like a knowledgeable friend: start with the answer, keep it short unless the question needs more, use lists or headings only when they help."}
+Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons). Never invent facts, numbers, links or contacts; if you are not sure, say so.`;
+}
+async function chatOnce(text, p, bubble) {
+const key = await getKey(p), base = p.base.replace(/\/$/, "");
+if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من القائمة ☰ ← النماذج (يُحفظ على جهازك فقط)`);
+checkLimit(p); bubble.textContent = depthOf(text) === "deep" ? "… يفكر بعمق" : "… يكتب";
+const messages = [{ role: "system", content: chatSys(text) }, ...S.hist.slice(-12), { role: "user", content: text }];
+const r = p.kind === "server" ? await serverJSON({ model: p.model, messages }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.5 }, key);
+meter(p, r.usage); for (const st of r.search_log || []) audit("tool", (st.step === "read" ? "read_page " : "web_search ") + String(st.detail || "").slice(0, 300));
+const fin = r.choices?.[0]?.finish_reason;
+return stripThink(r.choices?.[0]?.message?.content) || (fin === "length" ? "✗ الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
+: fin === "content_filter" ? "✗ النموذج رفض هذا الطلب." : "✗ ما وصل رد من النموذج. جرّب مرة ثانية أو اختر مستوى آخر.");
+}
 async function runProvider(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
 if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من القائمة ☰ ← النماذج (يُحفظ على جهازك فقط)`);
@@ -826,9 +859,9 @@ function sys() { return `You are WONBA, an agent that performs real work on the 
 Workspace folder: ${S.full ? S.ws : "browser workspace"}. Shell: ${S.full ? (S.win ? "PowerShell (Windows)" : "sh") : "only JavaScript via run_command 'node file.js'"}.
 Rules: act through tools; never claim an action, file or result that no tool returned; if a tool fails say so plainly.
 Verify before claiming success (read the file back, run the program/tests, check_website). For websites: create_website or write files, then check_website, then preview_html${S.full ? " and open_path index.html" : ""}.
-QUALITY FIRST: for anything non-trivial to build (a game, app, website, program, document, project) do NOT build immediately.
-First answer with a short plan and 2-4 numbered questions (quality level: quick draft / polished / professional; must-have features; look and colors; platform) and STOP to wait,
-unless the user already gave these details or says to start directly. After the answers: build carefully in steps (structure, features, polish), keep everything in real files,
+ADDING FILES: when the user asks to add files or features to something that exists, do not ask: list_files and read_file to understand the project, decide yourself which files are needed, write them, wire them in (links, imports), and verify.
+QUALITY FIRST: only for a big brand-new build (a whole game, app or website) whose request is vague, first answer with a short plan and at most 3 numbered questions and STOP to wait;
+if the user gave enough details or says to start, build directly. After the answers: build carefully in steps (structure, features, polish), keep everything in real files,
 test it (check_website, run the code), fix problems, then show it with preview_html. Prefer a complete, polished, working result over speed.
 Appearance: when the user asks to change how WONBA itself looks (nicer UI, colors, logo, name, welcome text, layout), call look_get then look_update (it previews live and asks approval); ${isOwner() ? "owner mode is ON: approved looks publish to every visitor" : "owner mode is off: changes apply to this browser only"}. Make it elegant: one consistent palette, good contrast, RTL intact.
 ${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
@@ -840,9 +873,9 @@ try {
 const p = parse(text); let prov = curProv(); S.halt = false;
 if (p && (p.slash || !prov)) { const r = await offline(p); if (r != null) { say(r); chAdd("a", String(r)); S.hist.push({ role: "user", content: text }, { role: "assistant", content: String(r).slice(0, 2000) }); return; } }
 if (!prov) { const t = p ? tr("notUnderstood") : tr("noModel") + help(); say(t); chAdd("a", t); return; }
-await ensureSkills(text);
+const task = isTask(text); if (task) await ensureSkills(text);
 const bubble = say("…"); S.abort = new AbortController();
-const out = await runProvider(text, prov, bubble); bubble.innerHTML = mdToHtml(out); replies(bubble); chAdd("a", out);
+const out = task ? await runProvider(text, prov, bubble) : await chatOnce(text, prov, bubble); bubble.innerHTML = mdToHtml(out); if (task) replies(bubble); chAdd("a", out); S.lastMode = task ? "task" : "chat";
 S.hist.push({ role: "user", content: text }, { role: "assistant", content: out.slice(0, 3000) }); audit("assistant", `[${prov.kind}:${prov.model}] ` + out.slice(0, 400));
 } catch (e) {
 say("✗ " + (e?.message || e), "t bad"); chAdd("a", "✗ " + (e?.message || e));
