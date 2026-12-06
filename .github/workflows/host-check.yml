@@ -1,0 +1,17 @@
+# Fetches a few addresses from GitHub's network and prints status + start of body (by hand).
+name: host-check
+on:
+  workflow_dispatch:
+    inputs:
+      urls: { description: "space-separated URLs", required: true, default: "https://wonba.s11901963.workers.dev/login https://wonba.s11901963.workers.dev/health https://s11901963-spec.github.io/wonba/assets/api-fallback.js" }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in ${{ inputs.urls }}; do
+            echo "=== $u"
+            curl -sS -m 30 -L -D /tmp/h -o /tmp/b "$u" -w 'HTTP %{http_code} -> %{url_effective}\n' || true
+            grep -iE '^(HTTP|location|content-type|server)' /tmp/h | tr -d '\r' | head -6
+            head -c 600 /tmp/b; echo
+          done
