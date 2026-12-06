@@ -19,6 +19,8 @@ def free_port() -> int:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):        # the app's log has Arabic; a Windows console may be cp1252
+        stream.reconfigure(encoding="utf-8", errors="replace")
     exe = sys.argv[1]
     port = free_port()
     home = tempfile.mkdtemp(prefix="wonba-smoke-")
