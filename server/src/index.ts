@@ -409,6 +409,45 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
   return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);
 }
 
+/* ---------------- websites from code: a page from the chat gets its own address ---------------- */
+
+const PAGE_MAX = 400_000;
+const pageInput = z.object({ html: z.string().min(1).max(PAGE_MAX), title: z.string().max(120).optional(), id: z.string().regex(/^[a-z0-9]{10}$/u).optional() });
+
+async function publishPage(req: Request, env: Env): Promise<Response> {
+  const parsed = pageInput.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return fail(req, env, 400, "الصفحة فاضية أو أكبر من 400 KB.");
+  const caller = await identify(req, env);
+  const daily = caller.kind === "anon" ? 10 : 100;
+  if (tooFast(`pages:${caller.subject}`, daily, 86_400_000) && caller.kind !== "owner") return fail(req, env, 429, "وصلت لحد نشر الصفحات اليوم.");
+  const { html, title = "" } = parsed.data;
+  let id = parsed.data.id ?? "";
+  if (id !== "") {                       // updating a page: only the one who made it
+    const row = await env.DB.prepare("SELECT owner FROM pages WHERE id = ?").bind(id).first<{ owner: string }>();
+    if (row === null || row.owner !== caller.subject) id = "";
+  }
+  if (id === "") {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+    await env.DB.prepare("INSERT INTO pages (id, owner, title, html) VALUES (?, ?, ?, ?)").bind(id, caller.subject, title, html).run();
+  } else {
+    await env.DB.prepare("UPDATE pages SET html = ?, title = ?, updated_at = datetime('now') WHERE id = ?").bind(html, title, id).run();
+  }
+  return reply(req, env, 200, { id, url: `${new URL(req.url).origin}/p/${id}` });
+}
+
+async function servePage(env: Env, id: string): Promise<Response> {
+  const row = /^[a-z0-9]{10}$/u.test(id) ? await env.DB.prepare("SELECT html FROM pages WHERE id = ?").bind(id).first<{ html: string }>() : null;
+  if (row === null) return new Response("<!doctype html><meta charset=utf-8><title>غير موجودة</title><p style='font:18px system-ui;text-align:center;margin-top:20vh'>الصفحة غير موجودة.</p>", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+  // pages may keep data in the browser (a cart, a to-do list), but no form can send data away
+  return new Response(row.html, { headers: {
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": "sandbox allow-scripts allow-same-origin allow-popups allow-modals; form-action 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "cache-control": "public, max-age=60",
+  } });
+}
+
 async function handleAuth(req: Request, env: Env, path: string): Promise<Response> {
   if (path === "/api/auth/me") {
     const c = await identify(req, env);
@@ -558,6 +597,8 @@ export default {
           levels: TIERS.map((t) => ({ id: t, available: live.some((m) => m.tier === t), weight: all.weights[t] })),
         });
       }
+      if (path === "/api/pages" && req.method === "POST") return await publishPage(req, env);
+      if (path.startsWith("/p/")) return await servePage(env, path.slice(3));
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);
       if (path.startsWith("/api/owner/")) return await handleOwner(req, env, path);
       return fail(req, env, 404, "غير موجود.");

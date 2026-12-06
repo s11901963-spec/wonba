@@ -488,7 +488,7 @@ Understand what the user really means even when the wording is loose or in Saudi
 ${d === "deep" ? "The user wants you to think hard: reason carefully step by step, consider other angles and edge cases, then give a thorough, well-organized answer." : d === "short" ? "The user wants it short: answer in one to three sentences, no lists, no extras." : "Be natural and to the point, like a knowledgeable friend: start with the answer, keep it short unless the question needs more, use lists or headings only when they help."}
 WONBA CAN make things: create files and folders, build websites and page systems, add pages and files to a project, run code. Never say you cannot or that the system does not allow it.
 If the user is asking you to make, build, create, add or change files, pages, a site, an app or a project (even politely, like "يمديك تسوي"), reply with exactly [[TASK]] and nothing else: the tools take over.
-Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons). Never invent facts, numbers, links or contacts; if you are not sure, say so.`;
+Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons; an HTML page also gets "🌐 حوّله لموقع", which publishes it at its own web address). When you give a web page, give ONE complete self-contained HTML file (CSS and JS inside) so it can become a website in one click. Never invent facts, numbers, links or contacts; if you are not sure, say so.`;
 }
 async function chatOnce(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
@@ -872,7 +872,7 @@ function mdToHtml(src) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
     const b = blocks[+i];
     const prev = /^(html?|svg)$/i.test(b.lang) || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(b.code);
-    return `<div class="md-code" data-lang="${esc(b.lang || "")}"><div class="md-bar"><span>${esc(b.lang || "code")}</span><span class="md-acts">${prev ? '<button type="button" class="md-prev">▶ معاينة</button>' : ""}<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button></span></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
+    return `<div class="md-code" data-lang="${esc(b.lang || "")}"><div class="md-bar"><span>${esc(b.lang || "code")}</span><span class="md-acts">${prev ? '<button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : ""}<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button></span></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
   });
 }
 /* code blocks in answers: copy, download as a file, and a live preview of HTML/SVG in a sealed frame */
@@ -882,11 +882,16 @@ const CODE_EXT = { html: "html", htm: "html", css: "css", js: "js", javascript: 
   ruby: "rb", rb: "rb", kotlin: "kt", swift: "swift", dart: "dart", yaml: "yml", yml: "yml", xml: "xml", svg: "svg",
   md: "md", markdown: "md", csv: "csv", txt: "txt" };
 document.addEventListener("click", (e) => {
-  const btn = e.target.closest && e.target.closest(".md-copy, .md-dl, .md-prev"); if (!btn) return;
+  const btn = e.target.closest && e.target.closest(".md-copy, .md-dl, .md-prev, .md-pub"); if (!btn) return;
   const box = btn.closest(".md-code"), code = box.querySelector("code").textContent, lang = (box.dataset.lang || "").toLowerCase();
   if (btn.classList.contains("md-copy")) {
     (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
       .catch(() => { btn.textContent = "انسخ يدوياً"; });
+  } else if (btn.classList.contains("md-pub")) {
+    const html = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><meta charset="utf-8"><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
+    btn.disabled = true; btn.textContent = "… ينشر";
+    publishHtml(html, "").then(url => { box.querySelector(".pub-row")?.remove(); box.append(linkRow(url)); btn.textContent = "🌐 انشر نسخة جديدة"; })
+      .catch(err => { btn.textContent = "🌐 حوّله لموقع"; say("✗ ما انتشر: " + err.message, "t bad"); }).finally(() => { btn.disabled = false; });
   } else if (btn.classList.contains("md-dl")) {
     const ext = CODE_EXT[lang] || (/^\s*<(!doctype|html)/i.test(code) ? "html" : "txt");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([code], { type: "text/plain;charset=utf-8" }));
@@ -914,6 +919,7 @@ if the user gave enough details or says to start, build directly. After the answ
 test it (check_website, run the code), fix problems, then show it with preview_html. Prefer a complete, polished, working result over speed.
 Appearance: when the user asks to change how WONBA itself looks (nicer UI, colors, logo, name, welcome text, layout), call look_get then look_update (it previews live and asks approval); ${isOwner() ? "owner mode is ON: approved looks publish to every visitor" : "owner mode is off: changes apply to this browser only"}. Make it elegant: one consistent palette, good contrast, RTL intact.
 ${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}ADDING A FEATURE TO WONBA ITSELF: when the user asks you to add a feature, ability or skill to you (not to their project), save it with skill_create (clear step-by-step instructions and good trigger words in Arabic and English). It is kept as the file skills/<name>/SKILL.md, shows in your brain, and loads automatically whenever its triggers appear; tell the user it is added and use it from now on.
+WEBSITES: when the user wants a website, write it as real files (index.html with its css/js); the user gets a "🌐 انشره كموقع" button that publishes it at its own web address.
 FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
 If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
 async function handle(text) {
@@ -935,6 +941,29 @@ say("✗ " + (e?.message || e), "t bad"); chAdd("a", "✗ " + (e?.message || e))
 $("#composer").onsubmit = e => { e.preventDefault(); const v = $("#inp").value; $("#inp").value = ""; handle(v); };
 $("#inp").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#composer").requestSubmit(); } };
 $("#quick").onclick = e => { const q = e.target.closest("button")?.dataset.q; if (q) handle(q); };
+/* ---------------- websites from code: the page goes to the WONBA server and gets its own address ---------------- */
+async function publishHtml(html, title) {
+const api = (window.WONBA_API || "").replace(/\/+$/, ""); if (!api) throw new Error("الخادم غير متصل");
+const tok = (await authSession().catch(() => null))?.access_token || "";
+const r = await fetch(api + "/api/pages", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ html, title }) });
+const j = await r.json().catch(() => ({})); if (!r.ok || !j.url) throw new Error(j.error?.message || ("HTTP " + r.status));
+audit("page_published", j.url); return j.url;
+}
+function linkRow(url) {
+const row = el("div", "pub-row"), a = el("a", "", url); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.dir = "ltr";
+const cp = el("button", "", "نسخ الرابط"); cp.type = "button"; cp.onclick = () => navigator.clipboard?.writeText(url).then(() => { cp.textContent = "تم النسخ ✓"; });
+const op = el("button", "", "فتح"); op.type = "button"; op.onclick = () => window.open(url, "_blank", "noopener");
+row.append(el("span", "", "🌐 موقعك جاهز: "), a, op, cp);
+if (!document.getElementById("pubStyle")) document.head.append(Object.assign(el("style"), { id: "pubStyle", textContent: ".pub-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid #30363d;background:#0f2a1c;font-size:14px}.pub-row a{color:#4ade80;font-weight:600;word-break:break-all}.pub-row button{min-height:30px;padding:2px 12px;font-size:13px}" }));
+return row;
+}
+async function siteBundle(path) {        // a page with its own css/js files next to it becomes one page
+let html = await FS.read(path); const dir = path.includes("/") ? path.replace(/\/[^/]+$/, "/") : "";
+const local = href => href && !/^(https?:|data:|\/\/|#)/i.test(href);
+for (const m of [...html.matchAll(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi)]) if (local(m[1])) { try { html = html.replace(m[0], `<style>${await FS.read(dir + m[1])}</style>`); } catch {} }
+for (const m of [...html.matchAll(/<script([^>]*)src=["']([^"']+\.js)["']([^>]*)><\/script>/gi)]) if (local(m[2])) { try { html = html.replace(m[0], `<script${m[1]}${m[3]}>${await FS.read(dir + m[2])}</script>`); } catch {} }
+return html;
+}
 /* ---------------- the files a task made: download each one, preview pages, or take them all as a ZIP ---------------- */
 function dlBlob(name, data) { const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: "text/plain;charset=utf-8" }));
 a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -943,7 +972,10 @@ const box = el("div", "m fmade"), list = el("div", "fm-list"); box.append(el("b"
 for (const p of paths) { const row = el("div", "fm"), name = el("span", "fm-n", p); name.dir = "ltr";
 const dl = el("button", "", "تحميل"); dl.onclick = async () => { try { dlBlob(p.split("/").pop(), await FS.read(p)); } catch (e) { say("✗ " + e.message, "t bad"); } };
 row.append(name, dl);
-if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say("✗ " + e.message, "t bad")); row.append(pv); }
+if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say("✗ " + e.message, "t bad"));
+const pb = el("button", "yes", "🌐 انشره كموقع"); pb.onclick = async () => { pb.disabled = true; pb.textContent = "… ينشر";
+try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "🌐 انشر مرة ثانية"; } catch (e) { pb.textContent = "🌐 انشره كموقع"; say("✗ ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
+row.append(pv, pb); }
 list.append(row); }
 box.append(list);
 if (paths.length > 1) { const z = el("button", "yes", "⬇ تحميل الكل ZIP"); z.onclick = async () => { try {
