@@ -208,9 +208,12 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
   const all = (await allModels(env)).filter((m) => m.enabled === 1);
   let rows = all.filter((m) => m.tier === tier);
   if (input.search === true) {
-    // only Google's models search the web: this level's Google model, else any level's
+    // only Google's models search the web: this level's Google model, else any level's. Google gives free keys
+    // search only on its 2.5 models (none on 3.x), so those are tried first with the same key.
     const google = rows.filter((m) => m.kind === "gemini");
-    rows = google.length > 0 ? google : all.filter((m) => m.kind === "gemini");
+    const base = google.length > 0 ? google : all.filter((m) => m.kind === "gemini");
+    const first = base[0];
+    rows = first === undefined ? [] : [...SEARCH_MODELS.map((model) => ({ ...first, model })), ...base];
   }
   let last: ChatOutcome | null = null;
   for (const m of rows) {
@@ -231,6 +234,7 @@ const chatBody = z.object({
   search: z.union([z.boolean(), z.literal("auto")]).optional(),
 });
 
+const SEARCH_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
 // "ابحث / دوّر / فتّش / search / find / look up" in the last message: answer from a live Google search
 const SEARCH_WORDS = /(بحث|ابحث|يبحث|دور|دوّر|دورلي|فتش|فتّش|قوقل|جوجل|google|search|look\s*up|find\s+(me|a|an|the))/iu;
 function lastUserText(messages: ReadonlyArray<unknown>): string {
