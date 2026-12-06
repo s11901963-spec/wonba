@@ -236,7 +236,7 @@ async function searchChat(env: Env, tier: Tier, input: ChatInput, history: Reado
   const log: Array<{ step: string; detail: string; results: number }> = [];
   let last: ChatOutcome | null = null;
   for (let round = 0; round < 4; round += 1) {
-    last = await routeChat(env, tier, { ...input, messages, tools: SEARCH_TOOLS, search: false });
+    last = await routeChat(env, tier, { ...input, messages, tools: SEARCH_TOOLS, search: false, effort: "low" });
     if (last === null || !last.ok) return last;
     const r = replyShape.safeParse(last.body);
     const msg = r.success ? r.data.choices[0]?.message : undefined;
@@ -270,10 +270,17 @@ async function searchChat(env: Env, tier: Tier, input: ChatInput, history: Reado
     ...history,
     { role: "user", content: `Search results and pages read so far:\n${notes}\n\nAnswer my request now from these only. If the answer is not in them, say clearly that you did not find it and suggest where to look. Include the links.` },
   ];
-  last = await routeChat(env, tier, { ...input, messages: final, tools: undefined, search: false });
+  // measured live: left to think freely, the free model spent its whole answer length thinking and said nothing
+  last = await routeChat(env, tier, { ...input, messages: final, tools: undefined, search: false, effort: "low", max_tokens: 4000 });
   if (last === null || !last.ok) return last;
   const r = replyShape.safeParse(last.body);
-  return withSources(last, r.success ? (r.data.choices[0]?.message.content ?? "") : "", used, log);
+  let text = r.success ? (r.data.choices[0]?.message.content ?? "") : "";
+  if (text.trim() === "") {
+    const top = found.filter((f) => !f.startsWith("PAGE ")).slice(0, 6);
+    text = top.length > 0 ? `هذي أهم النتائج اللي لقيتها في البحث:\n\n${top.map((f) => "• " + f.replace(/\n/gu, "\n  ")).join("\n\n")}`
+      : "بحثت وما لقيت نتيجة واضحة. جرّب تكتب الطلب بكلمات ثانية أو تحدد أكثر.";
+  }
+  return withSources(last, text, used, log);
 }
 
 function withSources(out: ChatOutcome, text: string, used: ReadonlyArray<string>, log: ReadonlyArray<unknown>): ChatOutcome {
