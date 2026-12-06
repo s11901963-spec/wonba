@@ -40,6 +40,7 @@ DEFAULT_SETTINGS = {
         "persistence": "always", "destructive": "always", "obfuscated": "always",
         "service_control": "always", "security_tamper": "block", "credential": "block",
         "wonba_state": "block",
+        "save_file": "always",          # AI File Operator: every save to the user's folders asks, with a preview
     },
     "approval_timeout": 900,
     "ui": {"host": "127.0.0.1", "port": 8765, "open_browser": True},
