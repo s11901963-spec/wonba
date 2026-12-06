@@ -63,6 +63,19 @@ document.addEventListener("click", (e) => {
   (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
     .catch(() => { btn.textContent = "انسخ يدوياً"; });
 });
+/* pictures WONBA shows while it works: kept in this computer's memory, fetched with the access token */
+async function showPicture(ev) {
+  const m = addMsg("pic", ""), fig = el("figure", "pic"), img = el("img"), cap = el("figcaption", "", ev.caption || "");
+  img.alt = ev.caption || "صورة"; cap.dir = "auto"; fig.append(img, cap); m.appendChild(fig);
+  try {
+    const r = await fetch("/api/pictures/" + ev.id, { headers: { "X-WONBA-Token": TOKEN } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    img.addEventListener("load", () => { messages.scrollTop = messages.scrollHeight; }, { once: true });
+    img.src = URL.createObjectURL(await r.blob());
+    img.addEventListener("click", () => { const box = el("div", "pic-box"), big = el("img"); big.src = img.src; big.alt = img.alt; box.appendChild(big); box.addEventListener("click", () => box.remove()); document.body.appendChild(box); });
+    messages.scrollTop = messages.scrollHeight;
+  } catch (e) { cap.textContent = "تعذر عرض الصورة: " + e.message; }
+}
 function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; if (cls === "final" || (cls === "" && text)) m.innerHTML = mdToHtml(text); else m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
 $("#chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -473,6 +486,7 @@ function handle(ev) {
     case "task_status": $("#task-now").textContent = `${ev.task_id}: ${ev.status}${ev.verified ? " ✓ تم التحقق" : ev.verified === false ? " (غير متحقق)" : ""}`; if (ev.status !== "needs_model" && ev.status !== "running" && ev.status !== "queued") addMsg("sys", `المهمة: ${STATUS_AR[ev.status] || ev.status}${ev.verified ? " ✓ متحقق منها" : ""}`); if (ev.status === "needs_model") { setupForced = true; loadSetup(); } break;
     case "task_step": { const li = el("li", "", `${ev.title || ev.step} — ${ev.status}${ev.detail ? ": " + ev.detail : ""}`); li.dir = "auto"; $("#steps").appendChild(li); break; }
     case "direct_result": { const m = addMsg("tool", ""); m.appendChild(el("pre", "small", JSON.stringify(ev.result, null, 2).slice(0, 6000))); break; }
+    case "chat_image": showPicture(ev); break;
     case "ui_command_result": if (!ev.result.ok) addMsg("sys", `الأمر لم يُنفَّذ: ${ev.command} — ${ev.result.error || ev.result.status}`); break;
     case "term_start": { const s = ensureSession(ev.session_id, ev); s.status = "running"; tabClass(s); if ($("#follow").checked || !activeSid) selectSession(ev.session_id); timeline(`${fmtTime(ev.ts)} $ ${ev.command || ev.kind}`); break; }
     case "term_output": { const s = ensureSession(ev.session_id); if (s.term) s.term.write(ev.data); else s.buf.push(ev.data); break; }

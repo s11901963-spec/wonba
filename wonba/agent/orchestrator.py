@@ -16,7 +16,7 @@ MODIFY_CATS = {"write", "write_outside", "delete", "install", "install_project",
                "persistence", "destructive", "service_control", "download"}
 EVIDENCE_TOOLS = {"project_test", "http_check", "fs_read", "fs_info", "fs_list", "terminal_read", "health_check",
                   "screen_observe", "screen_find_text", "excel_read", "tool_check", "project_analyze", "system_info"}
-ALWAYS_GROUPS = {"files", "exec", "control", "memory", "core"}
+ALWAYS_GROUPS = {"files", "exec", "control", "memory", "core", "media"}
 GROUP_HINTS = {
     "dev": ["موقع", "مشروع", "تطبيق", "برمج", "كود", "github", "مستودع", "استنسخ", "ثبت", "تثبيت", "اختبر", "site", "web",
             "project", "app", "code", "repo", "clone", "install", "test", "build", "npm", "node", "python", "git", "vite", "react"],

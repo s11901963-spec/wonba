@@ -798,7 +798,7 @@ def _projects(h, q, b):
 
 GROUP_AR = {"files": "الملفات والمستندات", "desktop": "التحكم بالشاشة", "browser": "المتصفح والإنترنت", "dev": "البرمجة والمواقع",
             "system": "النظام والبرامج", "skills": "المهارات", "exec": "الأوامر", "project": "إدارة المشاريع",
-            "mcp": "الأدوات الخارجية", "memory": "الذاكرة", "control": "التحكم والتراجع", "core": "النواة", "twin": "التوأم الرقمي"}
+            "mcp": "الأدوات الخارجية", "memory": "الذاكرة", "control": "التحكم والتراجع", "core": "النواة", "twin": "التوأم الرقمي", "media": "الصور"}
 
 
 @route("GET", r"/api/brain")
@@ -877,6 +877,23 @@ def _live_screen(h, q, b):
     buf = io.BytesIO()
     img.convert("RGB").save(buf, "JPEG", quality=70)
     h._send(200, buf.getvalue(), "image/jpeg")
+    return None
+
+
+@route("GET", r"/api/pictures")
+def _pictures(h, q, b):
+    pics = getattr(h.app, "pictures", None)
+    return {"ok": True, "pictures": pics.list() if pics is not None else []}
+
+
+@route("GET", r"/api/pictures/(?P<pid>[0-9a-f]{6,32})")
+def _picture(h, q, b, pid):
+    """One picture WONBA showed in the chat (kept in memory on this computer only)."""
+    pics = getattr(h.app, "pictures", None)
+    got = pics.get(pid) if pics is not None else None
+    if not got:
+        return {"ok": False, "error": "picture not found (only the newest 40 are kept)", "_status": 404}
+    h._send(200, got[0], got[1])
     return None
 
 
