@@ -134,6 +134,18 @@ def stub_binary(tmp: Path) -> Path:
     return p
 
 
+def crash(proc):
+    """A server crash: the server process dies (on Windows the stub runs under a .cmd wrapper: kill both)."""
+    import psutil
+    try:
+        for ch in psutil.Process(proc.pid).children(recursive=True):
+            ch.kill()
+    except psutil.Error:
+        pass
+    proc.kill()
+    proc.wait()
+
+
 class _Guard:
     def __init__(self, allow=True):
         self.allow, self.calls = allow, []
@@ -330,7 +342,7 @@ class ProcessTests(unittest.TestCase):
         self.assertIn("wonba-light", self._chat(url)["choices"][0]["message"]["content"])
         self.assertEqual(self.emb.ensure_running(), url)                      # reused, not respawned
         proc = self.emb._procs["light"]["proc"]
-        proc.kill(); proc.wait()
+        crash(proc)
         for _ in range(60):                                                   # watchdog restarts it on the SAME port
             ent = self.emb._procs.get("light")
             if ent and ent["proc"] is not proc and ent["proc"].poll() is None and self.emb._healthy(ent["port"]):
