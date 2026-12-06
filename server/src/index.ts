@@ -432,7 +432,9 @@ async function publishPage(req: Request, env: Env): Promise<Response> {
   } else {
     await env.DB.prepare("UPDATE pages SET html = ?, title = ?, updated_at = datetime('now') WHERE id = ?").bind(html, title, id).run();
   }
-  return reply(req, env, 200, { id, url: `${new URL(req.url).origin}/p/${id}` });
+  const front = req.headers.get("x-wonba-front") ?? "";             // asked through the second address: its links use it too
+  const base = /^https:\/\/[a-z0-9-]+\.pages\.dev$/u.test(front) ? front : new URL(req.url).origin;
+  return reply(req, env, 200, { id, url: `${base}/p/${id}` });
 }
 
 async function servePage(env: Env, id: string): Promise<Response> {
