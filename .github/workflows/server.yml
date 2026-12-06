@@ -31,10 +31,15 @@ jobs:
         if: steps.ready.outputs.ok == 'true'
         run: |
           API=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain
-          SUB=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" $API | jq -r '.result.subdomain // empty' || true)
+          R=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" $API)
+          SUB=$(echo "$R" | jq -r '.result.subdomain // empty')
           if [ -z "$SUB" ]; then
+            echo "Cloudflare: $(echo "$R" | jq -c '.errors')"
+            curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -c '{success, errors, status: .result.status}'
             SUB="wonba-$(openssl rand -hex 3)"
-            curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d "{\"subdomain\":\"$SUB\"}" $API
+            R=$(curl -sS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d "{\"subdomain\":\"$SUB\"}" $API)
+            echo "Cloudflare (create): $(echo "$R" | jq -c '{success, errors}')"
+            [ "$(echo "$R" | jq -r .success)" = "true" ] || exit 1
           fi
           echo "URL=https://wonba-api.$SUB.workers.dev" >> "$GITHUB_ENV"
       - name: Database (create once, then migrate)
