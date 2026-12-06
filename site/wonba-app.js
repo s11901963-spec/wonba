@@ -323,7 +323,8 @@ modeChip(); brain(); $("#banner").textContent = ""; say(`✓ متصل بمحرك
 function onEngine(ev) {
 switch (ev.type) {
 case "assistant_delta": { let b = engDeltas.get(ev.task_id); if (!b) { b = say(""); engDeltas.set(ev.task_id, b); } b.textContent = ev.text; break; }
-case "assistant_message": { const b = engDeltas.get(ev.task_id); if (b) { b.textContent = ev.text; engDeltas.delete(ev.task_id); } else say(ev.text); break; }
+case "assistant_message": { const b = engDeltas.get(ev.task_id); if (b) { b.innerHTML = mdToHtml(ev.text); engDeltas.delete(ev.task_id); } else say(ev.text); break; }
+case "chat_image": enginePicture(ev); break;
 case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `🔧 ${ev.tool} — ${ev.summary || ""}`))); break;
 case "tool_end": { const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`; } break; }
 case "approval_request": engApproval(ev.request); break;
@@ -336,6 +337,18 @@ case "task_status": if (["completed", "failed", "stopped", "unverified"].include
 case "stopped": S.engStopped = true; say("■ أوقف المحرك كل العمليات (" + (ev.reason || "") + ")", "t bad"); break;
 case "resumed": S.engStopped = false; break;
 }
+}
+/* a real picture the app on the PC showed while working (screen, its browser, a site it built) */
+async function enginePicture(ev) {
+const d = addMsg(el("div", "m pic")), fig = el("figure", "pic"), img = el("img"), cap = el("figcaption", "", ev.caption || "");
+img.alt = ev.caption || "صورة"; cap.dir = "auto"; fig.append(img, cap); d.append(fig);
+try {
+const r = await fetch(`${S.eng.base}/api/pictures/${ev.id}`, { headers: { "X-WONBA-Token": S.eng.token } });
+if (!r.ok) throw new Error("HTTP " + r.status);
+img.onload = () => { $("#msgs").scrollTop = 1e9; };
+img.src = URL.createObjectURL(await r.blob());
+img.onclick = () => { const box = el("div", "pic-box"), big = el("img"); big.src = img.src; box.append(big); box.onclick = () => box.remove(); document.body.append(box); };
+} catch (e) { cap.textContent = "تعذر عرض الصورة: " + e.message; }
 }
 function fmtRes(r) { if (r == null) return ""; if (typeof r === "string") return r;
 const find = (o, n = 0) => { if (!o || typeof o !== "object" || n > 4) return ""; for (const k of ["output", "text", "content", "message"]) if (typeof o[k] === "string" && o[k].trim()) return o[k];
