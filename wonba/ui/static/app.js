@@ -51,7 +51,8 @@ function mdToHtml(src) {
     .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
     .replace(/^[ \t]*[*\-][ \t]+/gm, "• ")
     .replace(/^---+$/gm, "<hr>")
-    .replace(/\n/g, "<br>");
+    .replace(/\n/g, "<br>")
+    .replace(/(<strong class="md-h">(?:(?!<\/strong>).)*<\/strong>)(<br>)+/g, "$1").replace(/<hr>(<br>)+/g, "<hr>").replace(/(<br>){3,}/g, "<br><br>");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
     const b = blocks[+i];
     const prev = /^(html?|svg)$/i.test(b.lang) || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(b.code);

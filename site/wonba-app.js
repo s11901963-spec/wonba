@@ -466,6 +466,7 @@ const TASK_RX = new RegExp([
 "(أنشئ|انشئ|انشى|أنشى|اصنع|ابن|ابني|سوّ|سوي|سو|صمم|جهّز|جهز|برمج)\\s+(لي\\s+)?\\S*\\s*(موقع|مشروع|تطبيق|لعب|ملف|مجلد|برنامج|صفح|متجر|سكربت|داشبورد|نظام)",
 "(أضف|اضف|ضيف|ضف|زد|عدّل|عدل|غيّر|غير|حسّن|حسن|صلّح|صلح|احذف|امسح|احفظ|انقل|انسخ|رتّب|رتب)\\s+.{0,40}(ملف|ملفات|صفح|مجلد|ميز|قسم|زر|كود|الموقع|المشروع|التطبيق|اللعبة|الواجهة|المظهر|ألوان|الالوان|الألوان)",
 "(^|\\s)(شغّل|شغل|نفّذ|نفذ|ثبّت|ثبت|افتح|اعرض الملفات|اعرض المجلد)(\\s|$)",
+"(تسوي|تسوّي|نسوي|تنشئ|ننشئ|تبني|نبني|تصمم|تضيف|نضيف|تعدل|تعدّل|تكتب)\\s+.{0,30}(ملف|ملفات|صفح|موقع|نظام|مشروع|تطبيق|مجلد)",
 "\\b(create|build|make|scaffold)\\b.{0,30}\\b(site|website|app|project|game|file|folder|page|store)\\b",
 "\\b(add|edit|change|fix|delete|remove|save|rename)\\b.{0,30}\\b(files?|folder|page|feature|section|button|code|site|project|app)\\b",
 "\\b(run|install|open|execute)\\b", "\\.(html|css|js|py|json|txt|md|ts|jsx|tsx)(\\s|$)"].join("|"), "iu");
@@ -480,6 +481,8 @@ const d = depthOf(text);
 return `You are WONBA, a smart, friendly assistant. This is a conversation, not a task: answer the user's message directly. Do not start projects, create files or plan builds unless the user asks to make something.
 Understand what the user really means even when the wording is loose or in Saudi dialect. Reply in the user's language and dialect (Arabic if they write Arabic).
 ${d === "deep" ? "The user wants you to think hard: reason carefully step by step, consider other angles and edge cases, then give a thorough, well-organized answer." : d === "short" ? "The user wants it short: answer in one to three sentences, no lists, no extras." : "Be natural and to the point, like a knowledgeable friend: start with the answer, keep it short unless the question needs more, use lists or headings only when they help."}
+WONBA CAN make things: create files and folders, build websites and page systems, add pages and files to a project, run code. Never say you cannot or that the system does not allow it.
+If the user is asking you to make, build, create, add or change files, pages, a site, an app or a project (even politely, like "يمديك تسوي"), reply with exactly [[TASK]] and nothing else: the tools take over.
 Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons). Never invent facts, numbers, links or contacts; if you are not sure, say so.`;
 }
 async function chatOnce(text, p, bubble) {
@@ -489,8 +492,9 @@ checkLimit(p); bubble.textContent = depthOf(text) === "deep" ? "… يفكر ب�
 const messages = [{ role: "system", content: chatSys(text) }, ...S.hist.slice(-12), { role: "user", content: text }];
 const r = p.kind === "server" ? await serverJSON({ model: p.model, messages }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.5 }, key);
 meter(p, r.usage); for (const st of r.search_log || []) audit("tool", (st.step === "read" ? "read_page " : "web_search ") + String(st.detail || "").slice(0, 300));
-const fin = r.choices?.[0]?.finish_reason;
-return stripThink(r.choices?.[0]?.message?.content) || (fin === "length" ? "✗ الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
+const fin = r.choices?.[0]?.finish_reason, said = stripThink(r.choices?.[0]?.message?.content);
+if (/\[\[TASK\]\]/.test(said || "")) { S.lastMode = "task"; await ensureSkills(text); return runProvider(text, p, bubble); }
+return said || (fin === "length" ? "✗ الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
 : fin === "content_filter" ? "✗ النموذج رفض هذا الطلب." : "✗ ما وصل رد من النموذج. جرّب مرة ثانية أو اختر مستوى آخر.");
 }
 async function runProvider(text, p, bubble) {
@@ -819,7 +823,8 @@ function mdToHtml(src) {
     .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
     .replace(/^[ \t]*[*\-][ \t]+/gm, "• ")
     .replace(/^---+$/gm, "<hr>")
-    .replace(/\n/g, "<br>");
+    .replace(/\n/g, "<br>")
+    .replace(/(<strong class="md-h">(?:(?!<\/strong>).)*<\/strong>)(<br>)+/g, "$1").replace(/<hr>(<br>)+/g, "<hr>").replace(/(<br>){3,}/g, "<br><br>");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
     const b = blocks[+i];
     const prev = /^(html?|svg)$/i.test(b.lang) || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(b.code);
