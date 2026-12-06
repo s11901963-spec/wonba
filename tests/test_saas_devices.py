@@ -3,6 +3,7 @@ real shell commands. The only automated 'person' is the test approving/denying t
 import argparse
 import json
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -116,7 +117,8 @@ class DeviceRelayTests(unittest.TestCase):
     def test_02_approval_forwarded_and_approved_from_web(self):
         victim = Path(self.engine.workspace) / "victim.txt"
         victim.write_text("x")
-        status, events = self.follow(self.task("/run rm -f victim.txt"), approve=True)
+        cmd = "/run Remove-Item -Force victim.txt" if sys.platform == "win32" else "/run rm -f victim.txt"
+        status, events = self.follow(self.task(cmd), approve=True)
         self.assertEqual(status, "COMPLETED")
         self.assertFalse(victim.exists())
         types = [e["type"] for e in events]
@@ -141,7 +143,8 @@ class DeviceRelayTests(unittest.TestCase):
         return self.output(self.alice.get(f"/api/devices/tasks/{tid}/events?after=0&wait={wait}")[1]["events"]).count("tick")
 
     def test_04_pause_resume_stop(self):
-        tid = self.task("/run for i in $(seq 1 400); do echo tick$i; sleep 0.05; done")
+        tid = self.task('/run for ($i = 1; $i -le 400; $i++) { "tick$i"; Start-Sleep -Milliseconds 50 }' if sys.platform == "win32"
+                        else "/run for i in $(seq 1 400); do echo tick$i; sleep 0.05; done")
         deadline = time.time() + 20
         while self.ticks(tid, 1) < 5 and time.time() < deadline:      # really running on the device
             pass

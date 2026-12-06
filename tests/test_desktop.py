@@ -62,15 +62,19 @@ class DesktopTests(unittest.TestCase):
         font = next((f for f in ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "C:/Windows/Fonts/arial.ttf"] if Path(f).exists()), None)
         if not font:
             self.skipTest("no font with Arabic glyphs")
+        from PIL import features
+        shaped = features.check("raqm")        # Arabic needs text shaping (libraqm); Windows Pillow wheels ship without it
         img = Image.new("RGB", (900, 220), "white")
         dr = ImageDraw.Draw(img)
         dr.text((30, 20), "WONBA local agent 2026", fill="black", font=ImageFont.truetype(font, 44))
-        dr.text((30, 110), "مرحبا بالعالم", fill="black", font=ImageFont.truetype(font, 54), direction="rtl", language="ar")
+        if shaped:
+            dr.text((30, 110), "مرحبا بالعالم", fill="black", font=ImageFont.truetype(font, 54), direction="rtl", language="ar")
         path = self.app._tmp / "ocr.png"
         img.save(path)
         res = self.d.ocr(str(path))
         self.assertIn("WONBA", res["text"])
-        self.assertTrue(self.d.find_text("مرحبا", image=str(path))["matches"], res["text"])
+        if shaped:                               # Arabic typing + reading on Windows: the Notepad test
+            self.assertTrue(self.d.find_text("مرحبا", image=str(path))["matches"], res["text"])
 
     def test_e2e_click_and_type_in_real_chrome(self):
         if not sys.platform.startswith("linux"):
@@ -124,7 +128,23 @@ class DesktopTests(unittest.TestCase):
             from pywinauto import Desktop
             w = Desktop(backend="uia").window(title_re=".*Notepad.*")
             edit = w.child_window(control_type="Document") if w.child_window(control_type="Document").exists() else w.child_window(control_type="Edit")
-            self.assertIn("مرحبا", edit.window_text() or edit.get_value())
+            seen = []
+
+            def doc_text():                          # Windows 11 Notepad: the text is in the Text/Value pattern, the name is "Text Editor"
+                out = []
+                for get in (lambda: edit.iface_text.DocumentRange.GetText(-1), edit.get_value, edit.window_text):
+                    try:
+                        out.append(str(get() or ""))
+                    except Exception as e:  # noqa: BLE001
+                        out.append(f"<{type(e).__name__}>")
+                return out
+            deadline = time.time() + 6
+            while time.time() < deadline:
+                seen = doc_text()
+                if any("مرحبا" in s for s in seen):
+                    break
+                time.sleep(0.3)
+            self.assertTrue(any("WONBA مرحبا" in s for s in seen), seen)
         finally:
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
             subprocess.run(["taskkill", "/F", "/IM", "notepad.exe"], capture_output=True)

@@ -61,7 +61,7 @@ wonba models connect        # يطلب مفتاح OrcaRouter ثم مفتاح ج�
 - قوي: **Kimi K3.1 Pro** (أقوى نموذج مفتوح الأوزان حالياً) عبر OrcaRouter، واحتياطه DeepSeek بنفس المفتاح.
 - متوسط وخفيف: Gemini Flash وFlash-Lite عبر واجهة جوجل الأصلية (تقبل مفاتيح AI Studio الجديدة `AQ.` والقديمة `AIza`)، ويختار تلقائياً أحدث إصدار إن أوقفت جوجل نموذجاً.
 - المفاتيح تُحفظ في ملف أسرار محلي بصلاحيات المالك فقط، لا في الإعدادات ولا في الكود. تحقق: `wonba models ping orca-strong`.
-- أو بلا مفاتيح على الجهاز إطلاقاً: `wonba models add site --kind wonba-cloud --base-url https://<موقعك>/api/public/wonba-ai --model wonba-strong` فيستخدم البرنامج مستويات موقعك (المفاتيح على خادم الموقع).
+- أو بلا مفاتيح على الجهاز إطلاقاً: `wonba models add site --kind wonba-cloud --base-url https://wonba-api.<حسابك>.workers.dev/api/chat --model wonba-medium` فيستخدم البرنامج مستويات خادمك على Cloudflare (المفاتيح على الخادم).
 
 ## التشغيل المستقل (بدون أي خدمة خارجية إلزامية)
 1. **المحرك على جهازك:** `python -m wonba serve`

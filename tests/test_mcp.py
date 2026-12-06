@@ -326,7 +326,7 @@ class McpHttpClientTests(unittest.TestCase):
         s.server_close()
         with self.assertRaises(McpError) as cm:
             HttpClient(f"http://127.0.0.1:{port}/mcp", name="gone", timeout=2).connect()
-        self.assertIn("cannot reach", str(cm.exception))
+        self.assertTrue(any(s in str(cm.exception) for s in ("cannot reach", "timeout")), str(cm.exception))
 
 
 class ManagerBase(StdioBase):

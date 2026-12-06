@@ -123,6 +123,11 @@ def start_stub():
 
 
 def stub_binary(tmp: Path) -> Path:
+    if os.name == "nt":                                  # no #! on Windows: a .cmd wrapper starts the same script
+        (tmp / "stub-llama-server.py").write_text(STUB_SERVER, encoding="utf-8")
+        p = tmp / "stub-llama-server.cmd"
+        p.write_text(f'@"{sys.executable}" "%~dp0stub-llama-server.py" %*\r\n', encoding="utf-8")
+        return p
     p = tmp / ("stub-llama-server")
     p.write_text(STUB_SERVER)
     p.chmod(p.stat().st_mode | stat.S_IXUSR)

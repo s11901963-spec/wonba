@@ -259,7 +259,7 @@ class XTests(Base):
         self.assertTrue(r.ok, r.error)
         self.assertTrue(r.data["forced"])
         self.assertEqual(r.data["still_running"], [])
-        self.assertIn(int(r.data["exit_codes"][pid]), (-15, -9))      # SIGTERM first, SIGKILL if ignored
+        self.assertIn(int(r.data["exit_codes"][pid]), (15, 9, 1) if os.name == "nt" else (-15, -9))  # SIGTERM, then SIGKILL
 
     def test_app_close_refuses_critical_and_self(self):
         r = self.run_tool("app_close", pid=os.getpid(), force=True)
@@ -326,7 +326,7 @@ class ProcessTests(Base):
             self.assertTrue(r.ok, r.error)
             self.assertEqual(r.data["killed"], [child.pid])
             self.assertFalse(r.data["exists_after"])
-            self.assertEqual(r.data["exit_code"], -15)
+            self.assertEqual(r.data["exit_code"], 15 if os.name == "nt" else -15)
             child.wait(5)
             self.assertIn("python", r.data["target"]["name"].lower())
         finally:

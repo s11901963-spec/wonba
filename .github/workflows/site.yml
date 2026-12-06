@@ -3,7 +3,6 @@ name: deploy-site
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
   workflow_run:
     workflows: [deploy-server]
     types: [completed]

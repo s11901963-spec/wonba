@@ -574,6 +574,15 @@ class EmbeddedModels:
     @staticmethod
     def _kill(proc):
         if proc.poll() is None:
+            try:                                  # children first: nothing may keep the port or the model in memory
+                import psutil
+                for ch in psutil.Process(proc.pid).children(recursive=True):
+                    try:
+                        ch.kill()
+                    except psutil.Error:
+                        pass
+            except Exception:  # noqa: BLE001
+                pass
             try:
                 proc.terminate()
                 proc.wait(timeout=8)

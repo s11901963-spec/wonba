@@ -252,7 +252,7 @@ class LLMClient:
         if base_url is not None:
             b = (base_url or "http://127.0.0.1:11434/v1").strip().rstrip("/")
             self.gemini = gemini_native.is_gemini(b)               # Google's native API (AQ. auth keys)
-            self.direct_url = b if b.endswith("/wonba-ai") else ""  # a WONBA site's tier endpoint
+            self.direct_url = b if b.endswith("/api/chat") else ""   # the WONBA server's level endpoint (Cloudflare)
             if self.gemini:
                 self.root = self.v1 = gemini_native.native_base(b)
             elif b.endswith("/v1"):

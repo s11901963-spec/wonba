@@ -60,7 +60,7 @@ class Fake(BaseHTTPRequestHandler):
             STATE["orca"].append(body.get("model"))
             return self._out(200, {"choices": [{"message": {"role": "assistant", "content": "تم"}, "finish_reason": "stop"}],
                                    "usage": {"prompt_tokens": 3, "completion_tokens": 1, "total_tokens": 4}})
-        if self.path == "/api/public/wonba-ai":
+        if self.path == "/api/chat":
             return self._out(200, {"model": body.get("model"), "choices": [{"message": {"role": "assistant",
                                                                                         "content": "من الموقع"}}]})
         m = re.match(r"^/v1beta/models/([^:]+):generateContent$", self.path)
@@ -111,8 +111,8 @@ class GeminiNativeTest(unittest.TestCase):
         self.assertEqual(LLMClient("https://api.z.ai/api/paas/v4").v1, "https://api.z.ai/api/paas/v4")
         self.assertEqual(LLMClient("https://api.orcarouter.ai/v1").v1, "https://api.orcarouter.ai/v1")
         self.assertEqual(LLMClient("http://localhost:8080").v1, "http://localhost:8080/v1")
-        site = LLMClient("https://wonba.example/api/public/wonba-ai")
-        self.assertEqual(site.direct_url, "https://wonba.example/api/public/wonba-ai")
+        site = LLMClient("https://wonba-api.example.workers.dev/api/chat")
+        self.assertEqual(site.direct_url, "https://wonba-api.example.workers.dev/api/chat")
         self.assertEqual([m["id"] for m in site.list_models()], ["wonba-strong", "wonba-medium", "wonba-light"])
 
     def test_text_with_header_key(self):
@@ -163,7 +163,7 @@ class GeminiNativeTest(unittest.TestCase):
         self.assertEqual(req["generationConfig"], {"temperature": 0.2, "maxOutputTokens": 50})
 
     def test_site_tiers_need_no_key(self):
-        c = LLMClient(self.base + "/api/public/wonba-ai", "wonba-strong", "", timeout=10)
+        c = LLMClient(self.base + "/api/chat", "wonba-strong", "", timeout=10)
         self.assertEqual(c.chat([{"role": "user", "content": "مرحبا"}], stream=True).content, "من الموقع")
 
 

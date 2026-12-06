@@ -157,8 +157,15 @@ class LocalSetupTests(unittest.TestCase):
         if shutil.which("ollama"):
             self.skipTest("ollama installed here")
         from wonba.llm.providers import setup_local_models
-        app = make_app(modules=["terminal"])
+        asked = []
+        app = make_app(modules=["terminal"], approve=lambda req: (asked.append(req.summary) or False, "once"))
         try:
+            if sys.platform == "win32":           # Windows: offers winget install, asks first, stops when refused
+                with self.assertRaises(PermissionError):
+                    setup_local_models(app)
+                self.assertTrue(asked and "Ollama" in asked[0], asked)
+                self.assertIsNone(shutil.which("ollama"))
+                return
             res = setup_local_models(app)
             self.assertFalse(res["ok"])
             self.assertIn("Ollama", res["error"])

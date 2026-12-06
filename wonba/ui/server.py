@@ -110,13 +110,13 @@ class _Handler(BaseHTTPRequestHandler):
 
     do_DELETE = do_PATCH = do_PUT
 
-    # ---- cross-origin bridge: a hosted WONBA page (e.g. *.lovable.app) may drive this engine WITH the token
+    # ---- cross-origin bridge: the hosted WONBA site (GitHub Pages) may drive this engine WITH the token
     def _remote_origin(self) -> str:
         import fnmatch
         origin = (self.headers.get("Origin") or "").strip()
         if not origin or not self._host_ok():
             return ""
-        pats = self.app.settings.get("ui.allowed_origins", ["https://*.lovable.app"]) or []
+        pats = self.app.settings.get("ui.allowed_origins", ["https://s11901963-spec.github.io"]) or []
         return origin if any(fnmatch.fnmatch(origin.lower(), str(pt).lower()) for pt in pats) else ""
 
     def _cors(self):

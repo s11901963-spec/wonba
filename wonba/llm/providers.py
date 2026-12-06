@@ -31,7 +31,7 @@ PRESETS = {
                      "key_env": "GEMINI_API_KEY"},
     # one key for many open models (Kimi, DeepSeek, Qwen, GLM, ...): OpenAI-compatible
     "orcarouter":   {"base_url": "https://api.orcarouter.ai/v1", "local": False, "key_env": "ORCAROUTER_API_KEY"},
-    # the tiers of a WONBA site (https://<site>/api/public/wonba-ai): the site holds the keys
+    # the five levels of a WONBA server (https://wonba-api.<account>.workers.dev/api/chat): the server holds the keys
     "wonba-cloud":  {"base_url": "", "local": False},
     "qwen":         {"base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "local": False, "key_env": "DASHSCOPE_API_KEY"},
     "kimi":         {"base_url": "https://api.moonshot.ai/v1", "local": False, "key_env": "MOONSHOT_API_KEY"},
