@@ -26,6 +26,9 @@ GROUP_HINTS = {
                 "mouse", "keyboard", "type", "screenshot", "notepad", "ui"],
     "twin": ["صحه", "جرد", "تاثير", "مراقبه", "health", "inventory", "impact", "snapshot", "monitor", "diagnos"],
     "skills": ["excel", "اكسل", "xlsx", "blender", "بلندر", "3d"],
+    # intents.fold() normalizes the text (no hamza/ta marbuta forms), so the Arabic words are written folded
+    "browser": ["متصفح", "موقع", "صفحه", "رابط", "ابحث", "بحث", "نموذج", "عبي", "حمل", "تحميل", "انترنت", "قوقل",
+                "http", "www", "browser", "website", "web", "page", "search", "google", "form", "download", "upload"],
 }
 
 

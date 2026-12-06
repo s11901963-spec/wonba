@@ -32,6 +32,7 @@ MODULES = [
     ("pm", "wonba.agent.pm", "ProjectEngine"),
     ("documents", "wonba.dev.documents", "DocumentEngine"),
     ("file_operator", "wonba.dev.file_operator", "FileOperator"),
+    ("browser", "wonba.control.browser", "BrowserController"),
     ("integrations", "wonba.integrations.manager", "IntegrationManager"),
     ("downloads", "wonba.control.downloads", "Downloader"),
 ]
@@ -136,5 +137,11 @@ class App:
             integ = getattr(self, "integrations", None)
             if integ is not None and hasattr(integ, "close"):
                 integ.close()                                   # stop MCP server processes cleanly
+            br = getattr(self, "browser", None)
+            if br is not None:
+                try:
+                    br.close()                                  # WONBA's own browser window
+                except Exception:  # noqa: BLE001
+                    pass
         finally:
             self.db.close()
