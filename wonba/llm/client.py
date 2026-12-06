@@ -337,8 +337,13 @@ class LLMClient:
     def list_models(self) -> list[dict]:
         if self.gemini:
             return [{"id": n} for n in gemini_native.model_names(self._get(self.v1 + "/models?pageSize=1000"))]
-        if self.direct_url:
-            return [{"id": f"wonba-{t}"} for t in ("strong", "medium", "light")]
+        if self.direct_url:                          # the WONBA server: the levels it serves right now
+            root = self.direct_url[: -len("/api/chat")]
+            d = self._get(root + "/api/levels", 8)
+            ids = [f"wonba-{x.get('id')}" for x in (d or {}).get("levels", []) if x.get("available")]
+            if not ids:
+                raise LLMError("خادم WONBA لا يقدّم أي مستوى الآن")
+            return [{"id": i} for i in ids]
         if self.detect_provider() == "ollama":
             d = self._get(self.root + "/api/tags")
             return [{"id": m.get("name") or m.get("model"), "size": m.get("size"), "details": m.get("details", {})}

@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths: ["server/**", ".github/workflows/server.yml"]
   workflow_dispatch:
+permissions:
+  contents: write          # publishes the server's address in site/server.json for the desktop app
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -60,3 +62,12 @@ jobs:
       - name: It answers
         if: steps.ready.outputs.ok == 'true'
         run: sleep 5 && curl -fsS "$URL/health"
+      - name: Publish the address for the desktop app (site/server.json)
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: .
+        run: |
+          printf '{"api": "%s"}\n' "$URL" > site/server.json
+          if [ -n "$(git status --porcelain -- site/server.json)" ]; then
+            git config user.name "WONBA"; git config user.email "noreply@wonba.app"
+            git add site/server.json && git commit -m "Server address for the app: $URL" && git push
+          fi

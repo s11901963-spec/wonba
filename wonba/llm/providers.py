@@ -416,6 +416,57 @@ class ProviderManager:
             return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}", "ms": int((time.time() - t0) * 1000)}
         return {"ok": True, "model": r.model, "reply": (r.content or "").strip()[:80], "ms": int((time.time() - t0) * 1000)}
 
+    # ---------------------------------------------------------------- the WONBA server (the website's API)
+    def cloud_status(self) -> dict:
+        items = self._cfg()["items"]
+        return {"server": self.s.get("cloud.server", "") or "",
+                "connected": any(p.get("kind") == "wonba-cloud" and p.get("enabled", True) for p in items.values())}
+
+    def discover_cloud(self, timeout: float = 6) -> str:
+        """The server's address, published by its deploy (site/server.json). '' when offline or not deployed yet."""
+        from .client import http_json
+        if getattr(self.app, "offline", False):
+            return ""
+        for u in self.s.get("cloud.discovery", []) or []:
+            try:
+                d = http_json("GET", u, timeout=timeout)
+            except Exception:  # noqa: BLE001
+                continue
+            api = str((d or {}).get("api") or "").strip().rstrip("/")
+            # https in the real world; plain http only on this machine (a local test or development server)
+            if re.match(r"^(https://[A-Za-z0-9.-]+(:\d+)?|http://(127\.0\.0\.1|localhost)(:\d+)?)(/[\w./-]*)?$", api):
+                return api
+        return ""
+
+    def connect_cloud(self, url: str = "") -> dict:
+        """Use the WONBA server like the website does: its five levels become providers (no key on this device)."""
+        from .client import LLMError, http_json
+        from .levels import LEVELS
+        root = (url or self.s.get("cloud.server", "") or self.discover_cloud()).strip().rstrip("/")
+        root = root[: -len("/api/chat")] if root.endswith("/api/chat") else root
+        if not re.match(r"^https?://", root):
+            return {"ok": False, "error": "خادم WONBA غير متاح بعد"}
+        try:
+            h = http_json("GET", root + "/health", timeout=8)
+            lv = http_json("GET", root + "/api/levels", timeout=8)
+        except LLMError as e:
+            return {"ok": False, "error": f"تعذّر الوصول لخادم WONBA: {e}"}
+        if not (isinstance(h, dict) and h.get("ok")):
+            return {"ok": False, "error": "خادم WONBA لم يرد بشكل صحيح"}
+        for lid in LEVELS:
+            r = self.add(f"wonba-{lid}", "wonba-cloud", base_url=root + "/api/chat", model=f"wonba-{lid}", tier=lid, paid=False)
+            if not r.get("ok"):
+                return r
+        self.set_default("wonba-medium")
+        self.s.set("cloud.server", root)
+        self.app.audit.record("cloud_connected", server=root)
+        try:
+            self.app.llm = self.client("chat")
+        except Exception:  # noqa: BLE001
+            pass
+        return {"ok": True, "server": root,
+                "available": [x.get("id") for x in (lv or {}).get("levels", []) if x.get("available")]}
+
     def connect(self, orcarouter_key: str = "", google_key: str = "") -> dict:
         """Link the owner's keys to the five levels in one step (keys go to the local secrets file only)."""
         linked = []

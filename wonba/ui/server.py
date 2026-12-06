@@ -337,6 +337,117 @@ def _chat(h, q, b):
     return {"ok": True, "mode": "agent", "task_id": agent.submit(msg, level=str(b.get("level") or ""))}
 
 
+# ---------------------------------------------------------------------- first run: a working model in one click
+_SETUP = {"state": "idle", "step": "", "error": "", "tier": ""}
+_SETUP_LOCK = threading.Lock()
+_CLOUD = {"tried": 0.0, "trying": False}
+
+
+def _model_ready(app) -> bool:
+    try:
+        return bool(app.llm is not None and app.llm.available)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _cloud_try(app):
+    try:
+        app.models.connect_cloud()
+    finally:
+        _CLOUD["trying"] = False
+
+
+def _setup_local_job(app, tier):
+    """Download the llama.cpp engine and one free open model, then make it this app's model (asks before downloading)."""
+    m = app.models
+    emb = m.embedded
+    try:
+        if emb.runtime_binary() is None:
+            r = emb.install_runtime()
+            if not r.get("ok"):
+                raise RuntimeError(r.get("error") or "engine download failed")
+        _SETUP.update(step="model")
+        if tier not in emb.installed():
+            r = emb.install_model(tier)
+            if not r.get("ok"):
+                raise RuntimeError(r.get("error") or "model download failed")
+        _SETUP.update(step="start")
+        m.register_embedded()
+        m.set_default("embedded")
+        app.llm = m.client("chat")
+        emb.ensure_running(tier)
+        _SETUP.update(state="done", step="")
+        app.events.emit("providers_changed")
+    except Exception as e:  # noqa: BLE001
+        _SETUP.update(state="failed", error=f"{e}"[:400])
+
+
+@route("GET", r"/api/setup")
+def _setup_status(h, q, b):
+    app, m = h.app, h.app.models
+    ready = _model_ready(app)
+    if (m is not None and not ready and app.settings.get("cloud.auto", True) and not m.cloud_status()["connected"]
+            and not _CLOUD["trying"] and time.time() - _CLOUD["tried"] > 300 and _SETUP["state"] != "running"):
+        _CLOUD.update(tried=time.time(), trying=True)        # the server's published address: the website's API
+        _bg(_cloud_try, app)
+    out = {"ok": True, "ready": ready, "job": dict(_SETUP), "cloud_trying": _CLOUD["trying"]}
+    if m is None:
+        return out
+    cfg = m._cfg()
+    d = cfg.get("default") or ""
+    out["provider"] = {"id": d, "kind": (cfg["items"].get(d) or {}).get("kind", "")}
+    out["cloud"] = m.cloud_status()
+    st = m.embedded.status()
+    out["local"] = {"recommended": st["recommended_tier"], "ram_gb": st["ram_gb"], "installed": sorted(st["models"]),
+                    "runtime": st["runtime"]["installed"], "progress": st["progress"],
+                    "catalog": {t: {"label": c["label"], "size_gb": c["size_gb"]} for t, c in st["catalog"].items()}}
+    return out
+
+
+@route("POST", r"/api/setup/local")
+def _setup_local(h, q, b):
+    app, m = h.app, h.app.models
+    if m is None:
+        raise ModuleMissing("models")
+    from ..llm.embedded import CATALOG
+    tier = str(b.get("tier") or "") or m.embedded.status()["recommended_tier"]
+    if tier not in CATALOG:
+        raise ValueError("unknown model size")
+    with _SETUP_LOCK:
+        if _SETUP["state"] == "running":
+            return {"ok": True, "already_running": True, "tier": _SETUP["tier"]}
+        _SETUP.update(state="running", step="runtime", error="", tier=tier)
+    _bg(_setup_local_job, app, tier)
+    return {"ok": True, "started": True, "tier": tier}
+
+
+@route("POST", r"/api/setup/cloud")
+def _setup_cloud(h, q, b):
+    m = h.app.models
+    if m is None:
+        raise ModuleMissing("models")
+    server = str(b.get("server") or "").strip()
+    if server and not re.match(r"^https?://[\w.:-]+(/[\w./-]*)?$", server):
+        raise ValueError("invalid server address")
+    return m.connect_cloud(server)
+
+
+@route("POST", r"/api/setup/keys")
+def _setup_keys(h, q, b):
+    """The owner's own keys (OrcaRouter, Google): stored in the local secrets file only, never sent back."""
+    m = h.app.models
+    if m is None:
+        raise ModuleMissing("models")
+    ok_key = lambda k: not k or re.match(r"^[\w.\-]{16,300}$", k)  # noqa: E731
+    okey, gkey = str(b.get("orcarouter") or "").strip(), str(b.get("google") or "").strip()
+    if not (okey or gkey) or not ok_key(okey) or not ok_key(gkey):
+        raise ValueError("paste a valid key")
+    res = m.connect(okey, gkey)
+    if res.get("ok"):
+        h.app.llm = m.client("chat")
+    return {"ok": bool(res.get("ok")), "linked": res.get("linked", [])}
+
+
 @route("GET", r"/api/levels")
 def _levels(h, q, b):
     m = h.app.models

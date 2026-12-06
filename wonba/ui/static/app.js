@@ -286,7 +286,7 @@ function handle(ev) {
       timeline(`${fmtTime(ev.ts)} ${txt}`, ev.ok ? "" : "muted"); break; }
     case "approval_request": renderApproval(ev.request); addMsg("sys", `⚠ بانتظار موافقتك: ${ev.request.summary}`); break;
     case "approval_resolved": resolveApproval(ev.request_id, ev.status); addMsg("sys", `قرار الموافقة: ${ev.status} (${ev.by})`); break;
-    case "task_status": $("#task-now").textContent = `${ev.task_id}: ${ev.status}${ev.verified ? " ✓ تم التحقق" : ev.verified === false ? " (غير متحقق)" : ""}`; addMsg("sys", `المهمة ${ev.status}${ev.verified ? " ✓ متحقق منها" : ""}`); break;
+    case "task_status": $("#task-now").textContent = `${ev.task_id}: ${ev.status}${ev.verified ? " ✓ تم التحقق" : ev.verified === false ? " (غير متحقق)" : ""}`; if (ev.status !== "needs_model" && ev.status !== "running" && ev.status !== "queued") addMsg("sys", `المهمة: ${STATUS_AR[ev.status] || ev.status}${ev.verified ? " ✓ متحقق منها" : ""}`); if (ev.status === "needs_model") { setupForced = true; loadSetup(); } break;
     case "task_step": { const li = el("li", "", `${ev.title || ev.step} — ${ev.status}${ev.detail ? ": " + ev.detail : ""}`); li.dir = "auto"; $("#steps").appendChild(li); break; }
     case "direct_result": { const m = addMsg("tool", ""); m.appendChild(el("pre", "small", JSON.stringify(ev.result, null, 2).slice(0, 6000))); break; }
     case "ui_command_result": if (!ev.result.ok) addMsg("sys", `الأمر لم يُنفَّذ: ${ev.command} — ${ev.result.error || ev.result.status}`); break;
@@ -309,8 +309,56 @@ function connect(since) {
   es.onerror = () => { $("#conn").textContent = "إعادة الاتصال…"; $("#conn").className = "badge warn"; };
   es.onopen = () => { $("#conn").textContent = "متصل"; $("#conn").className = "badge ok"; };
 }
+/* ---------------- first run: a working model in one click ---------------- */
+const STEP = { runtime: "تحميل المحرك…", model: "تحميل النموذج…", start: "تشغيل النموذج…" };
+const STATUS_AR = { completed: "اكتملت", failed: "تعذّرت", stopped: "أُوقفت", denied: "رُفضت", blocked: "ممنوعة", unverified: "انتهت بدون تحقق", incomplete: "لم تكتمل" };
+let setupTimer = null, setupForced = false;
+function setSt(id, text, cls) { const e = $(id); e.textContent = text; e.className = "st" + (cls ? " " + cls : ""); }
+async function loadSetup() {
+  clearTimeout(setupTimer);
+  const r = await api("GET", "/api/setup");
+  if (!r.ok) { setupTimer = setTimeout(loadSetup, 5000); return; }
+  const j = r.job || {}, running = j.state === "running";
+  $("#setup").classList.toggle("hidden", !!r.ready && !running && !setupForced);
+  const c = r.cloud || {};
+  if (c.connected) setSt("#cloud-st", "✅ متصل بخوادم WONBA", "ok");
+  else if (r.cloud_trying) setSt("#cloud-st", "… أبحث عن الخادم");
+  else setSt("#cloud-st", c.server ? "الخادم لا يرد الآن" : "الخادم غير متاح بعد", "bad");
+  const l = r.local || {}, cat = (l.catalog || {})[l.recommended] || {};
+  if (l.recommended) $("#local-desc").textContent = `يشتغل بدون إنترنت بعد التحميل. المناسب لجهازك (${l.ram_gb} GB ذاكرة): «${cat.label}» بحجم ${cat.size_gb} GB.`;
+  const p = l.progress || {}, pct = p.total ? Math.min(100, Math.round(p.done * 100 / p.total)) : 0;
+  $("#local-bar").classList.toggle("hidden", !running);
+  $("#local-bar > div").style.width = (j.step === "model" ? pct : j.step === "start" ? 100 : 5) + "%";
+  $("#btn-local").disabled = running;
+  if (running) setSt("#local-st", (STEP[j.step] || "…") + (j.step === "model" && pct ? ` ${pct}%` : "") + " — وافق على طلب التحميل إذا ظهر لك");
+  else if (j.state === "failed") setSt("#local-st", "تعذّر: " + j.error, "bad");
+  else if ((l.installed || []).length) setSt("#local-st", "✅ النموذج المجاني جاهز على جهازك", "ok");
+  else setSt("#local-st", "");
+  if (r.ready) loadLevels().catch(() => {});
+  setupTimer = setTimeout(loadSetup, running || r.cloud_trying ? 1500 : r.ready ? 20000 : 4000);
+}
+$("#btn-model").onclick = () => { setupForced = !setupForced; $("#setup").classList.toggle("hidden", !setupForced); if (setupForced) loadSetup(); };
+$("#btn-cloud").onclick = async () => {
+  setSt("#cloud-st", "… جارِ الاتصال");
+  const r = await api("POST", "/api/setup/cloud", {});
+  setSt("#cloud-st", r.ok ? "✅ متصل بخوادم WONBA" : (r.error || "تعذّر الاتصال"), r.ok ? "ok" : "bad");
+  if (r.ok) { setupForced = false; loadSetup(); }
+};
+$("#btn-local").onclick = async () => {
+  const r = await api("POST", "/api/setup/local", {});
+  if (!r.ok) setSt("#local-st", r.error || "تعذّر البدء", "bad");
+  loadSetup();
+};
+$("#btn-keys").onclick = async () => {
+  const r = await api("POST", "/api/setup/keys", { orcarouter: $("#key-orca").value.trim(), google: $("#key-google").value.trim() });
+  $("#key-orca").value = ""; $("#key-google").value = "";
+  setSt("#keys-st", r.ok ? "✅ تم الربط: " + (r.linked || []).length + " نماذج" : (r.error || "تعذّر الربط"), r.ok ? "ok" : "bad");
+  if (r.ok) { setupForced = false; loadSetup(); }
+};
+
 (async function init() {
   loadLevels().catch(() => {});
+  loadSetup().catch(() => {});
   const st = await refreshStatus();
   if (!st) { addMsg("sys", "تعذر الاتصال. افتح الرابط الذي طبعه الأمر wonba serve (يتضمن رمز الدخول)."); return; }
   const ap = await api("GET", "/api/approvals"); (ap.pending || []).forEach(renderApproval);

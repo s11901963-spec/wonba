@@ -47,6 +47,10 @@ DEFAULT_SETTINGS = {
     "sandbox": {"level": "restricted", "memory_mb": 4096, "cpu_seconds": 1800, "file_mb": 2048},
     "terminal": {"cols": 120, "rows": 32, "default_timeout": 900},
     "hotkey": "ctrl+alt+shift+x",
+    # the WONBA server: the app uses the same API as the website (the server holds the model keys, never the app)
+    "cloud": {"server": "", "auto": True,
+              "discovery": ["https://raw.githubusercontent.com/s11901963-spec/wonba/main/site/server.json",
+                            "https://s11901963-spec.github.io/wonba/server.json"]},
     "allow_admin": False,
 }
 

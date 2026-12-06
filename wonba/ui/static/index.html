@@ -17,6 +17,7 @@
   <span id="stopped-badge" class="badge danger hidden">متوقف</span>
   <span class="spacer"></span>
   <button id="btn-resume" class="hidden">▶ استئناف</button>
+  <button id="btn-model" title="اختيار طريقة تشغيل الذكاء">🧠 النموذج</button>
   <button id="btn-stop" class="stop">⏹ إيقاف طارئ</button>
 </header>
 <nav id="tabs">
@@ -31,6 +32,32 @@
 </nav>
 <main>
   <section id="tab-chat" class="tab active">
+    <div id="setup" class="setup hidden">
+      <h2>👋 أهلاً بك في WONBA</h2>
+      <p class="muted">اختر كيف يشتغل الذكاء في التطبيق، وتقدر تغيّره بعدين من زر «🧠 النموذج».</p>
+      <div class="setup-grid">
+        <div class="opt">
+          <div class="ico">☁️</div><h3>خوادم WONBA</h3>
+          <p>الأسهل: نفس نماذج الموقع بالمستويات الخمسة، بدون مفاتيح ولا تحميل.</p>
+          <div class="st" id="cloud-st">…</div>
+          <button id="btn-cloud" class="primary">اتصال</button>
+        </div>
+        <div class="opt">
+          <div class="ico">💻</div><h3>نموذج مجاني على جهازك</h3>
+          <p id="local-desc">يشتغل بدون إنترنت بعد التحميل.</p>
+          <div class="bar hidden" id="local-bar"><div></div></div>
+          <div class="st" id="local-st"></div>
+          <button id="btn-local" class="primary">⬇ تحميل</button>
+        </div>
+        <div class="opt">
+          <div class="ico">🔑</div><h3>عندي مفاتيح</h3>
+          <input id="key-orca" type="password" placeholder="مفتاح OrcaRouter" dir="ltr" autocomplete="off">
+          <input id="key-google" type="password" placeholder="مفتاح Google AI Studio" dir="ltr" autocomplete="off">
+          <button id="btn-keys">ربط</button>
+          <div class="st" id="keys-st"></div>
+        </div>
+      </div>
+    </div>
     <div id="messages"></div>
     <form id="chat-form">
       <textarea id="chat-input" dir="auto" rows="2" placeholder="اكتب مهمة بلغة طبيعية، أو أمراً مباشراً مثل: /run dir  أو  /help"></textarea>

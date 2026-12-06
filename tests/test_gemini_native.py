@@ -113,7 +113,7 @@ class GeminiNativeTest(unittest.TestCase):
         self.assertEqual(LLMClient("http://localhost:8080").v1, "http://localhost:8080/v1")
         site = LLMClient("https://wonba-api.example.workers.dev/api/chat")
         self.assertEqual(site.direct_url, "https://wonba-api.example.workers.dev/api/chat")
-        self.assertEqual([m["id"] for m in site.list_models()], ["wonba-strong", "wonba-medium", "wonba-light"])
+        # its levels are asked from the server itself (tests/test_setup.py runs that against a real local server)
 
     def test_text_with_header_key(self):
         c = self.gemini()

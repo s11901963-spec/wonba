@@ -392,7 +392,10 @@ class EmbeddedModels:
             self.guard(cats, summary, details, task_id)
 
     def _http_json(self, url: str) -> dict:
-        req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "WONBA-embedded"})
+        hdrs = {"Accept": "application/json", "User-Agent": "WONBA-embedded"}
+        if url.startswith("https://api.github.com/") and os.environ.get("GITHUB_TOKEN"):
+            hdrs["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+        req = urllib.request.Request(url, headers=hdrs)
         try:
             with _opener(url).open(req, timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))

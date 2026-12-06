@@ -165,13 +165,11 @@ def parse(text: str, app) -> Intent | None:
     return None
 
 
-HELP_AR = ("لا يوجد نموذج ذكاء محلي متصل الآن، لكن يمكنك التحكم مباشرة بدون إنترنت:\n"
-           "• عبارات مثل: «أنشئ ملف notes.txt فيه مرحبا»، «أنشئ مجلد مشاريع»، «افتح notepad»، "
-           "«نفذ الأمر dir»، «اعرض محتويات المجلد .»، «اقرأ الملف notes.txt»، «ابحث عن ملف report»، «ابن موقع لمطعم».\n"
-           "• أو أوامر مباشرة: /help لعرضها كلها.\n"
-           "لتشغيل الفهم الكامل باللغة الطبيعية شغّل Ollama أو llama-server محلياً ثم اختر النموذج من الإعدادات.")
-HELP_EN = ("No local model is connected, but you can still control the computer offline:\n"
-           "• Phrases: 'create file notes.txt with hello', 'create folder projects', 'open notepad', "
-           "'run command dir', 'list files in .', 'read file notes.txt', 'find files report', 'build a website for a bakery'.\n"
-           "• Or direct commands: /help lists them.\n"
-           "For full natural language, start Ollama or llama-server locally and pick the model in settings.")
+HELP_AR = ("ما فيه نموذج ذكاء متصل بعد، فما أقدر أفهم الطلب كامل. اختر من البطاقة أعلى المحادثة (أو زر «🧠 النموذج»): "
+           "اتصل بخوادم WONBA، أو حمّل النموذج المجاني على جهازك.\n"
+           "وبدون نموذج تشتغل أوامر مباشرة مثل: «أنشئ ملف notes.txt فيه مرحبا»، «افتح notepad»، «نفذ الأمر dir»، "
+           "«اعرض محتويات المجلد .»، أو /help لعرضها كلها.")
+HELP_EN = ("No AI model is connected yet, so the request cannot be understood in full. Use the card above the chat (or the 🧠 button): "
+           "connect to the WONBA servers, or download the free model to this computer.\n"
+           "Without a model, direct commands still work: 'create file notes.txt with hello', 'open notepad', "
+           "'run command dir', 'list files in .', or /help for all of them.")

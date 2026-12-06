@@ -35,6 +35,7 @@ jobs:
             SUB=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain | jq -r '.result.subdomain // empty' || true)
           fi
           if [ -n "$SUB" ]; then echo "window.WONBA_API = \"https://wonba-api.$SUB.workers.dev\";" > site/config.js
+            printf '{"api": "https://wonba-api.%s.workers.dev"}\n' "$SUB" > site/server.json
           else echo 'window.WONBA_API = "";' > site/config.js; echo "::notice::No Cloudflare server yet: sign-up and chat on the site wait for it."; fi
           cat site/config.js
       - if: steps.pages_on.outcome == 'success'

@@ -40,6 +40,10 @@ jobs:
         run: |
           Start-Process -FilePath dist\WONBA-Windows-x64-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
           python packaging/smoke.py "$env:LOCALAPPDATA\Programs\WONBA\WONBA.exe"
+      - name: Real free local model (download the engine and the smallest model, get an answer)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/live_local_model.py fast
       - uses: actions/upload-artifact@v4
         with:
           name: WONBA-windows
