@@ -1,6 +1,9 @@
 # Checks sign-up, sign-in and the account page on the live server with a throwaway test account (by hand).
 name: auth-check
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      site: { description: "site address to test in the browser", required: false, default: "https://s11901963-spec.github.io/wonba/" }
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -20,12 +23,14 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: The real sign-up and sign-in pages in a browser
+        env: { SITE: "${{ inputs.site }}" }
         run: |
           pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
           cat > ui.py <<'PY'
           import time
           from playwright.sync_api import sync_playwright
-          S = "https://s11901963-spec.github.io/wonba/"
+          import os
+          S = os.environ.get("SITE") or "https://s11901963-spec.github.io/wonba/"
           email, pw = f"ui-{int(time.time())}@example.com", "Ui-check-pass-123"
           with sync_playwright() as p:
               b = p.chromium.launch(); pg = b.new_page(); logs = []
