@@ -76,7 +76,9 @@ jobs:
         run: |
           choco install innosetup -y --no-progress
           $env:WONBA_VERSION = if ($env:VERSION) { $env:VERSION } else { "0.0.0" }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows\wonba.iss
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found after installing Inno Setup" }
+          & $iscc.FullName packaging\windows\wonba.iss
       - name: Smoke test (silent install for this user, then run)
         shell: pwsh
         run: |
