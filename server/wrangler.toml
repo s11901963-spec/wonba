@@ -5,6 +5,8 @@ compatibility_date = "2026-11-01"
 [vars]
 # Pages that may call this server (the GitHub Pages site and local testing)
 ALLOWED_ORIGINS = "https://s11901963-spec.github.io,http://localhost:8788,http://127.0.0.1:8788"
+# the owner's own account (signed in with this e-mail) has no daily limit; only the SHA-256 of the e-mail (url-safe base64) is kept here
+OWNER_EMAILS_SHA256 = "t1cPn8lDrkTc-_f6Oiyv6FRWNALzf3IJqr9uQgUxCn0"
 
 # the database: SQLite inside a Durable Object (needs only the Workers Scripts permission, free plan)
 [[durable_objects.bindings]]

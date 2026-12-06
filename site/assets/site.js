@@ -126,7 +126,7 @@
       const u = me.usage, pct = u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 0;
       box.innerHTML = `<p style="text-align:center;direction:ltr">${me.email}</p>
         <p class="note" style="text-align:center">عضو منذ ${String(me.created_at).slice(0, 10)}</p>
-        <div class="card" style="margin:16px 0"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+        ${me.unlimited ? `<div class="card" style="margin:16px 0;border-color:#a78bfa"><b>👑 حساب المالك</b><div class="note">مفتوح بلا حد يومي في كل المستويات الخمسة.</div></div>` : ""}<div class="card" style="margin:16px 0${me.unlimited ? ";display:none" : ""}"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
         <div class="files"><a class="btn primary" href="app.html">افتح المساعد</a><a class="btn" href="download.html">حمّل التطبيق لويندوز ولينكس</a></div>
         <details style="margin-top:18px"><summary>تغيير كلمة المرور</summary>
           <form class="stack" id="pwForm" style="margin-top:12px"><input class="field" type="password" name="current" placeholder="كلمة المرور الحالية" required autocomplete="current-password">

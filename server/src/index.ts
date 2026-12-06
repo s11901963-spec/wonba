@@ -13,6 +13,7 @@ interface Raw {
   ALLOWED_ORIGINS: string;
   DEV_ALLOW_LOCAL_HTTP?: string;
   OWNER_KEY?: string;
+  OWNER_EMAILS_SHA256?: string;
   ORCAROUTER_API_KEY?: string;
   GOOGLE_API_KEY?: string;
   KEY_SECRET?: string;
@@ -103,6 +104,12 @@ async function newSession(env: Env, userId: number): Promise<string> {
 }
 async function isOwner(env: Env, key: string): Promise<boolean> {
   return env.OWNER_KEY !== undefined && env.OWNER_KEY.length >= 8 && key.length > 0 && (await sha256(key)) === (await sha256(env.OWNER_KEY));
+}
+// the owner's own account: open, with no daily limit (its e-mail is known only as a SHA-256)
+async function ownerAccount(env: Env, email: string): Promise<boolean> {
+  if (email === "" || env.OWNER_EMAILS_SHA256 === undefined) return false;
+  const mine = await sha256(email.trim().toLowerCase());
+  return env.OWNER_EMAILS_SHA256.split(",").map((h) => h.trim()).includes(mine);
 }
 async function identify(req: Request, env: Env): Promise<Caller> {
   if (await isOwner(env, req.headers.get("x-owner-key") ?? "")) return { kind: "owner", subject: "owner", userId: null, email: "" };
@@ -370,7 +377,7 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
   const name = parsed.data.model ?? "";
   const tier = tierFromName(name) ?? "medium";
   const all = await limits(env);
-  const cost = caller.kind === "owner" ? 0 : all.weights[tier];
+  const cost = caller.kind === "owner" || (caller.kind === "user" && (await ownerAccount(env, caller.email))) ? 0 : all.weights[tier];
   if (cost > 0) {
     const limit = caller.kind === "user" ? all.limit_user : all.limit_anon;
     if ((await spend(env, caller, cost, limit)) === null) {
@@ -407,7 +414,7 @@ async function handleAuth(req: Request, env: Env, path: string): Promise<Respons
     const c = await identify(req, env);
     if (c.kind !== "user") return fail(req, env, 401, "لست مسجّلاً الدخول.");
     const row = await env.DB.prepare("SELECT created_at FROM users WHERE id = ?").bind(c.userId).first<{ created_at: string }>();
-    return reply(req, env, 200, { email: c.email, created_at: row?.created_at ?? "", usage: await usage(env, c) });
+    return reply(req, env, 200, { email: c.email, created_at: row?.created_at ?? "", usage: await usage(env, c), unlimited: await ownerAccount(env, c.email) });
   }
   if (req.method !== "POST") return fail(req, env, 405, "طريقة غير مسموحة.");
   if (tooFast(`auth:${ipOf(req)}`, 10)) return fail(req, env, 429, "محاولات كثيرة؛ انتظر دقيقة ثم حاول.");
