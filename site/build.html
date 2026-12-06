@@ -1,0 +1,28 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/build.css"><title>ابنِ موقعك مع WONBA</title><meta name="description" content="اكتب وش تبي، وWONBA يبني الموقع: معاينة، ملف ZIP، ونشر على GitHub برابط مباشر."></head><body>
+<div id="site-header"></div>
+<main class="build wrap">
+  <section class="ask">
+    <h2>🏗️ ابنِ موقعك</h2>
+    <p class="sub">اكتب وش تبي، وWONBA يكتب الملفات. بعدها تشوفه، وتحمّله، أو تنشره على GitHub برابط.</p>
+    <textarea id="prompt" rows="3" placeholder="مثال: موقع لمقهى اسمه «سنا» فيه قائمة المشروبات والأسعار وزر واتساب للطلب"></textarea>
+    <div class="row"><button id="go" class="btn primary">ابنِ</button><button id="newp" class="btn">مشروع جديد</button><span id="status" class="sub"></span></div>
+  </section>
+  <section id="out" class="out hidden">
+    <div class="bar">
+      <strong id="pname"></strong>
+      <span class="sp"></span>
+      <button id="zip" class="btn">⬇ ZIP</button>
+      <button id="gh" class="btn primary">🚀 نشر على GitHub</button>
+    </div>
+    <div class="panes">
+      <iframe id="preview" title="معاينة" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+      <div class="files"><ul id="flist"></ul><pre id="fview" dir="ltr"></pre></div>
+    </div>
+    <div id="ghbox" class="ghbox hidden">
+      <p class="sub">مرة وحدة: <a href="https://github.com/settings/tokens/new?scopes=repo&description=WONBA" target="_blank" rel="noreferrer">أنشئ مفتاح GitHub</a> (اختر المدة واضغط Generate)، وانسخه هنا. ينحفظ في متصفحك بس.</p>
+      <div class="row"><input id="ghtoken" type="password" dir="ltr" placeholder="ghp_..."><input id="ghrepo" dir="ltr" placeholder="اسم المستودع"><button id="ghgo" class="btn primary">نشر</button></div>
+      <div id="ghout" class="sub"></div>
+    </div>
+  </section>
+</main>
+<div id="site-footer"></div><script src="config.js"></script><script src="assets/site.js"></script><script src="assets/build.js"></script></body></html>

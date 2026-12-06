@@ -41,6 +41,7 @@
         <a class="brand" href="index.html"><img src="assets/icon.png" alt="">WONBA</a>
         <nav class="links" id="navLinks">
           ${link("download.html", "⬇ التحميل", "dl")}
+          ${link("build.html", "🏗️ ابنِ موقعك")}
           ${link("index.html#features", "المزايا")}
           ${signed ? link("account.html", "حسابي") : link("login.html", "تسجيل الدخول") + link("signup.html", "إنشاء حساب")}
         </nav>
