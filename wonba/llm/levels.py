@@ -16,8 +16,9 @@ HINTS_AR = {"max": "أقوى تفكير لأصعب المهام، وأبطأ", "
 DEFAULT_LEVEL = "medium"
 
 # effort: tried in order until the provider accepts one, then without it (a provider that rejects the option
-# still answers). OpenAI-compatible APIs take it as reasoning_effort, Google's API as thinkingLevel, a local
-# llama.cpp server as the chat template's enable_thinking switch.
+# still answers). OpenAI-compatible APIs take it as reasoning_effort, Google's API as thinkingLevel. A model on
+# the user's own computer (llama.cpp) answers without hidden thinking at every level: there the level sets
+# only the answer length (deep thinking on a small local model ran for minutes without an answer).
 PROFILE = {
     "max": {"effort": ("max", "high"), "max_tokens": 16000},
     "strong": {"effort": (), "max_tokens": 8000},
@@ -47,11 +48,6 @@ def nearest(level: str, available) -> str | None:
 def gemini_level(effort: str) -> str:
     """Google's thinkingLevel value for an effort."""
     return "high" if effort == "max" else effort
-
-
-def llama_thinking(effort: str) -> bool | None:
-    """A local llama.cpp model's enable_thinking for an effort (None: leave the model's default)."""
-    return True if effort in ("max", "high") else False if effort in ("minimal", "low") else None
 
 
 def menu() -> list[dict]:
