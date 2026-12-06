@@ -1,0 +1,18 @@
+# Checks sign-up, sign-in and the account page on the live server with a throwaway test account (by hand).
+name: auth-check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign up, sign in, account
+        run: |
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          EMAIL="check-$(date +%s)@example.com"; PASS="Check-pass-$RANDOM-123"
+          O="Origin: https://s11901963-spec.github.io"
+          echo "SIGNUP: $(curl -sS -m 30 -X POST "$URL/api/auth/signup" -H "$O" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" -w ' [HTTP %{http_code}]' | sed 's/"token":"[^"]*"/"token":"…"/')"
+          R=$(curl -sS -m 30 -X POST "$URL/api/auth/login" -H "$O" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}")
+          echo "LOGIN: $(echo "$R" | sed 's/"token":"[^"]*"/"token":"…"/')"
+          T=$(echo "$R" | jq -r '.token // empty')
+          echo "ME: $(curl -sS -m 30 "$URL/api/auth/me" -H "$O" -H "authorization: Bearer $T" -w ' [HTTP %{http_code}]')"
+          echo "CORS: $(curl -sS -m 30 -o /dev/null -D - -X OPTIONS "$URL/api/auth/login" -H "$O" -H 'Access-Control-Request-Method: POST' | grep -i 'access-control-allow-origin' | tr -d '\r')"
