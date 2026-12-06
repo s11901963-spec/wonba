@@ -6,13 +6,14 @@ import m1 from "../migrations/0001_init.sql";
 import m2 from "../migrations/0002_levels.sql";
 import m3 from "../migrations/0003_google_backups.sql";
 import m4 from "../migrations/0004_free_flash_backup.sql";
+import m5 from "../migrations/0005_flash_lite_free.sql";
 
 export type Param = string | number | null;
 type Mode = "first" | "all" | "run";
 interface Item { readonly text: string; readonly params: ReadonlyArray<Param> }
 
 const MIGRATIONS: ReadonlyArray<readonly [string, string]> = [
-  ["0001_init", m1], ["0002_levels", m2], ["0003_google_backups", m3], ["0004_free_flash_backup", m4],
+  ["0001_init", m1], ["0002_levels", m2], ["0003_google_backups", m3], ["0004_free_flash_backup", m4], ["0005_flash_lite_free", m5],
 ];
 
 export function statements(text: string): string[] {
