@@ -6,8 +6,16 @@ compatibility_date = "2026-11-01"
 # Pages that may call this server (the GitHub Pages site and local testing)
 ALLOWED_ORIGINS = "https://s11901963-spec.github.io,http://localhost:8788,http://127.0.0.1:8788"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "wonba-db"
-database_id = "00000000-0000-0000-0000-000000000000" # replaced at deploy time by the workflow
-migrations_dir = "migrations"
+# the database: SQLite inside a Durable Object (needs only the Workers Scripts permission, free plan)
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = true

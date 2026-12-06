@@ -4,15 +4,22 @@
 import { z } from "zod";
 import { callModel, listGeminiModels, listOpenAIModels, DEFAULT_GEMINI_BASE, failure, tierFromName, TIERS } from "./models";
 import type { ChatBody, ChatInput, ChatOutcome, ModelKind, ModelRow, Tier } from "./models";
+import { Db, Store } from "./store";
+import type { Stmt } from "./store";
 
-export interface Env {
-  DB: D1Database;
+interface Raw {
+  STORE: DurableObjectNamespace<Store>;
   ALLOWED_ORIGINS: string;
+  DEV_ALLOW_LOCAL_HTTP?: string;
   OWNER_KEY?: string;
   ORCAROUTER_API_KEY?: string;
   GOOGLE_API_KEY?: string;
   KEY_SECRET?: string;
 }
+export interface Env extends Raw {
+  DB: Db;
+}
+export { Store };
 
 type Kind = "owner" | "user" | "anon";
 interface Caller { kind: Kind; subject: string; userId: number | null; email: string }
@@ -217,7 +224,7 @@ const chatBody = z.object({
   max_tokens: z.number().int().positive().max(32_768).optional(),
 });
 const credentials = z.object({ email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(8).max(200) });
-const httpsUrl = z.string().max(300).regex(/^https:\/\/\S+$/);
+const httpsUrl = z.string().max(300).regex(/^(https:\/\/\S+|http:\/\/127\.0\.0\.1(:\d+)?(\/\S*)?)$/);
 const modelName = z.string().max(120).regex(/^[\w.:/@+-]*$/);
 const apiKey = z.string().min(8).max(400).regex(/^\S+$/);
 const weight = z.number().int().min(0).max(100);
@@ -348,13 +355,17 @@ async function handleOwner(req: Request, env: Env, path: string): Promise<Respon
   const a = ownerAction.safeParse(await body(req));
   if (!a.success) return fail(req, env, 400, "بيانات غير صالحة: تأكد من الرابط (https) واسم النموذج والمفتاح.");
   const act = a.data;
+  const url = "base_url" in act ? act.base_url : undefined;
+  if (url !== undefined && url.startsWith("http://") && env.DEV_ALLOW_LOCAL_HTTP !== "1") {
+    return fail(req, env, 400, "رابط الخدمة لازم يبدأ بـ https.");
+  }
   const find = async (id: number): Promise<StoredModel | null> => (await allModels(env)).find((m) => m.id === id) ?? null;
   try {
     switch (act.action) {
       case "check":
         return reply(req, env, 200, { ok: true });
       case "limits": {
-        const put = (k: string, v: number): D1PreparedStatement =>
+        const put = (k: string, v: number): Stmt =>
           env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(k, String(v));
         const stmts = [put("limit_anon", act.limit_anon), put("limit_user", act.limit_user)];
         for (const t of TIERS) {
@@ -405,7 +416,8 @@ async function handleOwner(req: Request, env: Env, path: string): Promise<Respon
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, raw: Raw): Promise<Response> {
+    const env: Env = { ...raw, DB: new Db(raw.STORE) };
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req, env) });
@@ -429,4 +441,4 @@ export default {
       return fail(req, env, 500, "خطأ في الخادم. حاول بعد قليل.");
     }
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Raw>;

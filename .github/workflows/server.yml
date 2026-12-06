@@ -1,5 +1,5 @@
-# Deploys the WONBA server to Cloudflare Workers: creates the D1 database once, applies migrations,
-# deploys, copies the secrets from this repository's secrets, and checks that it answers.
+# Deploys the WONBA server to Cloudflare Workers (its database is SQLite in a Durable Object: the
+# migrations run inside it), then copies the secrets from this repository's secrets, and checks that it answers.
 name: deploy-server
 on:
   push:
@@ -53,13 +53,6 @@ jobs:
             [ "$(echo "$R" | jq -r .success)" = "true" ] || exit 1
           fi
           echo "URL=https://wonba-api.$SUB.workers.dev" >> "$GITHUB_ENV"
-      - name: Database (create once, then migrate)
-        if: steps.ready.outputs.ok == 'true'
-        run: |
-          ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="wonba-db") | .uuid')
-          if [ -z "$ID" ]; then npx wrangler d1 create wonba-db; ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="wonba-db") | .uuid'); fi
-          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
-          npx wrangler d1 migrations apply wonba-db --remote
       - name: Deploy
         if: steps.ready.outputs.ok == 'true'
         run: npx wrangler deploy
