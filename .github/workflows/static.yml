@@ -2,9 +2,8 @@
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
-  push:
-    branches: ["main"]
+  # Manual only: the site is published from site/ by deploy-site (.github/workflows/site.yml). Publishing the
+  # whole repository here on every push replaced the site with the repository's files.
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
