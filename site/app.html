@@ -80,7 +80,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 </style>
 <div id="banner"></div>
 <nav id="tabs"><button id="langBtn" class="icon" title="Language / اللغة">EN</button><button id="themeBtn" class="icon" title="Theme / المظهر">◐</button>
-<button data-t="chats">💬 المحادثات</button><button data-t="mind">🧠 العقل</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
+<button data-t="chats">💬 المحادثات</button><button data-t="mind">🧠 العقل</button><button data-t="tpls">📄 القوالب</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
 <button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button>
 </nav>
 <main>
@@ -201,6 +201,20 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 </style>
 <div class="nb-wrap"><canvas id="nbCanvas"></canvas>
 <div class="nb-hud"><h3>🧠 عقل WONBA</h3><div id="nbStats"></div><div class="nb-hint">اسحب للتدوير · العجلة أو إصبعين للتقريب · كل نقطة أداة أو مهارة حقيقية وتضيء لما تشتغل</div><div id="nbHover"></div><ul id="nbAct"></ul></div></div>
+</section>
+<section id="tpls">
+<style>
+#tpls .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:820px}
+#tpList{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;max-width:820px;margin-top:12px}
+.tp{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:6px}
+.tp img{width:100%;height:150px;object-fit:cover;object-position:top;border-radius:8px;background:#fff}
+.tp .ph{height:150px;border-radius:8px;display:grid;place-items:center;font-size:42px;background:var(--bg)}
+.tp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tp small{color:var(--mute)}
+.tp .row button{min-height:32px;padding:2px 10px;font-size:13px}
+</style>
+<div class="bar"><strong>📄 القوالب</strong><button id="tpUp" class="yes">⬆ رفع قوالب (PDF أو Word أو HTML)</button><input id="tpFile" type="file" accept=".pdf,.docx,.html,.htm,.txt,.md" multiple hidden></div>
+<p class="hint">ارفع قالب (عرض سعر، فاتورة، عقد، سيرة ذاتية…) وبعدين قل مثلاً: «سوّ عرض سعر لعميل اسمه أحمد على قالب عرض السعر». الذكاء يقرأ القالب ويطلع لك ملف PDF جاهز للتحميل.</p>
+<div id="tpList"></div>
 </section>
 <section id="log">
 <div class="bar"><button id="verify" data-i18n="verify">تحقق من سلامة السجل</button><span id="vres"></span></div>

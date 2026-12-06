@@ -69,7 +69,7 @@ $("#langBtn").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; try { localS
 /* ---------------- tabs ---------------- */
 const wide = () => false;
 const show = t => { if (t === "chat" && wide()) { $("#inp")?.focus(); return; } document.querySelectorAll("nav button").forEach(b => b.classList.toggle("sel", b.dataset.t === t));
-document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); if (t === "chats") chRender(); if (t === "mind") nbOpen(); };
+document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); if (t === "chats") chRender(); if (t === "mind") nbOpen(); if (t === "tpls") tpRender(); };
 $("#tabs").onclick = e => { const t = e.target.closest("button")?.dataset.t; if (t) { show(t); document.body.classList.remove("menu"); } };
 $("#menuBtn").onclick = e => { e.stopPropagation(); document.body.classList.toggle("menu"); };
 document.addEventListener("click", e => { if (!e.target.closest("nav") && e.target.id !== "menuBtn") document.body.classList.remove("menu"); });
@@ -474,7 +474,7 @@ const TASK_RX = new RegExp([
 "(تسوي|تسوّي|نسوي|تنشئ|ننشئ|تبني|نبني|تصمم|تضيف|نضيف|تعدل|تعدّل|تكتب)\\s+.{0,30}(ملف|ملفات|صفح|موقع|نظام|مشروع|تطبيق|مجلد|مهار)",
 "\\b(create|build|make|scaffold)\\b.{0,30}\\b(site|website|app|project|game|file|folder|page|store)\\b",
 "\\b(add|edit|change|fix|delete|remove|save|rename)\\b.{0,30}\\b(files?|folder|page|feature|section|button|code|site|project|app)\\b",
-"\\b(run|install|open|execute)\\b", "\\.(html|css|js|py|json|txt|md|ts|jsx|tsx)(\\s|$)"].join("|"), "iu");
+"\\b(run|install|open|execute)\\b", "قالب|قوالب|\\bpdf\\b|بي دي اف|فاتورة|عرض سعر|template", "\\.(html|css|js|py|json|txt|md|ts|jsx|tsx)(\\s|$)"].join("|"), "iu");
 const isTask = text => TASK_RX.test(text) || (S.lastMode === "task" && text.trim().length < 50 && /^(نعم|اي|إي|أيوه|ايوه|تمام|ابدأ|ابدا|كمل|كمّل|استمر|يلا|موافق|اوكي|ok|yes|go|continue|مسودة سريعة|جودة عالية|احترافية كاملة بكل التفاصيل|ابدأ بما تراه الأفضل)/iu.test(text.trim()));
 function depthOf(text) {
 if (/(فكر|فكّر)\s*(بعمق|زين|كويس|عدل|بتمعن)|بعمق|بتعمق|تعمّق|تعمق|خذ وقتك|بالتفصيل|بالتفاصيل|مفصّل|مفصل|اشرح.{0,10}(كامل|زين)|حلل|حلّل|think\s+(hard|deep)|in\s+detail|step\s+by\s+step/iu.test(text)) return "deep";
@@ -919,6 +919,7 @@ if the user gave enough details or says to start, build directly. After the answ
 test it (check_website, run the code), fix problems, then show it with preview_html. Prefer a complete, polished, working result over speed.
 Appearance: when the user asks to change how WONBA itself looks (nicer UI, colors, logo, name, welcome text, layout), call look_get then look_update (it previews live and asks approval); ${isOwner() ? "owner mode is ON: approved looks publish to every visitor" : "owner mode is off: changes apply to this browser only"}. Make it elegant: one consistent palette, good contrast, RTL intact.
 ${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}ADDING A FEATURE TO WONBA ITSELF: when the user asks you to add a feature, ability or skill to you (not to their project), save it with skill_create (clear step-by-step instructions and good trigger words in Arabic and English). It is kept as the file skills/<name>/SKILL.md, shows in your brain, and loads automatically whenever its triggers appear; tell the user it is added and use it from now on.
+TEMPLATES AND PDF: the user can upload file templates (PDF, Word, HTML). When asked for a document "on a template" (عرض سعر، فاتورة، عقد، سيرة…): template_list, template_read, then write ONE complete HTML page (dir="rtl" for Arabic, inline CSS, A4 width ~190mm) that follows the template's sections, order, headings, wording and table columns with the user's details filled in, and call make_pdf. For any PDF the user wants, use make_pdf.
 WEBSITES: when the user wants a website, write it as real files (index.html with its css/js); the user gets a "🌐 انشره كموقع" button that publishes it at its own web address.
 FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
 If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
@@ -964,14 +965,92 @@ for (const m of [...html.matchAll(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi
 for (const m of [...html.matchAll(/<script([^>]*)src=["']([^"']+\.js)["']([^>]*)><\/script>/gi)]) if (local(m[2])) { try { html = html.replace(m[0], `<script${m[1]}${m[3]}>${await FS.read(dir + m[2])}</script>`); } catch {} }
 return html;
 }
+/* ---------------- file templates: PDF, Word or HTML the AI reads, then fills into a new PDF ---------------- */
+const CDN = "https://cdnjs.cloudflare.com/ajax/libs/";
+const TP = { list: {} }; try { TP.list = JSON.parse(localStorage.getItem("wonba-templates") || "{}") || {}; } catch {}
+function tpSave() { try { localStorage.setItem("wonba-templates", JSON.stringify(TP.list)); } catch { throw new Error("مساحة المتصفح امتلأت: احذف قوالب قديمة"); } }
+const tpName = f => f.replace(/\.[^.]+$/, "").trim().slice(0, 60) || "قالب";
+async function pdfLib() { if (!window.pdfjsLib) { await loadScript(CDN + "pdf.js/3.11.174/pdf.min.js"); pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + "pdf.js/3.11.174/pdf.worker.min.js"; } return pdfjsLib; }
+function pdfLine(line) {
+const visual = /[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(line); let t = line.replace(/\s+/g, " ").trim();
+if (visual) t = [...t].reverse().join("").replace(/[A-Za-z0-9@._\-:/%$#+,]+(?: [A-Za-z0-9@._\-:/%$#+,]+)*/g, m => [...m].reverse().join(""));
+return t.normalize("NFKC");   // after the order is fixed, so a lam-alef stays in its place
+}
+async function readTemplate(file) {
+const kind = (file.name.split(".").pop() || "").toLowerCase(); let text = "", html = "", thumb = "", pages = 1;
+if (kind === "pdf") {
+const pdf = await (await pdfLib()).getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; pages = pdf.numPages; const parts = [];
+for (let i = 1; i <= Math.min(pages, 30); i++) { const pg = await pdf.getPage(i), tc = await pg.getTextContent(); let line = "", lastY = null, out = [];
+let lastX = null;
+for (const it of tc.items) { const y = Math.round(it.transform[5]), x = it.transform[4], fs = Math.abs(it.transform[0]) || 10;
+if (lastY !== null && Math.abs(y - lastY) > 3) { out.push(pdfLine(line)); line = ""; lastX = null; }
+if (lastX !== null && Math.abs(x - lastX) > fs * 0.25) line += " "; line += it.str; lastX = x + (it.width || 0); lastY = y; }
+out.push(pdfLine(line)); parts.push(`--- صفحة ${i} ---\n` + out.filter(Boolean).join("\n"));
+if (i === 1) { const vp = pg.getViewport({ scale: 0.5 }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
+await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise; thumb = cv.toDataURL("image/jpeg", 0.7); } }
+text = parts.join("\n\n");
+} else if (kind === "docx") { if (!window.mammoth) await loadScript(CDN + "mammoth/1.6.0/mammoth.browser.min.js");
+const r = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }); html = r.value; text = html.replace(/<\/(p|h\d|li|tr)>/g, "\n").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
+} else { const raw = await file.text(); if (/html?$/.test(kind)) { html = raw; text = raw.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); } else text = raw; }
+if (!text.trim() && !html) throw new Error(`«${file.name}» ما فيه نص يُقرأ (يمكن صورة ممسوحة)`);
+return [tpName(file.name), { kind, pages, text: text.slice(0, 40000), html: html.slice(0, 60000), thumb, size: file.size, created: new Date().toLocaleString("ar") }];
+}
+function tpRender() {
+const box = $("#tpList"); if (!box) return; const names = Object.keys(TP.list);
+box.replaceChildren(...names.map(n => { const t = TP.list[n], c = el("div", "tp");
+if (t.thumb) { const im = el("img"); im.src = t.thumb; im.alt = n; c.append(im); } else c.append(el("div", "ph", t.kind === "docx" ? "📝" : "📄"));
+const b = el("b", "", n); b.dir = "auto"; c.append(b, el("small", "", `${t.kind.toUpperCase()} · ${t.pages} صفحة · ${Math.round(t.size / 1024)} KB`));
+const row = el("div", "row"), use = el("button", "yes", "استخدمه"), del = el("button", "", "حذف");
+use.onclick = () => { show("chat"); $("#inp").value = `سوّ لي ملف PDF على قالب «${n}»: `; $("#inp").focus(); };
+del.onclick = () => { if (del.dataset.sure) { delete TP.list[n]; tpSave(); tpRender(); } else { del.dataset.sure = "1"; del.textContent = "متأكد؟"; } };
+row.append(use, del); c.append(row); return c; }));
+if (!names.length) box.append(el("p", "hint", "ما فيه قوالب بعد."));
+}
+$("#tpUp").onclick = () => $("#tpFile").click();
+$("#tpFile").onchange = async e => { const files = [...e.target.files]; e.target.value = ""; let ok = 0; const bad = [];
+for (const f of files) { try { const [n, t] = await readTemplate(f); TP.list[n] = t; ok++; } catch (err) { bad.push(err.message); } }
+try { tpSave(); } catch (err) { bad.push(err.message); }
+tpRender(); audit("templates_upload", ok + " · " + bad.length + " failed");
+say(ok ? `✓ انضاف ${ok} قالب. قل مثلاً: «سوّ لي ملف PDF على قالب ${Object.keys(TP.list).slice(-1)[0]}».${bad.length ? "\nما انقرأ: " + bad.join("، ") : ""}` : "✗ " + bad.join("، "), ok ? "t ok" : "t bad"); };
+async function htmlToPdfData(html) {      // a real PDF, drawn in the browser from the page (Arabic kept as drawn)
+if (!window.html2pdf) await loadScript(CDN + "html2pdf.js/0.10.1/html2pdf.bundle.min.js");
+const outer = el("div"), host = el("div"); outer.style.cssText = "position:fixed;left:-10000px;top:0"; host.style.cssText = "width:794px;background:#fff;color:#000"; outer.append(host);
+host.innerHTML = /<html[\s>]/i.test(html) ? (html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] || html) + [...html.matchAll(/<style[^>]*>[\s\S]*?<\/style>/gi)].map(m => m[0]).join("") : html;
+host.dir = /dir=["']?rtl/i.test(html) || /[\u0600-\u06FF]/.test(html.replace(/<[^>]+>/g, "")) ? "rtl" : "ltr";
+document.body.append(outer);
+// the PDF drawer loses the spaces between Arabic words: each word becomes its own box with a space after it
+const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+for (const n of nodes) { if (!/[\u0600-\u06FF]/.test(n.data) || !/\s/.test(n.data.trim()) || n.parentElement?.closest("style,script,pre,code")) continue;
+const frag = document.createDocumentFragment(), words = n.data.split(/(\s+)/);
+for (const w of words) { if (!w) continue; if (/^\s+$/.test(w)) { frag.append(document.createTextNode(" ")); continue; }
+const runs = w.match(/[\u0600-\u06FF\w]+|[^\u0600-\u06FF\w]+/g) || [w];      // letters and punctuation in their own boxes, so ":" lands on the right side
+runs.forEach((r, i) => { const sp = document.createElement("span"); sp.textContent = r; sp.style.cssText = "display:inline-block" + (i === runs.length - 1 ? ";margin-inline-end:.28em" : ""); frag.append(sp); }); }
+n.replaceWith(frag); }
+try { return await html2pdf().set({ margin: [10, 10, 10, 10], filename: "doc.pdf", image: { type: "jpeg", quality: 0.9 }, html2canvas: { scale: 1.6, useCORS: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"] } }).from(host).outputPdf("datauristring"); }
+finally { outer.remove(); }
+}
+T.template_list = () => act("عرض القوالب", async () => Object.entries(TP.list).map(([n, t]) => ({ name: n, kind: t.kind, pages: t.pages, starts_with: t.text.slice(0, 160) })));
+T.template_read = ({ name }) => act(`قراءة القالب ${name}`, async () => { const t = TP.list[name] || TP.list[Object.keys(TP.list).find(k => k.includes(name) || name.includes(k))];
+if (!t) throw new Error("قالب غير موجود: " + name + " (الموجود: " + Object.keys(TP.list).join("، ") + ")"); return { kind: t.kind, pages: t.pages, text: t.text, html: t.html ? t.html.slice(0, 30000) : "" }; });
+T.make_pdf = ({ name, html }) => act(`إنشاء PDF ${name || ""}`, async () => {
+if (!String(html || "").trim()) throw new Error("محتوى الملف (html) مطلوب");
+const file = (String(name || "document").replace(/[\\/:*?"<>|]+/g, "-").replace(/\.pdf$/i, "") || "document") + ".pdf";
+const data = await htmlToPdfData(String(html)); const r = await FS.write("documents/" + file, data); refreshFilesSoon();
+return { path: r.path, bytes: Math.round((data.length - data.indexOf(",") - 1) * 3 / 4), note: "the user gets a download button for it" }; });
+for (const [n, d, props, req] of [["template_list", "List the user's uploaded file templates (PDF/Word/HTML: quotes, invoices, contracts, CVs…)", {}, []],
+["template_read", "Read an uploaded template: its text by page (PDF) or its HTML (Word/HTML), to copy its sections, wording and layout", { name: "string" }, ["name"]],
+["make_pdf", "Make a real PDF file from a complete HTML page (A4, Arabic RTL works; inline CSS). Saved as documents/<name>.pdf with a download button", { name: "string", html: "string" }, ["name", "html"]]]) {
+SCHEMA[n] = [d, props, req]; TOOLS.push({ name: n, description: d, inputSchema: { type: "object", properties: Object.fromEntries(Object.entries(props).map(([k]) => [k, { type: "string" }])), required: req }, execute: i => T[n](i || {}) }); }
 /* ---------------- the files a task made: download each one, preview pages, or take them all as a ZIP ---------------- */
-function dlBlob(name, data) { const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: "text/plain;charset=utf-8" }));
+const dataBlob = s => { const [h, b] = s.split(","), bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: h.slice(5).split(";")[0] }); };
+function dlBlob(name, data) { const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : /^data:[^,]+;base64,/.test(data) ? dataBlob(data) : new Blob([data], { type: "text/plain;charset=utf-8" }));
 a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function filesCard(paths) {
 const box = el("div", "m fmade"), list = el("div", "fm-list"); box.append(el("b", "", `📁 الملفات اللي سويتها (${paths.length})`));
 for (const p of paths) { const row = el("div", "fm"), name = el("span", "fm-n", p); name.dir = "ltr";
 const dl = el("button", "", "تحميل"); dl.onclick = async () => { try { dlBlob(p.split("/").pop(), await FS.read(p)); } catch (e) { say("✗ " + e.message, "t bad"); } };
 row.append(name, dl);
+if (/\.pdf$/i.test(p)) { const ov = el("button", "", "فتح"); ov.onclick = async () => { try { window.open(URL.createObjectURL(dataBlob(await FS.read(p))), "_blank"); } catch (e) { say("✗ " + e.message, "t bad"); } }; row.append(ov); }
 if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say("✗ " + e.message, "t bad"));
 const pb = el("button", "yes", "🌐 انشره كموقع"); pb.onclick = async () => { pb.disabled = true; pb.textContent = "… ينشر";
 try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "🌐 انشر مرة ثانية"; } catch (e) { pb.textContent = "🌐 انشره كموقع"; say("✗ ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
@@ -980,7 +1059,7 @@ list.append(row); }
 box.append(list);
 if (paths.length > 1) { const z = el("button", "yes", "⬇ تحميل الكل ZIP"); z.onclick = async () => { try {
 if (!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
-const zip = new JSZip(); for (const p of paths) zip.file(p.replace(/^\/+/, ""), await FS.read(p)); dlBlob("wonba-files.zip", await zip.generateAsync({ type: "blob" }));
+const zip = new JSZip(); for (const p of paths) { const c = await FS.read(p); const m = /^data:[^,]+;base64,(.*)$/s.exec(c); zip.file(p.replace(/^\/+/, ""), m ? m[1] : c, m ? { base64: true } : {}); } dlBlob("wonba-files.zip", await zip.generateAsync({ type: "blob" }));
 } catch (e) { say("✗ " + e.message, "t bad"); } }; box.append(z); }
 const st = document.getElementById("fmStyle") || document.head.appendChild(Object.assign(el("style"), { id: "fmStyle",
 textContent: ".fmade .fm-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}.fmade .fm{display:flex;gap:8px;align-items:center}.fmade .fm-n{flex:1;font:13px ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fmade button{min-height:32px;padding:2px 12px;font-size:13px}" }));
@@ -1074,7 +1153,7 @@ const NB_GROUP = { files: ["الملفات", "#60a5fa"], exec: ["الأوامر 
 look: ["المظهر", "#e879f9"], net: ["الإنترنت (الخادم)", "#34d399"], levels: ["المستويات الخمسة", "#a78bfa"], other: ["أدوات أخرى", "#94a3b8"] };
 const NB_TOOL_GROUP = { list_files: "files", read_file: "files", write_file: "files", make_folder: "files", delete_path: "files", run_command: "exec",
 start_process: "exec", stop_processes: "exec", open_path: "exec", system_info: "exec", create_website: "web", check_website: "web", preview_html: "web",
-skill_create: "skills", skill_list: "skills", skills_add_many: "skills", skill_read: "skills", look_get: "look", look_update: "look" };
+skill_create: "skills", skill_list: "skills", skills_add_many: "skills", skill_read: "skills", template_list: "files", template_read: "files", make_pdf: "files", look_get: "look", look_update: "look" };
 const nbUses = () => { try { return JSON.parse(localStorage.getItem("wonba-tool-uses") || "{}") || {}; } catch { return {}; } };
 function nbCount(name) { const u = nbUses(); u[name] = (u[name] || 0) + 1; try { localStorage.setItem("wonba-tool-uses", JSON.stringify(u)); } catch {} return u[name]; }
 function nbBuild() {
