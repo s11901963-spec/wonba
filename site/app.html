@@ -161,7 +161,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 #skList li{display:block;cursor:default}#skList .row{margin-top:8px}#skForm{display:grid;gap:10px;margin-top:14px}#skForm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 #skForm input,#skForm textarea{min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}#skForm textarea{min-height:160px}</style>
 <section id="skills">
-<div class="bar"><strong data-i18n="tabSkills">المهارات</strong><span id="skInfo" style="font-size:14px;color:var(--mute)"></span><button id="skNew" data-i18n="skNew">+ مهارة جديدة</button><button id="skUp">⬆ رفع مهارة (SKILL.md أو zip)</button><input id="skFile" type="file" accept=".md,.zip,.skill" hidden></div>
+<div class="bar"><strong data-i18n="tabSkills">المهارات</strong><span id="skInfo" style="font-size:14px;color:var(--mute)"></span><button id="skNew" data-i18n="skNew">+ مهارة جديدة</button><button id="skUp">⬆ رفع مهارات (ملفات SKILL.md أو zip، وتقدر تختار أكثر من 100 دفعة وحدة)</button><input id="skFile" type="file" accept=".md,.zip,.skill,.json" multiple hidden></div>
 <p class="hint" data-i18n="skHint">عندما تطلب مهمة من مجال معروف (Word، PDF، قواعد بيانات، Python، React، تحليل بيانات، المتصفح، API، تطبيقات سطح المكتب والجوال، العروض، المواقع، Excel) يضيف WONBA المهارة المناسبة تلقائياً ويستخدم تعليماتها. يستطيع النموذج أيضاً حفظ مهارة جديدة بنفسه. المهارات هنا تعليمات فقط، ولا تشغّل كوداً من تلقاء نفسها.</p>
 <ul class="fl" id="skList"></ul>
 <form id="skForm" hidden>

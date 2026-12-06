@@ -464,9 +464,9 @@ if (!m) return null; try { const j = JSON.parse(m[1]), name = j.tool || j.name; 
    run or open something starts the tools. The depth of the answer follows the user: "فكر بعمق" or "باختصار". */
 const TASK_RX = new RegExp([
 "(أنشئ|انشئ|انشى|أنشى|اصنع|ابن|ابني|سوّ|سوي|سو|صمم|جهّز|جهز|برمج)\\s+(لي\\s+)?\\S*\\s*(موقع|مشروع|تطبيق|لعب|ملف|مجلد|برنامج|صفح|متجر|سكربت|داشبورد|نظام)",
-"(أضف|اضف|ضيف|ضف|زد|عدّل|عدل|غيّر|غير|حسّن|حسن|صلّح|صلح|احذف|امسح|احفظ|انقل|انسخ|رتّب|رتب)\\s+.{0,40}(ملف|ملفات|صفح|مجلد|ميز|قسم|زر|كود|الموقع|المشروع|التطبيق|اللعبة|الواجهة|المظهر|ألوان|الالوان|الألوان)",
+"(أضف|اضف|ضيف|ضف|زد|عدّل|عدل|غيّر|غير|حسّن|حسن|صلّح|صلح|احذف|امسح|احفظ|انقل|انسخ|رتّب|رتب)\\s+.{0,40}(ملف|ملفات|صفح|مجلد|ميز|قسم|زر|كود|مهار|الموقع|المشروع|التطبيق|اللعبة|الواجهة|المظهر|ألوان|الالوان|الألوان)",
 "(^|\\s)(شغّل|شغل|نفّذ|نفذ|ثبّت|ثبت|افتح|اعرض الملفات|اعرض المجلد)(\\s|$)",
-"(تسوي|تسوّي|نسوي|تنشئ|ننشئ|تبني|نبني|تصمم|تضيف|نضيف|تعدل|تعدّل|تكتب)\\s+.{0,30}(ملف|ملفات|صفح|موقع|نظام|مشروع|تطبيق|مجلد)",
+"(تسوي|تسوّي|نسوي|تنشئ|ننشئ|تبني|نبني|تصمم|تضيف|نضيف|تعدل|تعدّل|تكتب)\\s+.{0,30}(ملف|ملفات|صفح|موقع|نظام|مشروع|تطبيق|مجلد|مهار)",
 "\\b(create|build|make|scaffold)\\b.{0,30}\\b(site|website|app|project|game|file|folder|page|store)\\b",
 "\\b(add|edit|change|fix|delete|remove|save|rename)\\b.{0,30}\\b(files?|folder|page|feature|section|button|code|site|project|app)\\b",
 "\\b(run|install|open|execute)\\b", "\\.(html|css|js|py|json|txt|md|ts|jsx|tsx)(\\s|$)"].join("|"), "iu");
@@ -554,7 +554,9 @@ i: "- Desktop app: Python + openpyxl (install after approval). Write real formul
 S.skills = {};
 const foldAr = s => String(s || "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[ً-ْـ]/g, "");
 async function loadSkills() { try { const raw = S.full ? await S.desk.fs.readFile(S.ws + "/.wonba/skills.json", "utf8") : localStorage.getItem("wonba-skills"); if (raw) S.skills = JSON.parse(raw) || {}; } catch {} renderSkills(); }
-async function saveSkills() { const raw = JSON.stringify(S.skills); try { if (S.full) await S.desk.fs.writeFile(S.ws + "/.wonba/skills.json", raw, "utf8"); else localStorage.setItem("wonba-skills", raw); } catch {} renderSkills(); }
+async function saveSkills() { const raw = JSON.stringify(S.skills); let err = null;
+try { if (S.full) await S.desk.fs.writeFile(S.ws + "/.wonba/skills.json", raw, "utf8"); else localStorage.setItem("wonba-skills", raw); } catch (e) { err = e; }
+renderSkills(); if (err) throw new Error("ما انحفظت المهارات: مساحة التخزين في المتصفح امتلأت (" + Math.round(raw.length / 1024) + " KB). احذف مهارات قديمة أو استخدم التطبيق على الجهاز."); }
 const skillHits = goal => { const g = foldAr(goal); return Object.keys(S.skills).filter(n => S.skills[n].enabled && (S.skills[n].triggers || []).some(t => t && g.includes(foldAr(t)))); };
 async function ensureSkills(goal) {
 const g = foldAr(goal), made = [];
@@ -569,8 +571,9 @@ return made;
 }
 async function skillsFor(text) { const n = skillHits(text); let out = "";
 if (n.length) out += "\n\nActive skills (follow when relevant):\n" + n.map(x => `## ${S.skills[x].title}\n${S.skills[x].instructions}`).join("\n\n").slice(0, 6000);
-const idx = Object.entries(S.skills).filter(([k, v]) => v.enabled && v.by === "upload" && !n.includes(k)).slice(0, 30).map(([k, v]) => `- ${k}: ${v.description || v.title}`);
-if (idx.length) out += "\n\nInstalled skills (call skill_read with the name to load one when the task matches):\n" + idx.join("\n");
+const idx = []; let room = 7000;
+for (const [k, v] of Object.entries(S.skills)) { if (!v.enabled || n.includes(k)) continue; const line = `- ${k}: ${String(v.description || v.title || "").slice(0, 70)}`; if (line.length > room) break; room -= line.length + 1; idx.push(line); }
+if (idx.length) out += `\n\nInstalled skills (${idx.length} of ${Object.keys(S.skills).length}; call skill_read with the name to load one when the task matches):\n` + idx.join("\n");
 return out; }
 let skEditing = "";
 function renderSkills() {
@@ -686,8 +689,44 @@ for (const [rel, data] of Object.entries(files)) { if (total + data.length > 400
 S.skills[name] = rec; await saveSkills(); renderSkills(); audit("skill_upload", name + " · " + fileList.length + " files");
 return { name, files: fileList.length, scripts: scripts.length, where: rec.dir || "المتصفح" };
 }
+const skName = s => String(s || "").toLowerCase().trim().replace(/[^a-z0-9؀-ۿ-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+function skRecord(x, by) { const name = skName(x.name || x.title); const instr = String(x.instructions || x.body || "").trim();
+if (!name || !instr) return null; const trig = (Array.isArray(x.triggers) ? x.triggers : String(x.triggers || "").split(/[,،]/)).map(t => String(t).trim()).filter(Boolean).slice(0, 20);
+return [name, { title: x.title || x.name || name, description: String(x.description || "").slice(0, 300), instructions: instr.slice(0, 20000),
+triggers: trig.length ? trig : [name, name.replace(/-/g, " ")], enabled: true, by, created: new Date().toLocaleString("ar") }]; }
+async function readSkillFiles(files) {          // every SKILL.md in every file or zip, and JSON lists of skills
+const out = [], bad = [];
+for (const f of files) { try {
+if (/\.json$/i.test(f.name)) { const j = JSON.parse(await f.text()); for (const x of (Array.isArray(j) ? j : j.skills || [])) { const r = skRecord(x, "upload"); r ? out.push(r) : bad.push(f.name); } continue; }
+if (/\.(zip|skill)$/i.test(f.name)) { if (!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+const zip = await JSZip.loadAsync(f), mds = Object.keys(zip.files).filter(n => !zip.files[n].dir && /(^|\/)SKILL\.md$/i.test(n));
+if (!mds.length) { bad.push(f.name); continue; }
+for (const p of mds) { const { meta, body } = parseSkillMd(await zip.files[p].async("string")); const folder = p.split("/").slice(-2, -1)[0] || f.name.replace(/\.(zip|skill)$/i, "");
+const r = skRecord({ ...meta, name: meta.name || folder, instructions: body }, "upload"); r ? out.push(r) : bad.push(p); } continue; }
+const { meta, body } = parseSkillMd(await f.text()); const r = skRecord({ ...meta, name: meta.name || f.name.replace(/\.md$/i, ""), instructions: body }, "upload"); r ? out.push(r) : bad.push(f.name);
+} catch (e) { bad.push(f.name + " (" + e.message + ")"); } }
+return { out, bad };
+}
+async function installSkillBatch(list, how) {
+const names = list.map(([n]) => n), fresh = names.filter(n => !S.skills[n]).length;
+await ask(`تثبيت ${list.length} مهارة دفعة وحدة`, names.slice(0, 40).join("، ") + (names.length > 40 ? ` … و${names.length - 40} غيرها` : ""), `${fresh} جديدة و${list.length - fresh} تحديث لمهارات موجودة · تعليمات فقط، ما فيها سكربتات تشتغل`);
+const before = { ...S.skills }; for (const [n, rec] of list) S.skills[n] = rec;
+try { await saveSkills(); } catch (e) { S.skills = before; await saveSkills().catch(() => {}); throw e; }
+audit("skill_batch", `${list.length} skills · ${how}`); return { installed: list.length, fresh, total: Object.keys(S.skills).length };
+}
+T.skills_add_many = ({ skills = [] }) => act(`إضافة ${Array.isArray(skills) ? skills.length : 0} مهارة دفعة وحدة`, async () => {
+const list = (Array.isArray(skills) ? skills : []).slice(0, 1000).map(x => skRecord(x || {}, "model")).filter(Boolean);
+if (!list.length) throw new Error("ما فيه مهارات صالحة (كل مهارة تحتاج name و instructions)"); return installSkillBatch(list, "model"); });
+SCHEMA.skills_add_many = ["Add many instruction skills in one step (up to 1000): skills = [{name, title, description, instructions, triggers[]}]. One approval for all.", { skills: "array" }, ["skills"]];
+TOOLS.push({ name: "skills_add_many", description: SCHEMA.skills_add_many[0], inputSchema: { type: "object", properties: { skills: { type: "array", items: { type: "object" } } }, required: ["skills"] }, execute: i => T.skills_add_many(i || {}) });
 $("#skUp").onclick = () => $("#skFile").click();
-$("#skFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+$("#skFile").onchange = async e => { const all = [...e.target.files]; e.target.value = ""; if (!all.length) return;
+let many = all.length > 1 || /\.json$/i.test(all[0].name);
+if (!many && /\.(zip|skill)$/i.test(all[0].name)) { try { many = (await readSkillFiles(all)).out.length > 1; } catch {} }   // one zip holding many skills
+if (many) { try { const { out, bad } = await readSkillFiles(all); if (!out.length) throw new Error("ما لقيت مهارات صالحة في الملفات");
+const r = await installSkillBatch(out, all.length + " files"); say(`✓ ثُبّتت ${r.installed} مهارة دفعة وحدة (${r.fresh} جديدة). عندك الحين ${r.total} مهارة.${bad.length ? `\nما انقرأت: ${bad.slice(0, 10).join("، ")}` : ""}`, "t ok"); }
+catch (err) { say("✗ " + err.message, "t bad"); } return; }
+const f = all[0];
 try { const r = await installSkillPackage(f); say(`✓ ثُبّتت المهارة «${r.name}» (${r.files} ملف${r.scripts ? "، " + r.scripts + " سكربت" : ""}) وأصبحت مفعّلة.`, "t ok"); }
 catch (err) { say("✗ " + err.message, "t bad"); } };
 T.skill_read = ({ name, file }) => act(`قراءة المهارة ${name}${file ? "/" + file : ""}`, async () => { const k = S.skills[name]; if (!k) throw new Error("مهارة غير موجودة: " + name);
@@ -977,7 +1016,7 @@ const NB_GROUP = { files: ["الملفات", "#60a5fa"], exec: ["الأوامر 
 look: ["المظهر", "#e879f9"], net: ["الإنترنت (الخادم)", "#34d399"], levels: ["المستويات الخمسة", "#a78bfa"], other: ["أدوات أخرى", "#94a3b8"] };
 const NB_TOOL_GROUP = { list_files: "files", read_file: "files", write_file: "files", make_folder: "files", delete_path: "files", run_command: "exec",
 start_process: "exec", stop_processes: "exec", open_path: "exec", system_info: "exec", create_website: "web", check_website: "web", preview_html: "web",
-skill_create: "skills", skill_list: "skills", look_get: "look", look_update: "look" };
+skill_create: "skills", skill_list: "skills", skills_add_many: "skills", skill_read: "skills", look_get: "look", look_update: "look" };
 const nbUses = () => { try { return JSON.parse(localStorage.getItem("wonba-tool-uses") || "{}") || {}; } catch { return {}; } };
 function nbCount(name) { const u = nbUses(); u[name] = (u[name] || 0) + 1; try { localStorage.setItem("wonba-tool-uses", JSON.stringify(u)); } catch {} return u[name]; }
 function nbBuild() {
