@@ -772,7 +772,7 @@ Appearance: when the user asks to change how WONBA itself looks (nicer UI, color
 ${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
 async function handle(text) {
 if (!text.trim()) return; document.body.classList.add("started");
-if (S.eng) { say(text, "u"); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text }).catch(e => say("✗ " + e.message, "t bad")); return; }
+if (S.eng) { say(text, "u"); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say("✗ " + e.message, "t bad")); return; }
 if (S.busy) return; S.busy = true; $("#send").disabled = true; say(text, "u"); audit("user", text);
 try {
 const p = parse(text); let prov = curProv(); S.halt = false;

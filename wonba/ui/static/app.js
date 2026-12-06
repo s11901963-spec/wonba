@@ -337,6 +337,11 @@ async function loadSetup() {
   if (r.ready) loadLevels().catch(() => {});
   setupTimer = setTimeout(loadSetup, running || r.cloud_trying ? 1500 : r.ready ? 20000 : 4000);
 }
+$("#btn-link").onclick = async () => {        // the website drives this app with this link (it stays on this computer)
+  const link = location.origin + "/?token=" + encodeURIComponent(TOKEN);
+  try { await navigator.clipboard.writeText(link); addMsg("sys", "✓ نسخت رابط الربط. افتح موقع WONBA، واضغط «🔌 ربط بجهازي»، والصقه هناك. لا تعطه لأحد: من معه الرابط يتحكم بجهازك."); }
+  catch { addMsg("sys", "انسخ هذا الرابط والصقه في موقع WONBA عند «🔌 ربط بجهازي» (لا تعطه لأحد):\n" + link); }
+};
 $("#btn-model").onclick = () => { setupForced = !setupForced; $("#setup").classList.toggle("hidden", !setupForced); if (setupForced) loadSetup(); };
 $("#btn-cloud").onclick = async () => {
   setSt("#cloud-st", "… جارِ الاتصال");
