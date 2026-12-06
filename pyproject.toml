@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wonba"
+version = "0.1.0"
+description = "Local AI engine that executes real work on the computer, with human approval"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []            # the core is stdlib-only (works on iPadOS hosts)
+
+[project.optional-dependencies]
+recommended = ["psutil>=5.9", "Pillow>=10.0"]
+windows = ["psutil>=5.9", "Pillow>=10.0", "pywinauto>=0.6.9", "pywinpty>=2.0.13", "pyautogui>=0.9.54",
+           "openpyxl>=3.1", "dulwich>=0.22", "winrt-runtime>=2.0", "winrt-Windows.Foundation>=2.0",
+           "winrt-Windows.Foundation.Collections>=2.0", "winrt-Windows.Globalization>=2.0",
+           "winrt-Windows.Graphics.Imaging>=2.0", "winrt-Windows.Media.Ocr>=2.0",
+           "winrt-Windows.Storage.Streams>=2.0", "playwright>=1.40"]
+ios = ["dulwich>=0.22"]
+dev = ["pytest>=7", "playwright>=1.40", "pyinstaller>=6.0"]
+
+[project.scripts]
+wonba = "wonba.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["wonba*"]
+
+[tool.setuptools.package-data]
+wonba = ["ui/static/*", "ui/static/vendor/*", "skills/builtin/*/*", "skills/builtin/*/*/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

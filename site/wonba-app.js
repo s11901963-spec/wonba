@@ -1,0 +1,854 @@
+{
+const $ = s => document.querySelector(s);
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+const S = { desk: null, sample: null, full: false, win: false, home: "", ws: "", cwd: "", procs: new Set(), ptys: new Set(), workers: new Set(),
+abort: null, hist: [], undo: [], log: [], last: "0".repeat(64), approvals: new Map(), busy: false, vfs: {}, vdirs: new Set(["."]) };
+/* ---------------- language (ar/en) & theme ---------------- */
+const I18N = {
+tabChat: ["المحادثة", "Chat"], tabTerm: ["الطرفية", "Terminal"], tabFiles: ["الملفات", "Files"], tabPrev: ["المعاينة", "Preview"],
+tabModels: ["النماذج", "Models"], tabSkills: ["المهارات", "Skills"], tabLog: ["السجل", "Log"], stop: ["■ إيقاف طارئ", "■ Emergency stop"],
+q1: ["🌐 أنشئ موقعاً", "🌐 Build a website"], q1p: ["أنشئ موقع مطعم بسيط وجميل باسم restaurant", "create a simple, beautiful restaurant website named restaurant"],
+q2: ["📁 اعرض الملفات", "📁 Show files"], q2p: ["اعرض الملفات", "show files"],
+q3: ["📝 أنشئ ملفاً", "📝 Create a file"], q3p: ["أنشئ ملف notes.txt فيه مرحبا من WONBA", "create file notes.txt with Hello from WONBA"],
+q4: ["💻 معلومات الجهاز", "💻 System info"], q4p: ["معلومات الجهاز", "system info"], q5: ["❔ الأوامر", "❔ Commands"],
+inpPh: ["اكتب ما تريد تنفيذه… مثال: أنشئ ملف todo.txt فيه قائمة مهامي", "Tell WONBA what to do… e.g. create file todo.txt with my tasks"], send: ["تنفيذ", "Run"],
+tCmds: ["أوامر WONBA", "WONBA commands"], tShell: ["طرفية تفاعلية", "Interactive shell"], killAll: ["إيقاف كل العمليات", "Stop all processes"],
+procsNone: ["لا توجد عمليات تعمل", "No running processes"], procsN: ["عمليات تعمل الآن: {0}", "Running processes: {0}"],
+up: ["⬆ أعلى", "⬆ Up"], refresh: ["تحديث", "Refresh"], undo: ["↶ تراجع عن آخر تغيير", "↶ Undo last change"], save: ["حفظ", "Save"], del: ["حذف", "Delete"],
+pv: ["معاينة", "Preview"], openOs: ["فتح في الجهاز", "Open on computer"], emptyDir: ["المجلد فارغ — اطلب من WONBA إنشاء ملف أو موقع.", "Empty folder — ask WONBA to create a file or a site."],
+pinfo: ["اختر ملف HTML أو أنشئ موقعاً لمعاينته هنا.", "Pick an HTML file or create a site to preview it here."],
+mDefault: ["النموذج الافتراضي:", "Default model:"], mAdd: ["إضافة نموذج", "Add a model"], mKind: ["النوع", "Type"], mBase: ["رابط الخدمة", "Service URL"],
+mIntro: ["أنت تختار النموذج. لا يُستخدم أي مزود آخر ولا يُنتقل لنموذج مدفوع من تلقاء نفسه. المفاتيح تُحفظ على جهازك فقط داخل مجلد WONBA_Workspace/.wonba وليس في الكود.",
+"You choose the model. No other provider is used and nothing switches to a paid model by itself. Keys are stored only on your computer in WONBA_Workspace/.wonba, never in code."],
+mModel: ["اسم النموذج", "Model name"], mKey: ["مفتاح API (يُحفظ على جهازك فقط)", "API key (stored on your computer only)"], mLimit: ["حد يومي للتوكنز (0 = بلا حد)", "Daily token limit (0 = none)"],
+mFetch: ["جلب النماذج المتاحة", "Fetch available models"], mSave: ["حفظ واجعله الافتراضي", "Save as default"], mNone: ["بدون نموذج (أوامر مباشرة وفهم أساسي)", "No model (direct commands + basic understanding)"],
+mTest: ["اختبار الاتصال", "Test connection"], mDefMark: ["✓ الافتراضي", "✓ default"], mNoName: ["بدون اسم نموذج", "no model name"],
+mUsage: ["استهلاك اليوم: {0} توكن", "Today's usage: {0} tokens"], mLimitOf: [" / الحد {0}", " / limit {0}"],
+skNew: ["+ مهارة جديدة", "+ New skill"], skSave: ["حفظ المهارة", "Save skill"], skCancel: ["إلغاء", "Cancel"],
+skHint: ["عندما تطلب مهمة من مجال معروف (Word، PDF، قواعد بيانات، Python، React، تحليل بيانات، المتصفح، API، تطبيقات سطح المكتب والجوال، العروض، المواقع، Excel) يضيف WONBA المهارة المناسبة تلقائياً ويستخدم تعليماتها. يستطيع النموذج أيضاً حفظ مهارة جديدة بنفسه. المهارات هنا تعليمات فقط، ولا تشغّل كوداً من تلقاء نفسها.",
+"When you ask for a task from a known domain (Word, PDF, databases, Python, React, data analysis, browser, API, desktop and mobile apps, presentations, websites, Excel) WONBA adds the matching skill automatically and follows it. The model can also save new skills itself. Skills here are instructions only; they never run code on their own."],
+skNameL: ["الاسم (حروف وأرقام و-)", "Name (letters, digits, -)"], skTitleL: ["العنوان", "Title"], skTrigL2: ["كلمات التفعيل (افصل بفاصلة)", "Trigger words (comma separated)"],
+skDescL: ["الوصف", "Description"], skInstrL: ["التعليمات", "Instructions"], skEmpty: ["لا توجد مهارات بعد. ستُضاف تلقائياً عند طلب مهمة من مجال معروف، أو أنشئ واحدة.", "No skills yet. They are added automatically for known kinds of tasks, or create one."],
+skCount: ["{0} مهارة · المفعّلة {1}", "{0} skills · {1} enabled"], bAuto: ["تلقائية", "auto"], bModel: ["من النموذج", "by model"], bUser: ["يدوية", "manual"],
+bOn: ["مفعّلة", "enabled"], bOff: ["معطّلة", "disabled"], skDisable: ["تعطيل", "Disable"], skEnable: ["تفعيل", "Enable"], skEdit: ["عرض وتعديل", "View & edit"],
+skConfirm: ["تأكيد الحذف", "Confirm delete"], skTrigL: ["التفعيل: ", "Triggers: "],
+verify: ["تحقق من سلامة السجل", "Verify log integrity"], thTime: ["الوقت", "Time"], thType: ["النوع", "Type"], thDetail: ["التفاصيل", "Details"],
+approve: ["موافقة", "Approve"], deny: ["رفض", "Deny"], approved: ["✓ تمت الموافقة", "✓ Approved"], denied: ["✗ رُفض", "✗ Denied"],
+greet: ["أهلاً، أنا WONBA. اكتب ما تريد وسأنفذه فعلياً وأعرض كل خطوة.\nمثال: «أنشئ موقع مطعم باسم restaurant» أو «أنشئ ملف notes.txt فيه مرحبا».",
+"Hi, I'm WONBA. Tell me what to do and I'll really do it and show every step.\nExample: “create a website named shop” or “create file notes.txt with hello”."],
+notUnderstood: ["لم أفهم الأمر.", "I didn't understand that command."],
+noModel: ["لم تختر نموذجاً بعد: افتح تبويب «النماذج» واختر نموذجك (محلي أو بمفتاحك). الآن أفهم الأوامر الأساسية فقط.\n", "No model selected: open the Models tab and pick yours (local or with your key). For now I understand basic commands only.\n"],
+modeEng: ["💻 محرك WONBA على جهازك", "💻 WONBA engine on your PC"], modeDesk: ["💻 متصل بجهازك", "💻 Connected to your computer"], modeBrowser: ["🌐 مساحة عمل في المتصفح", "🌐 Browser workspace"],
+brainEng: ["🧠 محرك WONBA على جهازك", "🧠 WONBA engine on your PC"], brainNone: ["🧠 بدون نموذج (أوامر مباشرة)", "🧠 No model (direct commands)"],
+permBtn: ["منح صلاحية التحكم بالجهاز", "Allow computer control"], permLead: ["للتحكم بالملفات والأوامر يحتاج WONBA صلاحية الوصول الكامل:", "To work with files and commands WONBA needs full access:"],
+installBtn: ["تثبيت WONBA كتطبيق على جهازك", "Install WONBA as an app"], openApp: ["فتح تطبيق WONBA", "Open the WONBA app"],
+installLead: ["للتحكم الكامل بجهازك (ملفات، أوامر، طرفية حقيقية):", "For full control of your computer (files, commands, real terminal):"],
+bannerBrowser: ["أنت الآن في مساحة عمل داخل المتصفح. للتحكم بجهازك افتح الرابط نفسه من تطبيق سطح المكتب على الكمبيوتر واضغط «تثبيت كتطبيق».",
+"You are in a browser workspace. To control your computer, open this same link in the desktop app on your computer and choose “Install as app”."],
+connectLead: ["شغّل المحرك على جهازك (python -m wonba serve) ثم الصق الرابط الذي يظهر:", "Start the engine on your PC (python -m wonba serve) and paste the link it prints:"], connect: ["اتصال", "Connect"],
+};
+const HELP_EN = "Commands that work with no model and no internet:\n/run <command> — run a real command\n/ls [folder] · /cat <file> · /write <file> <text> · /mkdir <folder> · /rm <file>\n/open <file or URL> · /site <name> · /check <folder> · /info · /undo · /stop\nOr in plain words: “create file a.txt with hello”, “create a website named shop”, “show files”, “run dir”.";
+let LANG = "ar"; try { LANG = localStorage.getItem("wonba-lang") === "en" ? "en" : "ar"; } catch {}
+const tr = (k, ...a) => { const v = I18N[k]; let t = v ? v[LANG === "en" ? 1 : 0] : k; a.forEach((x, i) => { t = t.replace("{" + i + "}", x); }); return t; };
+const help = () => LANG === "en" ? HELP_EN : HELP_AR;
+const PL_EN = { ollama: "Ollama (local)", lmstudio: "LM Studio (local)", llamacpp: "llama.cpp (local)", openai: "OpenAI", deepseek: "DeepSeek", gemini: "Gemini", custom: "Custom (OpenAI-compatible)" };
+const plabel = k => LANG === "en" ? (PL_EN[k] || k) : (PRESETS[k]?.label || k);
+function applyLang() {
+const h = document.documentElement; h.lang = LANG; h.dir = LANG === "en" ? "ltr" : "rtl";
+document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = tr(e.dataset.i18n); });
+document.querySelectorAll("[data-i18n-ph]").forEach(e => { e.placeholder = tr(e.dataset.i18nPh); });
+document.querySelectorAll("[data-qk]").forEach(e => { e.dataset.q = tr(e.dataset.qk); });
+$("#langBtn").textContent = LANG === "en" ? "ع" : "EN";
+try { buildKinds(); renderProv(); renderSkills(); modeChip(); brain(); procsUI(); } catch {}
+}
+let THEME = "dark"; try { THEME = localStorage.getItem("wonba-theme") || "dark"; } catch {}
+const applyTheme = () => { document.documentElement.dataset.theme = THEME; const b = $("#themeBtn"); if (b) b.textContent = THEME === "dark" ? "☀" : "☾"; };
+applyTheme();
+$("#themeBtn").onclick = () => { THEME = THEME === "dark" ? "light" : "dark"; try { localStorage.setItem("wonba-theme", THEME); } catch {} applyTheme(); };
+$("#langBtn").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; try { localStorage.setItem("wonba-lang", LANG); } catch {} applyLang(); };
+/* ---------------- tabs ---------------- */
+const wide = () => false;
+const show = t => { if (t === "chat" && wide()) { $("#inp")?.focus(); return; } document.querySelectorAll("nav button").forEach(b => b.classList.toggle("sel", b.dataset.t === t));
+document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); };
+$("#tabs").onclick = e => { const t = e.target.closest("button")?.dataset.t; if (t) { show(t); document.body.classList.remove("menu"); } };
+$("#menuBtn").onclick = e => { e.stopPropagation(); document.body.classList.toggle("menu"); };
+document.addEventListener("click", e => { if (!e.target.closest("nav") && e.target.id !== "menuBtn") document.body.classList.remove("menu"); });
+document.querySelectorAll("main>section:not(#chat)").forEach(sec => { const b = el("button", "back", "→ رجوع للمحادثة"); b.onclick = () => show("chat"); sec.prepend(b); });
+/* ---------------- audit log (SHA-256 hash chain) ---------------- */
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, "0")).join("");
+async function audit(type, detail) {
+const rec = { seq: S.log.length + 1, ts: new Date().toLocaleString("ar"), type, detail: String(detail).slice(0, 2000), prev: S.last };
+rec.hash = await sha(JSON.stringify(rec)); S.last = rec.hash; S.log.push(rec);
+const tr = el("tr"); tr.append(el("td", "", rec.ts), el("td", "", type), el("td", "mono", rec.detail.slice(0, 400))); $("#lrows").prepend(tr);
+if (S.full) S.desk.fs.appendFile(S.ws + "/.wonba/audit.jsonl", JSON.stringify(rec) + "\n").catch(() => {});
+}
+$("#verify").onclick = async () => { let prev = "0".repeat(64), ok = true;
+for (const r of S.log) { const { hash, ...rest } = r; if (rest.prev !== prev || await sha(JSON.stringify(rest)) !== hash) { ok = false; break; } prev = hash; }
+$("#vres").textContent = ok ? `✓ السجل سليم (${S.log.length} عملية)` : "✗ السجل تم التلاعب به"; };
+/* ---------------- terminal views ---------------- */
+let TA = null, TB = null, fitA = null, fitB = null;
+function mkTerm(host) { if (!window.Terminal) return null; host.innerHTML = ""; const t = new Terminal({ convertEol: true, fontFamily: "Geist Mono, monospace", fontSize: 13, theme: { background: "#0b0c0e" }, scrollback: 5000 });
+const f = window.FitAddon ? new FitAddon.FitAddon() : null; if (f) t.loadAddon(f); t.open(host); return [t, f]; }
+function fitAll() { requestAnimationFrame(() => { try { fitA?.fit(); fitB?.fit(); } catch {} }); }
+const strip = s => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
+function tw(text) { if (S.livePre) { S.livePre.textContent = (S.livePre.textContent + strip(text)).slice(-4000); S.livePre.scrollTop = 1e9; }
+if (TA) TA.write(text); else { const p = $("#termAFallback"); p.textContent += strip(text); p.parentElement.scrollTop = 1e9; } }
+function procsUI() { $("#procs").textContent = S.procs.size ? tr("procsN", S.procs.size) : tr("procsNone"); }
+/* ---------------- approvals ---------------- */
+function ask(title, detail, why) {
+return new Promise((res, rej) => {
+const id = Math.random().toString(36).slice(2), card = el("div", "m ap");
+card.append(el("strong", "", "⚠ " + title), el("pre", "mono", detail), el("div", "", why || ""));
+const row = el("div", "row"), y = el("button", "yes", tr("approve")), n = el("button", "no", tr("deny")); row.append(y, n); card.append(row);
+const done = ok => { S.approvals.delete(id); row.replaceWith(el("div", "", ok ? tr("approved") : tr("denied"))); audit(ok ? "approved" : "denied", title + ": " + detail); ok ? res(true) : rej(new Error("رفض المستخدم هذا الإجراء")); };
+y.onclick = () => done(true); n.onclick = () => done(false);
+S.approvals.set(id, () => { row.replaceWith(el("div", "", "■ أُلغي بالإيقاف الطارئ")); rej(new Error("أُلغي بالإيقاف الطارئ")); });
+addMsg(card); show("chat");
+});
+}
+/* ---------------- risk classification ---------------- */
+const RISK = [
+[/(cmdkey\s+\/list|mimikatz|sekurlsa|lsass|reg(\.exe)?\s+(save|export)\s+hklm\\(sam|security|system)|get-credential|convertfrom-securestring|netsh\s+wlan\s+show\s+profile.*key\s*=\s*clear|login data|logins\.json|key4\.db|\.ssh[\\/]+id_|\.aws[\\/]+credentials|\.git-credentials)/i, "credential", "يلمس كلمات مرور أو بيانات اعتماد — محظور"],
+[/(format(\.com)?\s+[a-z]:|format-volume|clear-disk|diskpart|remove-partition|bcdedit|vssadmin\s+delete|cipher\s+\/w|rm\s+-rf\s+(\/|~)(\s|$)|(iwr|irm|curl|wget|invoke-webrequest|invoke-restmethod)[^|]*\|\s*(iex|sh|bash|invoke-expression)|set-mppreference[^\n]*-disable|advfirewall\s+set\s+\w+\s+state\s+off)/i, "destructive", "أمر مدمّر أو يعطّل الحماية"],
+[/(\bremove-item\b|\bdel\b|\berase\b|\brd\b|\brmdir\b|\brm\b|clear-content|git\s+clean|git\s+reset\s+--hard)/i, "delete", "يحذف ملفات"],
+[/(winget|choco|scoop|msiexec|install-module|install-package|npm\s+(i|install)\s+(-g|--global)|pip3?\s+install(?!\s+-r)|apt(-get)?\s+install|brew\s+install|\.msi\b|setup\.exe)/i, "install", "يثبّت برامج على الجهاز"],
+[/(git\s+push|npm\s+publish|\bscp\b|\bsftp\b|\bftp\b|curl[^\n]*(\s-d\b|--data|\s-F\b|--form|\s-T\b|--upload-file)|-method\s+(post|put)|send-mailmessage)/i, "send", "يرسل بيانات أو ينشر"],
+[/(shutdown|restart-computer|stop-computer|reg(\.exe)?\s+(add|delete)|set-itemproperty|\bsetx\b|set-executionpolicy|stop-service|sc(\.exe)?\s+(stop|config|delete)|schtasks|taskkill|stop-process|\bkill\b|runas|-verb\s+runas|\bsudo\b|\bnetsh\b)/i, "system", "يغيّر النظام أو يوقف عمليات"],
+];
+const READ = /^\s*(dir|ls|get-childitem|gci|get-content|cat|type|echo|pwd|get-location|whoami|hostname|ipconfig|systeminfo|tasklist|get-process|get-service|get-date|ver|where|which|(node|python3?|npm|git|winget)\s+(-v|--version|-V)|git\s+(status|log|diff|branch)|npm\s+(ls|list)|winget\s+list|get-computerinfo|get-ciminstance|test-path)\b/i;
+function classify(cmd) { const cats = [], why = [];
+for (const [rx, c, w] of RISK) if (rx.test(cmd)) { cats.push(c); why.push(w); }
+if (!cats.length && READ.test(cmd) && !/[;&>]|\|\s*(?!select|sort|where|format|findstr|measure|out-string)/i.test(cmd)) return { cats: ["read"], why };
+if (!cats.length) { cats.push("execute"); why.push("يشغّل برنامجاً على الجهاز"); }
+return { cats, why, blocked: cats.includes("credential") }; }
+/* ---------------- paths & backends ---------------- */
+const isAbs = p => /^([A-Za-z]:[\\/]|\/|~)/.test(p);
+const norm = p => { const parts = []; for (const x of p.replace(/\\/g, "/").split("/")) { if (!x || x === ".") continue; if (x === "..") parts.pop(); else parts.push(x); } return parts.join("/") || "."; };
+const R = p => { p = (p || ".").trim().replace(/^["']|["']$/g, ""); if (S.full) return isAbs(p) ? p : (S.ws + "/" + p).replace(/\/\.$/, ""); return norm(p.replace(/^~\/?/, "")); };
+const engP = p => { p = (p || ".").trim(); return isAbs(p) ? p : (S.eng.ws + "/" + p).replace(/\/\.$/, ""); };
+const saveVfs = () => { try { localStorage.setItem("wonba-vfs", JSON.stringify({ f: S.vfs, d: [...S.vdirs] })); } catch {} };
+const FS = {
+async ls(p) { if (S.eng) return (await eng("/api/files?path=" + encodeURIComponent(engP(p)))).entries.map(e => ({ name: e.name, dir: e.dir }));
+p = R(p); if (S.full) return (await S.desk.fs.readdir(p)).map(e => ({ name: e.name, dir: e.isDirectory }));
+const pre = p === "." ? "" : p + "/", out = new Map();
+for (const k of [...Object.keys(S.vfs), ...S.vdirs]) if (k !== p && k.startsWith(pre)) { const rest = k.slice(pre.length), n = rest.split("/")[0]; if (n) out.set(n, rest.includes("/") || S.vdirs.has(pre + n)); }
+return [...out].map(([name, dir]) => ({ name, dir })); },
+async read(p) { if (S.eng) { const j = await eng("/api/files/read?path=" + encodeURIComponent(engP(p))); return j.text ?? "(ملف ثنائي)"; }
+p = R(p); if (S.full) return S.desk.fs.readFile(p, "utf8"); if (!(p in S.vfs)) throw new Error("ENOENT: الملف غير موجود " + p); return S.vfs[p]; },
+async exists(p) { p = R(p); return S.full ? S.desk.fs.exists(p) : (p in S.vfs || S.vdirs.has(p)); },
+async write(p, c) { const full = R(p), prev = await FS.exists(p) ? await FS.read(p).catch(() => null) : null; S.undo.push({ p, prev });
+if (S.full) { const dir = full.replace(/[\\/][^\\/]+$/, ""); if (dir && dir !== full) await S.desk.fs.mkdir(dir, { recursive: true }); await S.desk.fs.writeFile(full, c, "utf8"); }
+else { S.vfs[full] = c; let d = full; while (d.includes("/")) { d = d.replace(/\/[^/]+$/, ""); S.vdirs.add(d); } saveVfs(); }
+return { path: full, bytes: new TextEncoder().encode(c).length, action: prev === null ? "created" : "modified" }; },
+async mkdir(p) { const full = R(p); if (S.full) await S.desk.fs.mkdir(full, { recursive: true }); else { let d = full; S.vdirs.add(d); while (d.includes("/")) { d = d.replace(/\/[^/]+$/, ""); S.vdirs.add(d); } saveVfs(); } return { path: full }; },
+async trash(p) { const full = R(p); if (S.full) { await S.desk.shell.trashItem(full); return { path: full, where: "سلة المحذوفات" }; }
+for (const k of Object.keys(S.vfs)) if (k === full || k.startsWith(full + "/")) delete S.vfs[k]; for (const d of [...S.vdirs]) if (d === full || d.startsWith(full + "/")) S.vdirs.delete(d); saveVfs(); return { path: full }; },
+};
+/* ---------------- real execution ---------------- */
+function run(command, { shell, cwd, bg = false } = {}) {
+if (!S.full) return runBrowser(command);
+return new Promise(resolve => {
+let file, args; shell = shell || (S.win ? "powershell" : "sh");
+if (shell === "cmd") { file = "cmd.exe"; args = ["/d", "/s", "/c", "chcp 65001>nul & " + command]; }
+else if (shell === "powershell") { file = S.win ? "powershell.exe" : "pwsh"; args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8;" + command]; }
+else { file = "/bin/sh"; args = ["-c", command]; }
+const dir = cwd ? R(cwd) : S.ws, t0 = Date.now(); let out = "", done = false;
+tw(`\r\n\x1b[38;5;208m▶ WONBA · ${shell} · ${dir}\r\n$ ${command}\x1b[0m\r\n`);
+const p = S.desk.childProcess.spawn(file, args, { cwd: dir }); p.cmd = command; S.procs.add(p); procsUI();
+const add = c => { out += c; if (out.length > 200000) out = out.slice(-100000); tw(c); };
+p.stdout.on("data", add); p.stderr.on("data", add);
+const fin = code => { if (done) return; done = true; S.procs.delete(p); procsUI();
+tw(`\x1b[${code === 0 ? "32" : "31"}m■ انتهى · كود الخروج ${code} · ${((Date.now() - t0) / 1000).toFixed(1)}s\x1b[0m\r\n`);
+audit("command_exit", `${command} → ${code}`); resolve({ exit_code: code, output: strip(out).slice(-6000), seconds: (Date.now() - t0) / 1000 }); };
+p.on("error", e => { add("\r\n" + e.message + "\r\n"); fin(null); }); p.on("exit", c => fin(c));
+audit("command_start", `[${shell}] ${dir}> ${command}`);
+if (bg) { p.pid.then(pid => resolve({ started: true, pid, note: "يعمل في الخلفية؛ أوقفه بـ stop_processes أو زر الإيقاف" })); }
+});
+}
+function runBrowser(command) {
+const m = command.match(/^\s*(?:node|js)\s+([\s\S]+)$/);
+if (!m) return Promise.resolve({ exit_code: 127, output: "هذا الأمر يحتاج تطبيق سطح المكتب. في المتصفح يمكن فقط تشغيل JavaScript: node file.js أو js <code>" });
+return (async () => { const arg = m[1].trim(); const code = /^[\w./-]+\.m?js$/.test(arg) ? await FS.read(arg) : arg;
+tw(`\r\n\x1b[38;5;208m▶ WONBA · JavaScript (المتصفح)\r\n$ ${command}\x1b[0m\r\n`); audit("command_start", "[browser-js] " + command);
+return new Promise(resolve => {
+const src = `const S=(...a)=>a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" ");console.log=(...a)=>postMessage({o:S(...a)+"\\n"});console.error=(...a)=>postMessage({o:S(...a)+"\\n"});\n(async()=>{\n${code}\n})().then(()=>postMessage({x:0}),e=>{postMessage({o:String(e&&e.stack||e)+"\\n"});postMessage({x:1})});`;
+const w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); S.workers.add(w); let out = "";
+const fin = c => { w.terminate(); S.workers.delete(w); tw(`\x1b[${c === 0 ? 32 : 31}m■ انتهى · كود الخروج ${c}\x1b[0m\r\n`); audit("command_exit", command + " → " + c); resolve({ exit_code: c, output: out.slice(-6000) }); };
+w.onmessage = e => { if ("o" in e.data) { out += e.data.o; tw(e.data.o); } else fin(e.data.x); };
+w.onerror = e => { out += e.message + "\n"; tw(e.message + "\r\n"); fin(1); };
+setTimeout(() => S.workers.has(w) && (tw("مهلة انتهت\r\n"), fin(124)), 20000);
+}); })();
+}
+async function guardRun(command, opts = {}, explicit = false) {
+const c = classify(command);
+if (c.blocked) throw new Error("محظور: " + c.why.join("، "));
+const mustAsk = c.cats.some(x => ["destructive", "delete", "install", "send", "system"].includes(x)) || (!explicit && !c.cats.includes("read"));
+if (mustAsk) await ask("تشغيل أمر على " + (S.full ? "جهازك" : "المتصفح"), command, c.why.join("، "));
+return run(command, opts);
+}
+/* ---------------- website helpers ---------------- */
+function siteFiles(name, desc) {
+const title = (desc || name).trim().slice(0, 60) || name;
+const html = `<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<he` + `ad>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${title}</title>\n<link rel="stylesheet" href="style.css">\n</he` + `ad>\n<body>\n<header><h1>${title}</h1><p>موقع أنشأه WONBA ويمكنك تعديله من تبويب الملفات.</p></header>\n<main>\n<section class="cards">\n<article><h2>من نحن</h2><p>اكتب هنا نبذة عن مشروعك.</p></article>\n<article><h2>خدماتنا</h2><p>أضف خدماتك أو منتجاتك هنا.</p></article>\n<article><h2>تواصل</h2><form id="f"><input id="email" type="email" placeholder="بريدك الإلكتروني" required><button>إرسال</button></form><p id="msg"></p></article>\n</section>\n<button id="like">إعجاب <span id="n">0</span></button>\n</main>\n<footer>© ${new Date().getFullYear()} ${title}</footer>\n<script src="script.js"><\/script>\n</body>\n</html>\n`;
+const css = `body{margin:0;font-family:system-ui,sans-serif;background:#f6f5f2;color:#1b1b1b}header{padding:48px 6vw;background:#1b1b1b;color:#fff}h1{margin:0 0 8px;font-size:clamp(28px,5vw,48px)}main{padding:24px 6vw}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}article{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px #0001}input,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #ccc;margin-top:6px}button{background:#ff4f00;color:#fff;border:0;cursor:pointer}#like{margin-top:20px}footer{padding:24px 6vw;color:#666}\n`;
+const js = `let n=0;document.getElementById("like").onclick=()=>{document.getElementById("n").textContent=++n};\ndocument.getElementById("f").onsubmit=e=>{e.preventDefault();const v=document.getElementById("email").value;document.getElementById("msg").textContent=/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v)?"شكراً، وصلتنا رسالتك":"البريد غير صحيح";};\n`;
+return { [name + "/index.html"]: html, [name + "/style.css"]: css, [name + "/script.js"]: js };
+}
+async function checkSite(folder) {
+const html = await FS.read(folder + "/index.html"); const d = new DOMParser().parseFromString(html, "text/html"), problems = [], assets = [];
+if (!d.title) problems.push("لا يوجد عنوان <title>");
+for (const n of d.querySelectorAll("link[href],script[src],img[src]")) { const ref = n.getAttribute("href") || n.getAttribute("src"); if (/^(https?:|data:|#|mailto:)/.test(ref)) continue;
+const ok = await FS.exists(folder + "/" + ref); assets.push({ ref, exists: ok }); if (!ok) problems.push("ملف مفقود: " + ref); }
+return { ok: problems.length === 0, title: d.title, assets, problems, checked: "تحليل HTML حقيقي + وجود الملفات" };
+}
+async function preview(path, panel = false) {
+let html = await FS.read(path); const base = path.replace(/[\\/]?[^\\/]+$/, "") || ".";
+html = await rep(html, /<link[^>]+href="([^"]+\.css)"[^>]*>/g, async (m, f) => /^https?:/.test(f) ? m : `<style>${await FS.read(base + "/" + f).catch(() => "")}</style>`);
+html = await rep(html, /<script[^>]+src="([^"]+\.js)"[^>]*><\/script>/g, async (m, f) => /^https?:/.test(f) ? m : `<script>${(await FS.read(base + "/" + f).catch(() => "")).replace(/<\/script/gi, "<\\/script")}<\/script>`);
+$("#pframe").srcdoc = html; $("#pinfo").textContent = "معاينة: " + R(path); audit("preview", R(path));
+if (panel) { show("prev"); return { shown: R(path) }; }
+const card = el("div", "m pv"), bar = el("div", "row"), fr = document.createElement("iframe");
+fr.setAttribute("sandbox", "allow-scripts allow-forms"); fr.title = R(path); fr.srcdoc = html;
+const full = el("button", "", "⤢ ملء الشاشة"), again = el("button", "", "↻ إعادة التشغيل");
+full.onclick = () => show("prev"); again.onclick = () => { fr.srcdoc = html; };
+bar.append(el("strong", "mono", R(path)), full, again); card.append(bar, fr); addMsg(card);
+return { shown: R(path), inline: true };
+}
+async function rep(s, rx, fn) { const ps = []; s.replace(rx, (...a) => { ps.push(fn(...a)); return a[0]; }); const r = await Promise.all(ps); let i = 0; return s.replace(rx, () => r[i++]); }
+/* ---------------- tools (used by the models and by the offline commands) ---------------- */
+async function act(name, fn) { const card = addMsg(el("div", "m t", "🔧 " + name));
+if (/^تشغيل/.test(name)) { const d = el("details"), pr = el("pre"); d.open = true; d.append(el("summary", "", "المخرجات المباشرة"), pr); card.append(d); S.livePre = pr; }
+try { const r = await fn(); S.livePre = null; const bad = r && r.exit_code != null && r.exit_code !== 0;
+card.classList.add(bad ? "bad" : "ok"); card.textContent = (bad ? "✗ " : "✓ ") + name + (r && r.exit_code !== undefined ? ` — كود الخروج ${r.exit_code}` : "");
+if (r && typeof r.output === "string" && r.output.trim()) { const d = el("details"), sm = el("summary", "", "المخرجات"), pr = el("pre", "", r.output.slice(-4000)); d.append(sm, pr); card.append(d); } audit("tool", name + (bad ? " ✗" : " ✓")); return r; }
+catch (e) { card.classList.add("bad"); card.textContent = "✗ " + name + " — " + e.message; audit("tool", name + " ✗ " + e.message); throw e; } }
+const T = {
+list_files: ({ path = "." }) => act(`عرض ${path}`, () => FS.ls(path)),
+read_file: ({ path }) => act(`قراءة ${path}`, async () => (await FS.read(path)).slice(0, 20000)),
+write_file: async ({ path, content }) => { const full = R(path); if (S.full && !full.startsWith(S.ws) && !full.startsWith("~/WONBA")) await ask("كتابة ملف خارج مساحة العمل", full, "خارج مجلد WONBA");
+return act(`كتابة ${path}`, async () => { const r = await FS.write(path, content); r.verified_read_back = (await FS.read(path)) === content; refreshFilesSoon(); return r; }); },
+make_folder: ({ path }) => act(`إنشاء مجلد ${path}`, () => FS.mkdir(path)),
+delete_path: async ({ path }) => { await ask("حذف", R(path), S.full ? "سيُنقل إلى سلة المحذوفات" : "سيُحذف من مساحة المتصفح"); return act(`حذف ${path}`, async () => { const r = await FS.trash(path); refreshFilesSoon(); return r; }); },
+run_command: ({ command, shell, cwd }) => act("تشغيل: " + command, () => guardRun(command, { shell, cwd })),
+start_process: async ({ command, shell, cwd }) => { if (!S.full) throw new Error("يحتاج تطبيق سطح المكتب"); return guardRun(command, { shell, cwd, bg: true }); },
+stop_processes: () => act("إيقاف العمليات", async () => { const n = S.procs.size; for (const p of S.procs) p.kill("SIGKILL").catch(() => {}); return { stopped: n }; }),
+open_path: async ({ path }) => act(`فتح ${path}`, async () => { if (!S.full) { if (/\.html?$/i.test(path)) return preview(path); throw new Error("يحتاج تطبيق سطح المكتب"); }
+if (/^https?:\/\//i.test(path)) { await run(S.win ? `Start-Process '${path.replace(/'/g, "")}'` : `open '${path}' || xdg-open '${path}'`); return { opened: path }; }
+await S.desk.shell.openPath(R(path)); return { opened: R(path) }; }),
+system_info: () => act("معلومات الجهاز", async () => S.full ? await S.desk.os.info() : { mode: "browser", userAgent: navigator.userAgent, cores: navigator.hardwareConcurrency, online: navigator.onLine }),
+create_website: async ({ name = "my-site", description = "" }) => { name = name.replace(/[^\w\u0600-\u06FF-]/g, "-");
+for (const [p, c] of Object.entries(siteFiles(name, description))) await T.write_file({ path: p, content: c }); return { folder: R(name), files: ["index.html", "style.css", "script.js"] }; },
+check_website: ({ folder }) => act(`فحص الموقع ${folder}`, () => checkSite(folder)),
+preview_html: ({ path }) => act(`معاينة ${path}`, () => preview(path)),
+skill_create: ({ name, title = "", description = "", instructions = "", triggers = [] }) => act(`حفظ مهارة ${name || ""}`, async () => {
+const n = String(name || "").toLowerCase().trim().replace(/[^a-z0-9\u0600-\u06FF-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+if (!n) throw new Error("اسم المهارة مطلوب"); if (!String(instructions).trim()) throw new Error("تعليمات المهارة مطلوبة");
+const trig = (Array.isArray(triggers) ? triggers : String(triggers).split(/[,،]/)).map(x => String(x).trim()).filter(Boolean).slice(0, 20);
+S.skills[n] = { title: title || n, description, instructions: String(instructions).slice(0, 8000), triggers: trig.length ? trig : [n], enabled: true, by: "model", created: new Date().toLocaleString("ar") };
+await saveSkills(); audit("skill_create", n + " (model)"); return { created: n, enabled: true, note: "instructions-only skill; code skills are not supported in this app" }; }),
+skill_list: () => act("عرض المهارات", async () => Object.entries(S.skills).map(([n, k]) => ({ name: n, title: k.title, enabled: k.enabled, triggers: k.triggers }))),
+};
+const SCHEMA = {
+list_files: ["List files/folders (relative to the WONBA workspace or absolute)", { path: "string" }, []],
+read_file: ["Read a text file", { path: "string" }, ["path"]],
+write_file: ["Create or overwrite a text file (previous version kept for undo)", { path: "string", content: "string" }, ["path", "content"]],
+make_folder: ["Create a folder", { path: "string" }, ["path"]],
+delete_path: ["Move a file/folder to the recycle bin (asks the user)", { path: "string" }, ["path"]],
+run_command: ["Run a real command and wait for it (Windows: PowerShell by default). Dangerous commands ask the user.", { command: "string", shell: "string", cwd: "string" }, ["command"]],
+start_process: ["Start a long-running command (dev server) in the background", { command: "string", shell: "string", cwd: "string" }, ["command"]],
+stop_processes: ["Stop all processes WONBA started", {}, []],
+open_path: ["Open a file/folder in its app, or an http(s) URL in the default browser", { path: "string" }, ["path"]],
+system_info: ["Computer information", {}, []],
+create_website: ["Create a starter website folder (index.html, style.css, script.js) you can then customize", { name: "string", description: "string" }, ["name"]],
+check_website: ["Verify a website folder: parse index.html and check every referenced file exists", { folder: "string" }, ["folder"]],
+preview_html: ["Show an HTML file in WONBA's preview tab", { path: "string" }, ["path"]],
+skill_create: ["Save a reusable skill (instructions only - code skills are not supported in this app) when you need know-how for a recurring kind of task", { name: "string", title: "string", description: "string", instructions: "string", triggers: "array" }, ["name", "instructions"]],
+skill_list: ["List saved skills and whether each is enabled", {}, []],
+};
+const TOOLS = Object.entries(SCHEMA).map(([name, [description, props, required]]) => ({ name, description,
+inputSchema: { type: "object", properties: Object.fromEntries(Object.entries(props).map(([k, t]) => [k, t === "array" ? { type: "array", items: { type: "string" } } : { type: t }])), required }, execute: i => T[name](i || {}) }));
+/* ---------------- offline command understanding (no model, no internet) ---------------- */
+const A = "[أاإآ]";
+function parse(t) {
+let m; t = t.trim();
+if ((m = t.match(/^\/(\w+)\s*([\s\S]*)$/))) return { slash: m[1].toLowerCase(), arg: m[2].trim() };
+if ((m = t.match(new RegExp(`(?:${A}نشئ|${A}عمل|سو[يّ]|${A}كتب|ابن[يى]?|create|make|build)\\s+(?:لي\\s+)?(?:موقع|website|site)([\\s\\S]*)`, "i")))) {
+const nm = m[1].match(/(?:باسم|[أا]سمه|named|called)\s+["']?([\w\u0600-\u06FF-]+)/i); return { act: "site", name: nm ? nm[1] : "my-site", desc: m[1].replace(/(?:باسم|[أا]سمه|named|called)\s+\S+/i, "").trim() }; }
+if ((m = t.match(new RegExp(`(?:${A}نشئ|${A}عمل|سو[يّ]|${A}كتب|create|make)\\s+(?:لي\\s+)?(?:ملف|file)\\s+["']?([^\\s"']+)["']?(?:\\s+(?:فيه|فيها|بمحتوى|محتواه|يحتوي على|containing|with)\\s+([\\s\\S]+))?`, "i")))) return { act: "write", path: m[1], content: m[2] || "" };
+if ((m = t.match(new RegExp(`(?:${A}نشئ|${A}عمل|سو[يّ]|create|make)\\s+(?:لي\\s+)?(?:مجلد|فولدر|folder|directory)\\s+["']?([^\\s"']+)`, "i")))) return { act: "mkdir", path: m[1] };
+if ((m = t.match(new RegExp(`(?:${A}قر${A}|${A}عرض محتوى|read|cat)\\s+(?:الملف\\s+|ملف\\s+|file\\s+)?["']?([^\\s"']+)`, "i")))) return { act: "read", path: m[1] };
+if (/(?:اعرض|عرض|ورني|وريني|list|show)\s+(?:لي\s+)?(?:الملفات|files)/i.test(t)) return { act: "ls" };
+if ((m = t.match(/(?:احذف|امسح|delete|remove)\s+(?:الملف\s+|ملف\s+|المجلد\s+|file\s+)?["']?([^\s"']+)/i))) return { act: "rm", path: m[1] };
+if ((m = t.match(/(?:شغ[ّ]?ل|نف[ّ]?ذ|run|execute)\s+(?:الأمر\s+|الامر\s+|أمر\s+|command\s+)?([\s\S]+)/i))) return { act: "run", cmd: m[1] };
+if ((m = t.match(new RegExp(`(?:${A}فتح|open)\\s+["']?([^"']+)["']?`, "i")))) return { act: "open", path: m[1].trim() };
+if (/معلومات (?:الجهاز|النظام)|system info/i.test(t)) return { act: "info" };
+return null;
+}
+const HELP_AR = "أوامر تعمل بدون نموذج وبدون إنترنت:\n/run <أمر> — تشغيل أمر حقيقي\n/ls [مجلد] · /cat <ملف> · /write <ملف> <نص> · /mkdir <مجلد> · /rm <ملف>\n/open <ملف أو رابط> · /site <اسم> · /check <مجلد> · /info · /undo · /stop\nأو اكتب بالعربي: «أنشئ ملف a.txt فيه مرحبا»، «أنشئ موقع باسم shop»، «اعرض الملفات»، «شغل الأمر dir».";
+async function offline(p) {
+const s = p.slash, a = p.arg || "";
+if (s === "help") return help();
+if (s === "run" || p.act === "run") { const r = await guardRun(p.cmd || a, {}, true); return `كود الخروج: ${r.exit_code}\n${r.output || ""}`; }
+if (s === "ls" || p.act === "ls") return (await T.list_files({ path: a || "." })).map(e => (e.dir ? "📁 " : "📄 ") + e.name).join("\n") || "(فارغ)";
+if (s === "cat" || p.act === "read") return await T.read_file({ path: p.path || a });
+if (s === "write" || p.act === "write") { const [f, ...rest] = (p.path ? [p.path, p.content] : a.split(/\s+/)); const r = await T.write_file({ path: f, content: (p.act ? p.content : rest.join(" ")) || "" }); return `تم: ${r.action} ${r.path} (${r.bytes} بايت) — تحقق بالقراءة: ${r.verified_read_back ? "✓" : "✗"}`; }
+if (s === "mkdir" || p.act === "mkdir") return "تم إنشاء المجلد: " + (await T.make_folder({ path: p.path || a })).path;
+if (s === "rm" || p.act === "rm") return "نُقل إلى السلة: " + (await T.delete_path({ path: p.path || a })).path;
+if (s === "open" || p.act === "open") return "فُتح: " + JSON.stringify(await T.open_path({ path: p.path || a }));
+if (s === "info" || p.act === "info") return JSON.stringify(await T.system_info(), null, 1);
+if (s === "check") return JSON.stringify(await T.check_website({ folder: a }), null, 1);
+if (s === "undo") return undoLast();
+if (s === "stop") { stopAll("أمر /stop"); return "تم الإيقاف"; }
+if (s === "site" || p.act === "site") { const name = p.name || a || "my-site"; const r = await T.create_website({ name, description: p.desc || "" }); const c = await T.check_website({ folder: name });
+await T.preview_html({ path: name + "/index.html" }); return `أُنشئ الموقع في ${r.folder}\nالفحص: ${c.ok ? "✓ كل الملفات موجودة" : "✗ " + c.problems.join("، ")}\nيظهر أعلاه داخل المحادثة.`; }
+return null;
+}
+/* ---------------- bridge to the WONBA engine running on the PC (hosted site → http://127.0.0.1:8765) ---------------- */
+S.eng = null; let engSeq = 0; const engCards = new Map(), engDeltas = new Map();
+async function eng(path, body) {
+const r = await fetch(S.eng.base + path, { method: body ? "POST" : "GET", headers: { "X-WONBA-Token": S.eng.token, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status)); return j; }
+async function connectEngine(link) {
+const u = new URL(link.trim()), base = u.origin, token = u.searchParams.get("token") || "";
+if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) throw new Error("الرابط يجب أن يكون لمحرك WONBA على هذا الجهاز (http://127.0.0.1:...)");
+if (!token) throw new Error("الرابط لا يحتوي token — انسخه كاملاً كما يظهر عند تشغيل المحرك");
+S.eng = { base, token }; let st;
+try { st = await eng("/api/status"); } catch (e) { S.eng = null; throw new Error("تعذّر الوصول للمحرك: تأكد أنه يعمل وأن المتصفح سمح بالوصول للشبكة المحلية (" + e.message + ")"); }
+S.eng.ws = String(st.workspace || "").replace(/\\/g, "/"); try { localStorage.setItem("wonba-engine", link.trim()); } catch {}
+const es = new EventSource(`${base}/api/events?token=${encodeURIComponent(token)}&since=${engSeq}`); S.eng.es = es;
+es.onmessage = e => { try { const ev = JSON.parse(e.data); engSeq = ev.seq; onEngine(ev); } catch {} };
+es.onerror = () => { $("#modeChip").textContent = "⚠ انقطع الاتصال بالمحرك… يعيد المحاولة"; }; es.onopen = () => modeChip();
+modeChip(); brain(); $("#banner").textContent = ""; say(`✓ متصل بمحرك WONBA على جهازك (${st.platform || ""}). الأوامر تُنفَّذ الآن على جهازك، والأوامر الحساسة تطلب موافقتك هنا.`, "t ok"); audit("engine_connected", base); listDir();
+}
+function onEngine(ev) {
+switch (ev.type) {
+case "assistant_delta": { let b = engDeltas.get(ev.task_id); if (!b) { b = say(""); engDeltas.set(ev.task_id, b); } b.textContent = ev.text; break; }
+case "assistant_message": { const b = engDeltas.get(ev.task_id); if (b) { b.textContent = ev.text; engDeltas.delete(ev.task_id); } else say(ev.text); break; }
+case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `🔧 ${ev.tool} — ${ev.summary || ""}`))); break;
+case "tool_end": { const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`; } break; }
+case "approval_request": engApproval(ev.request); break;
+case "approval_resolved": { const c = engCards.get("ap" + ev.request_id); c?.querySelector(".row")?.replaceWith(el("div", "", "القرار: " + ev.status)); break; }
+case "term_start": tw(`\r\n\x1b[38;5;208m▶ WONBA · ${ev.shell || ""} · ${ev.backend || ""} · pid ${ev.pid ?? "-"} · ${ev.cwd || ""}\r\n$ ${ev.command || "(طرفية تفاعلية)"}\x1b[0m\r\n`); break;
+case "term_output": tw(ev.data || ""); break;
+case "term_exit": tw(`\x1b[${ev.exit_code === 0 ? 32 : 31}m■ انتهى · كود الخروج ${ev.exit_code} · ${ev.status}\x1b[0m\r\n`); break;
+case "direct_result": say(fmtRes(ev.result)); break;
+case "task_status": if (["completed", "failed", "stopped", "unverified"].includes(ev.status)) say(`المهمة: ${ev.status}${ev.verified ? " ✓ تم التحقق فعلياً" : ""}`, "t"); break;
+case "stopped": S.engStopped = true; say("■ أوقف المحرك كل العمليات (" + (ev.reason || "") + ")", "t bad"); break;
+case "resumed": S.engStopped = false; break;
+}
+}
+function fmtRes(r) { if (r == null) return ""; if (typeof r === "string") return r;
+const find = (o, n = 0) => { if (!o || typeof o !== "object" || n > 4) return ""; for (const k of ["output", "text", "content", "message"]) if (typeof o[k] === "string" && o[k].trim()) return o[k];
+for (const v of Object.values(o)) { const f = typeof v === "object" ? find(v, n + 1) : ""; if (f) return f; } return ""; };
+let s = find(r).slice(-3000); const st = r.report?.steps || r.steps;
+if (Array.isArray(st)) s += (s ? "\n" : "") + st.map(x => `${x.ok ? "✓" : "✗"} ${x.summary || x.tool}${x.exit_code != null ? " — كود الخروج " + x.exit_code : ""}`).join("\n");
+return s || (r.ok === false ? "✗ " + (r.error || "فشل") : "تم."); }
+function engApproval(req) {
+const card = el("div", "m ap"); card.append(el("strong", "", "⚠ موافقة مطلوبة على جهازك: " + (req.tool || "")), el("pre", "mono", req.summary || ""), el("div", "", (req.reasons || []).join("، ") + " [" + (req.categories || []).join(", ") + "]"));
+const row = el("div", "row"), y = el("button", "yes", tr("approve")), n = el("button", "no", tr("deny")); row.append(y, n); card.append(row);
+const dec = ok => eng("/api/approvals/" + req.id, { approve: ok, scope: "once" }).catch(e => say("✗ " + e.message, "t bad"));
+y.onclick = () => dec(true); n.onclick = () => dec(false); engCards.set("ap" + req.id, card); addMsg(card); show("chat"); }
+function connectUI() {
+const inp = el("input"); inp.placeholder = "http://127.0.0.1:8765/?token=..."; inp.className = "mono"; inp.style.cssText = "flex:1;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)";
+try { inp.value = localStorage.getItem("wonba-engine") || ""; } catch {}
+const b = el("button", "yes", tr("connect")); b.onclick = () => connectEngine(inp.value).catch(e => say("✗ " + e.message, "t bad"));
+$("#banner").replaceChildren(el("span", "", tr("connectLead")), inp, b);
+}
+/* ---------------- model providers: the user's choice, no hidden provider ---------------- */
+const PRESETS = {
+ollama: { label: "Ollama (محلي)", base: "http://127.0.0.1:11434/v1", local: true },
+llamacpp: { label: "llama.cpp (محلي)", base: "http://127.0.0.1:8080/v1", local: true },
+lmstudio: { label: "LM Studio (محلي)", base: "http://127.0.0.1:1234/v1", local: true },
+ondevice: { label: "OnDevice LLM (آيباد / آيفون)", base: "http://127.0.0.1:11434/v1", local: true, key: true },
+gemini: { label: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai" },
+deepseek: { label: "DeepSeek", base: "https://api.deepseek.com/v1" },
+qwen: { label: "Qwen (Alibaba)", base: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1" },
+kimi: { label: "Kimi (Moonshot)", base: "https://api.moonshot.ai/v1" },
+glm: { label: "GLM (Zhipu / Z.ai)", base: "https://api.z.ai/api/paas/v4" },
+minimax: { label: "MiniMax", base: "https://api.minimax.io/v1" },
+doubao: { label: "Doubao (ByteDance Ark)", base: "https://ark.cn-beijing.volces.com/api/v3" },
+siliconflow: { label: "SiliconFlow (نماذج صينية مفتوحة)", base: "https://api.siliconflow.com/v1" },
+yi: { label: "Yi (01.AI)", base: "https://api.lingyiwanwu.com/v1" },
+baichuan: { label: "Baichuan", base: "https://api.baichuan-ai.com/v1" },
+stepfun: { label: "StepFun", base: "https://api.stepfun.com/v1" },
+openrouter: { label: "OpenRouter (مزودون متعددون)", base: "https://openrouter.ai/api/v1" },
+openai: { label: "OpenAI", base: "https://api.openai.com/v1" },
+custom: { label: "مخصص (متوافق مع OpenAI)", base: "" },
+server: { label: "نموذج الخادم", base: "", server: true },
+};
+const SRV = window.WONBA_SERVER_AI || null;
+/* accounts: the chat shares the site's sign-in (a WONBA server session kept in this browser) */
+async function authSession() { const t = lsGet("wonba.session"); return t ? { access_token: t, user: { email: lsGet("wonba.email") } } : null; }
+function signupCard() { if ($("#signupCard")) return; const c = el("div", "m ap"), a = el("a", "yes", "إنشاء حساب مجاني"), b = el("a", "", "تسجيل الدخول"); c.id = "signupCard";
+a.href = "signup.html?next=app.html"; b.href = "login.html?next=app.html"; for (const x of [a, b]) x.style.cssText = "display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;text-decoration:none";
+const r = el("div", "row"); r.append(a, b); c.append(el("strong", "", "وصلت للحد اليومي المجاني للزوار"), el("div", "", "أنشئ حساباً مجانياً أو سجّل دخولك لتحصل على رسائل أكثر كل يوم."), r); addMsg(c); }
+async function accountUI() { const s = await authSession(); S.user = s?.user?.email || ""; let b = $("#acctBtn");
+if (!b) { b = el("button"); b.id = "acctBtn"; $("#tabs").prepend(b); const home = el("button", "", "🏠"); home.title = "الصفحة الرئيسية"; home.onclick = () => { location.href = "index.html"; }; $("#tabs").prepend(home); }
+b.textContent = s ? "👤 حسابي" : "🔑 دخول / حساب جديد"; b.title = S.user; b.onclick = () => { location.href = s ? "account.html" : "login.html?next=app.html"; }; }
+async function serverJSON(body) { const tok = (await authSession())?.access_token || ""; const own = lsGet("wonba.ownerKey");
+const r = await fetch(SRV.url, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(own ? { "x-owner-key": own } : {}) }, body: JSON.stringify(body) });
+const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { if (r.status === 429 && !tok && /اليومي/.test(JSON.stringify(j))) signupCard(); throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status)); } return j; }
+/* starting list only - model names change often; "جلب النماذج" pulls the provider's real list */
+const CATALOG = {
+ollama: ["qwen3:8b", "qwen2.5-coder:7b", "deepseek-r1:7b", "glm4:9b", "qwen2.5:7b"], llamacpp: ["local-model"], ondevice: ["default"],
+gemini: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite"],
+deepseek: ["deepseek-chat", "deepseek-reasoner"],
+qwen: ["qwen-max", "qwen-plus", "qwen-turbo", "qwen3-coder-plus", "qwen-vl-max"],
+kimi: ["kimi-k2-turbo-preview", "kimi-k2-0905-preview", "moonshot-v1-128k"],
+glm: ["glm-4.6", "glm-4.5", "glm-4.5-air"], minimax: ["MiniMax-M2"], doubao: ["doubao-seed-1-6-250615"],
+siliconflow: ["deepseek-ai/DeepSeek-V3", "deepseek-ai/DeepSeek-R1", "Qwen/Qwen2.5-72B-Instruct", "THUDM/glm-4-9b-chat"],
+yi: ["yi-lightning"], baichuan: ["Baichuan4"], stepfun: ["step-2-16k"],
+openrouter: ["deepseek/deepseek-chat", "qwen/qwen3-coder", "moonshotai/kimi-k2", "z-ai/glm-4.6"],
+};
+const mid = (k, m) => `${k}:${m}`;
+const SEED = () => ({ def: "tier:medium", list: Object.entries(CATALOG).flatMap(([k, ms]) => ms.map(m => ({ id: mid(k, m), kind: k, base: PRESETS[k].base, model: m, limit: 0, usage: {} }))) });
+const mergeSeed = () => { const before = S.prov.list.length; S.prov.list = S.prov.list.filter(p => p.id !== "builtin"); const have = new Set(S.prov.list.map(p => p.id)); let n = before - S.prov.list.length;
+const extra = SRV ? ["max", "strong", "medium", "light", "fast"].map(t => ({ id: "server:" + t, kind: "server", base: "", model: "wonba-" + t, tier: t, limit: 0, usage: {} })) : [];
+for (const p of [...extra, ...SEED().list]) if (!have.has(p.id)) { S.prov.list.push(p); n++; } if (!S.prov.def || S.prov.def === "builtin") S.prov.def = "tier:medium"; return n; };
+const keyRef = p => p.keyRef || p.kind;
+S.prov = { list: [], def: "" }; S.halt = false;
+const today = () => new Date().toLocaleDateString("en-CA");
+const TIERS = { max: "🔥 ماكس", strong: "🟣 قوي", medium: "🔵 متوسط", light: "🟢 خفيف", fast: "⚡ سريع" };
+const tierName = t => (TIERS[t] || "").replace(/^\S+\s/u, "");
+/* what each level costs from the daily balance, from the server (the model behind a level is never shown) */
+S.lv = {};
+if (SRV) fetch(SRV.url.replace(/\/api\/chat$/, "/api/levels")).then(r => r.json()).then(j => { S.lv = Object.fromEntries((j.levels || []).map(l => [l.id, l])); if (typeof renderProv === "function") renderProv(); }).catch(() => {});
+const STRONG_RX = /(gemini-[\d.]+-pro|reasoner|qwen-max|qwen3-coder-plus|kimi-k2|glm-4\.6|minimax-m2|qwen\/qwen3-coder|moonshotai\/kimi|z-ai\/glm|deepseek\/deepseek-chat)/i;
+const LIGHT_RX = /(flash-lite|qwen-turbo|glm-4\.5-air|:\d+(\.\d+)?b$|local-model|^default$)/i;
+const tierOf = p => p.tier || (PRESETS[p.kind]?.local ? "light" : STRONG_RX.test(p.model) ? "strong" : LIGHT_RX.test(p.model) ? "light" : "medium");
+S.keysSet = new Set();
+const usable = p => p.kind === "server" ? !!SRV : !!S.full && (!!PRESETS[p.kind]?.local || S.keysSet.has(keyRef(p)));
+const kindRank = k => { const i = (typeof ORDER !== "undefined" ? ORDER : []).indexOf(k); return i < 0 ? 99 : i; };
+function pickTier(t) { return S.prov.list.filter(p => tierOf(p) === t).sort((a, b) => kindRank(a.kind) - kindRank(b.kind)).find(usable) || null; }
+const curProv = () => { const d = S.prov.def || "tier:medium";
+if (d.startsWith("tier:")) return pickTier(d.slice(5));
+const p = S.prov.list.find(x => x.id === d); return p || null; };
+async function loadProv() { if (S.full) S.keysSet = new Set(Object.keys(await secrets())); try { const raw = S.full ? await S.desk.fs.readFile(S.ws + "/.wonba/providers.json", "utf8") : localStorage.getItem("wonba-providers"); if (raw) S.prov = JSON.parse(raw); } catch {} if (!S.prov.list?.length) S.prov = SEED(); if (mergeSeed() || !S.prov.def) saveProv(); renderProv(); brain(); }
+async function saveProv() { const raw = JSON.stringify(S.prov); try { if (S.full) await S.desk.fs.writeFile(S.ws + "/.wonba/providers.json", raw, "utf8"); else localStorage.setItem("wonba-providers", raw); } catch {} renderProv(); brain(); }
+async function secrets() { try { return JSON.parse(await S.desk.fs.readFile(S.ws + "/.wonba/secrets.json", "utf8")); } catch { return {}; } }
+const getKey = async p => { if (!S.full) return ""; const sec = await secrets(); return sec[keyRef(p)] || sec[p.id] || ""; };
+async function setKey(id, key) { const sec = await secrets(); sec[id] = key; S.keysSet.add(id); await S.desk.fs.writeFile(S.ws + "/.wonba/secrets.json", JSON.stringify(sec), "utf8"); audit("models", "key saved for " + id); }
+async function httpJSON(url, body, key) {
+if (!S.full) throw new Error("الاتصال بالنماذج المحلية أو بمفاتيحك يعمل من تطبيق سطح المكتب فقط (المتصفح يمنع الاتصال المباشر)");
+const dir = S.ws + "/.wonba/tmp", id = Math.random().toString(36).slice(2), bf = `${dir}/${id}.json`, cf = `${dir}/${id}.cfg`;
+await S.desk.fs.mkdir(dir, { recursive: true });
+const L = [`url = "${url}"`, `header = "Content-Type: application/json"`, "silent", "show-error", "max-time = 600"];
+if (key) L.push(`header = "Authorization: Bearer ${key.replace(/["\r\n]/g, "")}"`);
+if (body) { await S.desk.fs.writeFile(bf, JSON.stringify(body), "utf8"); L.push(`request = "POST"`, `data-binary = "@${bf}"`); }
+await S.desk.fs.writeFile(cf, L.join("\n"), "utf8");
+try { const r = await S.desk.childProcess.exec(`${S.win ? "curl.exe" : "curl"} -K "${cf}"`, { timeout: 610000 });
+if (r.code !== 0) throw new Error("تعذر الاتصال بالنموذج: " + (r.stderr || "code " + r.code).slice(0, 300));
+const j = JSON.parse(r.stdout); if (j.error) throw new Error(j.error.message || JSON.stringify(j.error).slice(0, 300)); return j; }
+finally { S.desk.fs.rm(cf, { force: true }).catch(() => {}); S.desk.fs.rm(bf, { force: true }).catch(() => {}); }
+}
+function meter(p, u) { const t = (u?.prompt_tokens || 0) + (u?.completion_tokens || 0); if (p.usage?.day !== today()) p.usage = { day: today(), tokens: 0 }; p.usage.tokens += t; saveProv(); }
+function checkLimit(p) { if (p.limit && p.usage?.day === today() && p.usage.tokens >= p.limit) throw new Error(`وصل النموذج لحده اليومي (${p.limit} توكن). عدّله من تبويب النماذج.`); }
+const stripThink = t => (t || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+function textCalls(c) { if (!c) return null; const m = c.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/) || c.match(/<tool_call>\s*(\{[\s\S]*?\})\s*<\/tool_call>/) || (c.trim().startsWith("{") ? [0, c.trim()] : null);
+if (!m) return null; try { const j = JSON.parse(m[1]), name = j.tool || j.name; return name && T[name] ? [{ name, arguments: j.arguments || j.args || j.parameters || {} }] : null; } catch { return null; } }
+async function runProvider(text, p, bubble) {
+const key = await getKey(p), base = p.base.replace(/\/$/, "");
+if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من القائمة ☰ ← النماذج (يُحفظ على جهازك فقط)`);
+const toolSpec = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
+const textTools = "\nTo use a tool reply with ONLY one JSON object: {\"tool\": \"<name>\", \"arguments\": {...}}. Tools:\n" + TOOLS.map(t => `- ${t.name}: ${t.description} args ${JSON.stringify(t.inputSchema.properties)}`).join("\n");
+const messages = [{ role: "system", content: sys() + (await skillsFor(text)) + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
+const maxSteps = deepWork(text) ? 150 : 40;
+for (let step = 0; step < maxSteps; step++) {
+if (S.halt) throw new Error("أُوقف بالإيقاف الطارئ"); checkLimit(p); bubble.textContent = `… يفكر (${p.kind === "server" ? tierName(tierOf(p)) : plabel(p.kind) + " · " + p.model}) — خطوة ${step + 1}`;
+let r; try { r = p.kind === "server" ? await serverJSON({ model: p.model, messages, ...(p.noTools ? {} : { tools: toolSpec }) }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.2, ...(p.noTools ? {} : { tools: toolSpec }) }, key); }
+catch (e) { if (!p.noTools && /tool|function/i.test(e.message)) { p.noTools = true; saveProv(); messages[0].content += textTools; step--; continue; } throw e; }
+meter(p, r.usage); const msg = r.choices?.[0]?.message || {}; const calls = msg.tool_calls?.length ? msg.tool_calls : textCalls(msg.content);
+if (!calls) return stripThink(msg.content) || "(لا رد)";
+messages.push(msg.tool_calls?.length ? { role: "assistant", content: msg.content || "", tool_calls: msg.tool_calls } : { role: "assistant", content: msg.content || "" });
+for (const c of calls) { const name = c.function?.name || c.name; let args = c.function?.arguments ?? c.arguments ?? {};
+if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { args = {}; } }
+let out; try { if (!T[name]) throw new Error("أداة غير معروفة " + name); out = { ok: true, result: await T[name](args) }; } catch (e) { out = { ok: false, error: e.message }; }
+const body = JSON.stringify(out).slice(0, 6000);
+messages.push(msg.tool_calls?.length ? { role: "tool", tool_call_id: c.id, content: body } : { role: "user", content: `Result of ${name}: ${body}` }); }
+}
+return `توقفت بعد ${maxSteps} خطوة دون إنهاء المهمة.`;
+}
+/* ---------------- skills engine: automatic domain skills + user/model skills (instructions only) ---------------- */
+const DOMAINS = {
+"word-documents": { t: ["word", "docx", "وورد", "مستند"], ti: "مستندات Word", d: "إنشاء وتعديل ملفات ‎.docx",
+i: "- Desktop app only. Check python-docx: run_command `python -c \"import docx\"`; if missing, ask, then `python -m pip install --user python-docx` (needs approval).\n- write_file a Python script in the workspace that builds the document (headings, paragraphs, tables, RTL for Arabic), then run_command it.\n- Verify: run a second script that reopens the .docx and prints paragraph/table counts; report the real path." },
+"pdf-documents": { t: ["pdf", "بي دي اف"], ti: "ملفات PDF", d: "إنشاء وقراءة PDF",
+i: "- Create: write an HTML file and preview_html it, or (desktop) a Python script with reportlab if installed.\n- Read: python pypdf if installed.\n- Verify by reopening the file (page count, extracted text). Say plainly when a library is missing." },
+"sqlite-database": { t: ["قاعدة بيانات", "قواعد البيانات", "database", "sqlite", "sql"], ti: "قواعد بيانات SQLite", d: "تصميم وإنشاء واستعلام SQLite",
+i: "- write_file schema.sql in the project folder; create the DB with a Python script using the built-in sqlite3 module; run_command it.\n- Verify with SELECT count(*) per table and show the real output. No fake rows unless the user asks for sample data (label them)." },
+"python-project": { t: ["بايثون", "python", "سكربت"], ti: "مشاريع Python", d: "إنشاء وتشغيل واختبار برامج Python",
+i: "- make_folder <project>, write_file main.py and tests/test_main.py (unittest).\n- run_command `python main.py` and `python -m unittest` in the project cwd; fix failures and rerun until exit code 0.\n- Only install packages after approval, preferably into a .venv in the project." },
+"react-vite-app": { t: ["react", "vite", "next.js", "nextjs", "تطبيق ويب", "web app"], ti: "تطبيقات React / Vite", d: "تطبيقات ويب حديثة",
+i: "- Check node/npm with run_command `node -v` and `npm -v`.\n- Scaffold with `npm create vite@latest <name> -- --template react` (downloads code: approval) or write files yourself; `npm install` in the folder.\n- `npm run build` must exit 0; start the dev server with start_process `npm run dev`, open_path the http://localhost URL, then fix errors and rebuild." },
+"data-analysis": { t: ["تحليل", "حلل", "بيانات", "data analysis", "csv", "احصائ", "رسم بياني", "chart"], ti: "تحليل البيانات", d: "تحليل CSV/Excel وإنتاج ملخصات ورسوم",
+i: "- Read the data with read_file or a Python script (csv, openpyxl; pandas only if installed). Compute real numbers - never estimate.\n- Charts: matplotlib PNG if installed, otherwise an HTML chart file shown with preview_html.\n- Report the key figures and the files created." },
+"browser-automation": { t: ["المتصفح", "متصفح", "browser", "playwright", "scrape", "تعبئة نموذج"], ti: "أتمتة المتصفح", d: "التحكم بمتصفح حقيقي",
+i: "- Desktop app: use Playwright for Python with the installed Edge/Chrome (channel msedge/chrome) - install only after approval.\n- Show each step, save screenshots in the workspace. Stop and ask the user for CAPTCHA, MFA, payments or legal steps; never bypass protections." },
+"api-integration": { t: ["api", "rest", "webhook", "تكامل", "ربط نظام"], ti: "ربط واجهات API", d: "استدعاء وتكامل الخدمات عبر HTTP",
+i: "- Keys come from environment variables or the user's local settings; never write keys into project files or logs.\n- GET requests: run_command curl -s. Sending data (POST/PUT) needs the user's approval. Show the real HTTP status and a short response." },
+"windows-desktop-app": { t: ["تطبيق سطح المكتب", "تطبيق ويندوز", "برنامج ويندوز", "desktop app", "windows app", "wpf", "winforms"], ti: "تطبيقات سطح المكتب", d: "برامج Windows بـ Python أو ‎.NET",
+i: "- Check `python --version` / `dotnet --version`. Python: tkinter app (built-in); .NET: `dotnet new winforms -o <name>` then `dotnet build`.\n- Run it with start_process, verify the build exit code and that the process starts; stop it with stop_processes." },
+"mobile-app": { t: ["تطبيق جوال", "تطبيق هاتف", "تطبيق موبايل", "mobile app", "android", "flutter", "react native", "expo"], ti: "تطبيقات الجوال", d: "مشاريع Expo/React Native أو Flutter",
+i: "- Check node or flutter. Scaffold with `npx create-expo-app <name>` (approval: downloads code) or `flutter create <name>`.\n- Run the web preview or tests; say plainly that device builds need Android Studio / Xcode." },
+"presentations": { t: ["عرض تقديمي", "بوربوينت", "powerpoint", "pptx", "شرائح", "slides"], ti: "العروض التقديمية", d: "ملفات ‎.pptx",
+i: "- Desktop app: python-pptx (install after approval). Build slides with titles and bullets, save, then reopen and count slides to verify." },
+"websites": { t: ["موقع", "website", "صفحة هبوط", "landing page", "html"], ti: "المواقع", d: "مواقع HTML/CSS/JS",
+i: "- create_website <name> then customise index.html/style.css/script.js with write_file to match the request (real content, RTL for Arabic).\n- Always check_website and preview_html after changes; fix missing files and re-check. In the desktop app also open_path index.html." },
+"excel": { t: ["excel", "اكسل", "إكسل", "xlsx", "جدول بيانات", "spreadsheet"], ti: "ملفات Excel", d: "إنشاء جداول Excel بمعادلات وتنسيق",
+i: "- Desktop app: Python + openpyxl (install after approval). Write real formulas (=SUM...), multiple sheets, header styles, column widths.\n- Verify by reopening with openpyxl and printing sheet names and a few cells. Browser workspace: write a .csv instead and say so." },
+};
+S.skills = {};
+const foldAr = s => String(s || "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[ً-ْـ]/g, "");
+async function loadSkills() { try { const raw = S.full ? await S.desk.fs.readFile(S.ws + "/.wonba/skills.json", "utf8") : localStorage.getItem("wonba-skills"); if (raw) S.skills = JSON.parse(raw) || {}; } catch {} renderSkills(); }
+async function saveSkills() { const raw = JSON.stringify(S.skills); try { if (S.full) await S.desk.fs.writeFile(S.ws + "/.wonba/skills.json", raw, "utf8"); else localStorage.setItem("wonba-skills", raw); } catch {} renderSkills(); }
+const skillHits = goal => { const g = foldAr(goal); return Object.keys(S.skills).filter(n => S.skills[n].enabled && (S.skills[n].triggers || []).some(t => t && g.includes(foldAr(t)))); };
+async function ensureSkills(goal) {
+const g = foldAr(goal), made = [];
+for (const [n, d] of Object.entries(DOMAINS)) {
+if (!d.t.some(t => g.includes(foldAr(t)))) continue;
+const k = S.skills[n]; if (k && k.enabled) continue;
+if (k) k.enabled = true; else S.skills[n] = { title: d.ti, description: d.d, instructions: d.i, triggers: d.t, enabled: true, by: "auto", created: new Date().toLocaleString("ar") };
+made.push(d.ti); audit("skill_auto", n);
+}
+if (made.length) { await saveSkills(); say("🧩 أضفت مهارات تلقائياً لهذه المهمة: " + made.join("، "), "t ok"); }
+return made;
+}
+async function skillsFor(text) { const n = skillHits(text); let out = "";
+if (n.length) out += "\n\nActive skills (follow when relevant):\n" + n.map(x => `## ${S.skills[x].title}\n${S.skills[x].instructions}`).join("\n\n").slice(0, 6000);
+const idx = Object.entries(S.skills).filter(([k, v]) => v.enabled && v.by === "upload" && !n.includes(k)).slice(0, 30).map(([k, v]) => `- ${k}: ${v.description || v.title}`);
+if (idx.length) out += "\n\nInstalled skills (call skill_read with the name to load one when the task matches):\n" + idx.join("\n");
+return out; }
+let skEditing = "";
+function renderSkills() {
+const ul = $("#skList"); if (!ul) return; ul.replaceChildren(); const names = Object.keys(S.skills).sort();
+$("#skInfo").textContent = names.length ? tr("skCount", names.length, names.filter(n => S.skills[n].enabled).length) : "";
+if (!names.length) ul.append(el("li", "", tr("skEmpty")));
+for (const n of names) { const k = S.skills[n], li = el("li"), head = el("div");
+head.append(el("strong", "", k.title || n), el("span", "badge", tr({ auto: "bAuto", model: "bModel" }[k.by] || "bUser")), el("span", "badge", tr(k.enabled ? "bOn" : "bOff")));
+li.append(head, el("div", "mono", n), el("div", "", k.description || ""), el("div", "", tr("skTrigL") + (k.triggers || []).join("، ")));
+const row = el("div", "row"), tg = el("button", "", tr(k.enabled ? "skDisable" : "skEnable")), ed = el("button", "", tr("skEdit")), dl = el("button", "no", tr("del"));
+tg.onclick = async () => { k.enabled = !k.enabled; await saveSkills(); audit("skill_toggle", n + " " + k.enabled); };
+ed.onclick = () => skForm(n);
+dl.onclick = async () => { if (dl.dataset.c !== "1") { dl.dataset.c = "1"; dl.textContent = tr("skConfirm"); return; } delete S.skills[n]; await saveSkills(); audit("skill_delete", n); };
+row.append(tg, ed, dl); li.append(row); ul.append(li); }
+}
+function skForm(n = "") { skEditing = n; const k = S.skills[n] || {}; $("#skForm").hidden = false; $("#skName").value = n; $("#skName").readOnly = !!n;
+$("#skTitle").value = k.title || ""; $("#skTrig").value = (k.triggers || []).join(", "); $("#skDesc").value = k.description || ""; $("#skInstr").value = k.instructions || ""; $("#skName").focus(); }
+$("#skNew").onclick = () => skForm(""); $("#skCancel").onclick = () => { $("#skForm").hidden = true; };
+$("#skForm").onsubmit = async e => { e.preventDefault();
+const n = skEditing || $("#skName").value.toLowerCase().trim().replace(/[^a-z0-9؀-ۿ-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+if (!n) return; if (!skEditing && S.skills[n]) return void say("✗ توجد مهارة بهذا الاسم", "t bad");
+const old = S.skills[n] || {};
+S.skills[n] = { ...old, title: $("#skTitle").value.trim() || n, triggers: $("#skTrig").value.split(/[,،]/).map(x => x.trim()).filter(Boolean), description: $("#skDesc").value.trim(),
+instructions: $("#skInstr").value, enabled: old.enabled ?? true, by: old.by || "user", created: old.created || new Date().toLocaleString("ar") };
+await saveSkills(); audit(skEditing ? "skill_edit" : "skill_create", n); $("#skForm").hidden = true; };
+const ORDER = ["server", "gemini", "deepseek", "qwen", "kimi", "glm", "minimax", "doubao", "siliconflow", "yi", "baichuan", "stepfun", "openrouter", "openai", "ollama", "llamacpp", "lmstudio", "ondevice", "custom"];
+function renderProv() {
+const pick = $("#mPick"), sel = $("#defProv"), groups = {};
+for (const k of ORDER) for (const p of S.prov.list) if (p.kind === k) (groups[k] ||= []).push(p);
+for (const p of S.prov.list) if (!ORDER.includes(p.kind)) (groups[p.kind] ||= []).push(p);
+const fill = target => { target.replaceChildren(); for (const [k, ps] of Object.entries(groups)) { const g = document.createElement("optgroup"); g.label = plabel(k);
+for (const p of ps) { const o = el("option", "", p.model || "—"); o.value = p.id; g.append(o); } target.append(g); }
+target.value = S.prov.def || ""; };
+fill(sel);
+pick.replaceChildren(...Object.entries(TIERS).map(([t, label]) => { const w = S.lv[t]?.weight; const o = el("option", "", label + (w > 1 ? ` (×${w})` : "")); o.value = "tier:" + t; if (S.lv[t] && !S.lv[t].available) { o.disabled = true; o.textContent += " — غير متاح"; } return o; }));
+if (!String(S.prov.def || "tier:medium").startsWith("tier:")) { const o = el("option", "", "⚙ نموذج محدد من الإعدادات"); o.value = S.prov.def; pick.append(o); }
+const more = el("option", "", "⚙ اختيار نموذج محدد…"); more.value = "__pick"; pick.append(more);
+pick.value = S.prov.def || "tier:medium";
+const box = $("#provList"); box.replaceChildren();
+for (const [k, ps] of Object.entries(groups)) {
+const pre = PRESETS[k] || {}, card = el("div", "m"), res = el("div", "mono");
+card.append(el("strong", "", plabel(k)), el("div", "mono", pre.builtin ? "يعمل مباشرة بلا مفتاح" : ps[0].base));
+const chips = el("div", "row");
+for (const p of ps) { const c = el("button", p.id === S.prov.def ? "yes" : "", (p.model || "—") + " · " + tierName(tierOf(p))); c.title = "اجعله الافتراضي";
+c.onclick = () => { S.prov.def = p.id; saveProv(); }; chips.append(c);
+{ const x = el("button", "", "×"); x.title = "حذف"; x.onclick = () => { S.prov.list = S.prov.list.filter(y => y !== p); if (S.prov.def === p.id) S.prov.def = "tier:medium"; saveProv(); }; chips.append(x); } }
+card.append(chips);
+if (!pre.builtin) {
+const row = el("div", "row");
+if ((!pre.local && !pre.server) || pre.key) { const ki = el("input"); ki.type = "password"; ki.placeholder = "مفتاح API (يُحفظ على جهازك فقط)"; ki.className = "mono"; ki.dir = "ltr";
+ki.style.cssText = "flex:1;min-height:40px;padding:6px;border-radius:10px;border:1px solid var(--line);background:var(--bg)";
+const sv = el("button", "yes", "حفظ المفتاح"); sv.onclick = async () => { if (!ki.value.trim()) return; if (!S.full) { res.textContent = "✗ المفاتيح تُحفظ فقط داخل تطبيق سطح المكتب على جهازك"; return; }
+await setKey(k, ki.value.trim()); ki.value = ""; res.textContent = "✓ حُفظ المفتاح على جهازك"; }; row.append(ki, sv); }
+const fb = el("button", "", "جلب النماذج"); fb.onclick = async () => { res.textContent = "…"; try { const r = await httpJSON(ps[0].base + "/models", null, await getKey(ps[0]));
+const ids = (r.data || r.models || []).map(m => m.id || m.name).filter(Boolean); let n = 0;
+for (const m of ids) if (!S.prov.list.some(x => x.id === mid(k, m))) { S.prov.list.push({ id: mid(k, m), kind: k, base: ps[0].base, model: m, limit: 0, usage: {} }); n++; }
+await saveProv(); res.textContent = `✓ متصل · ${ids.length} نموذج (${n} جديد)`; } catch (e) { res.textContent = "✗ " + e.message; } };
+if (!pre.server) row.append(fb); card.append(row); }
+const used = ps.reduce((a, p) => a + (p.usage?.day === today() ? p.usage.tokens : 0), 0); if (used) card.append(el("div", "", `استهلاك اليوم: ${used} توكن`));
+card.append(res); box.append(card); }
+}
+$("#mPick").onchange = e => { if (e.target.value === "__pick") { e.target.value = S.prov.def || "tier:medium"; show("models"); return; }
+S.prov.def = e.target.value; saveProv(); const p = curProv(); audit("models", "default → " + e.target.value + (p ? ` (${p.kind}:${p.model || "builtin"})` : "")); };
+const buildKinds = () => { const cur = $("#pKind").value; $("#pKind").replaceChildren(...Object.keys(PRESETS).map(k => { const o = el("option", "", plabel(k)); o.value = k; return o; })); if (cur) $("#pKind").value = cur; }; buildKinds();
+const kindUI = () => { const k = PRESETS[$("#pKind").value]; $("#pBase").value = k.base; $("#pBase").disabled = !!k.builtin; $("#pKeyRow").hidden = !!((k.local && !k.key) || k.builtin); };
+$("#pKind").onchange = kindUI; kindUI();
+$("#defProv").onchange = e => { S.prov.def = e.target.value; saveProv(); audit("models", "default → " + (e.target.value || "none")); };
+$("#pFetch").onclick = async () => { $("#pMsg").textContent = "…"; try { const r = await httpJSON($("#pBase").value.trim().replace(/\/$/, "") + "/models", null, $("#pKey").value.trim());
+const ids = (r.data || r.models || []).map(m => m.id || m.name); $("#pModels").replaceChildren(...ids.map(i => { const o = el("option"); o.value = i; return o; }));
+$("#pMsg").textContent = ids.length ? "النماذج المتاحة: " + ids.slice(0, 10).join("، ") : "لا توجد نماذج مثبتة"; } catch (e) { $("#pMsg").textContent = "✗ " + e.message; } };
+$("#provForm").onsubmit = async e => { e.preventDefault(); const k = $("#pKind").value, pre = PRESETS[k], id = k + "-" + Date.now().toString(36);
+const p = { id, kind: k, base: pre.builtin ? "" : $("#pBase").value.trim().replace(/\/$/, ""), model: $("#pModel").value.trim(), limit: +$("#pLimit").value || 0, usage: {} };
+if (!pre.builtin && !/^https?:\/\//.test(p.base)) return void ($("#pMsg").textContent = "✗ الرابط يجب أن يبدأ بـ http:// أو https://");
+if (!pre.builtin && !p.model) return void ($("#pMsg").textContent = "✗ اكتب اسم النموذج أو اضغط «جلب النماذج المتاحة»");
+const key = $("#pKey").value.trim();
+if (key) { if (!S.full) return void ($("#pMsg").textContent = "✗ المفاتيح تُحفظ فقط داخل تطبيق سطح المكتب على جهازك"); await setKey(id, key); $("#pKey").value = ""; }
+S.prov.list.push(p); S.prov.def = id; await saveProv(); audit("models", "added " + k + " " + p.model); $("#pMsg").textContent = "✓ حُفظ وأصبح النموذج الافتراضي"; };
+/* ---------------- upload a skill package (SKILL.md with frontmatter, or a .zip/.skill folder) ---------------- */
+const loadScript = src => new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error("تعذر تحميل " + src)); document.head.append(sc); });
+function parseSkillMd(md) {
+const m = md.match(/^﻿?---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/); const meta = {}; let body = md;
+if (m) { body = m[2]; let key = null;
+for (const line of m[1].split("\n")) { const kv = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+if (kv) { key = kv[1]; meta[key] = kv[2].replace(/^["'>|]\s*|["']$/g, "").trim(); }
+else if (key && /^\s+\S/.test(line)) meta[key] = (meta[key] + " " + line.trim()).trim(); } }
+return { meta, body: body.trim() };
+}
+async function installSkillPackage(file) {
+const files = {}; let md = "";
+if (/\.(zip|skill)$/i.test(file.name)) {
+if (!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+const zip = await JSZip.loadAsync(file), names = Object.keys(zip.files).filter(n => !zip.files[n].dir);
+const skillPath = names.filter(n => /(^|\/)SKILL\.md$/i.test(n)).sort((a, b) => a.length - b.length)[0];
+if (!skillPath) throw new Error("الحزمة لا تحتوي SKILL.md");
+const root = skillPath.replace(/SKILL\.md$/i, "");
+for (const n of names) { if (!n.startsWith(root) || n.includes("..")) continue; const rel = n.slice(root.length);
+if (rel.toLowerCase() === "skill.md") { md = await zip.files[n].async("string"); continue; }
+files[rel] = await zip.files[n].async("uint8array"); }
+} else md = await file.text();
+const { meta, body } = parseSkillMd(md);
+const name = (meta.name || file.name.replace(/\.(md|zip|skill)$/i, "")).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+if (!name || !body) throw new Error("ملف المهارة فارغ أو بلا اسم");
+const fileList = Object.keys(files), scripts = fileList.filter(f => /\.(py|js|ps1|sh|bat|cmd|exe)$/i.test(f));
+await ask("تثبيت مهارة مرفوعة: " + name, `${meta.description || ""}\n\nالملفات: ${fileList.length ? fileList.slice(0, 20).join("، ") : "لا يوجد"}`,
+scripts.length ? `تحتوي ${scripts.length} سكربت. لن تُشغَّل إلا بطلب صريح وموافقتك على كل أمر.` : "تعليمات فقط بلا سكربتات");
+const rec = { title: meta.title || meta.name || name, description: meta.description || "", instructions: body.slice(0, 20000),
+triggers: [name, name.replace(/-/g, " "), ...String(meta.triggers || "").split(",").map(x => x.trim()).filter(Boolean)], enabled: true, by: "upload", created: new Date().toLocaleString("ar") };
+if (S.full) { const dir = `${S.ws}/.wonba/skills/${name}`; await S.desk.fs.mkdir(dir, { recursive: true }); await S.desk.fs.writeFile(dir + "/SKILL.md", md, "utf8");
+for (const [rel, data] of Object.entries(files)) { const fp = `${dir}/${rel}`; await S.desk.fs.mkdir(fp.replace(/\/[^/]+$/, ""), { recursive: true }); await S.desk.fs.writeFile(fp, data); }
+rec.dir = dir; }
+else { rec.files = {}; let total = 0; const dec = new TextDecoder();
+for (const [rel, data] of Object.entries(files)) { if (total + data.length > 400000) break; total += data.length; rec.files[rel] = dec.decode(data); } }
+S.skills[name] = rec; await saveSkills(); renderSkills(); audit("skill_upload", name + " · " + fileList.length + " files");
+return { name, files: fileList.length, scripts: scripts.length, where: rec.dir || "المتصفح" };
+}
+$("#skUp").onclick = () => $("#skFile").click();
+$("#skFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+try { const r = await installSkillPackage(f); say(`✓ ثُبّتت المهارة «${r.name}» (${r.files} ملف${r.scripts ? "، " + r.scripts + " سكربت" : ""}) وأصبحت مفعّلة.`, "t ok"); }
+catch (err) { say("✗ " + err.message, "t bad"); } };
+T.skill_read = ({ name, file }) => act(`قراءة المهارة ${name}${file ? "/" + file : ""}`, async () => { const k = S.skills[name]; if (!k) throw new Error("مهارة غير موجودة: " + name);
+if (!file) return { name, description: k.description, instructions: k.instructions, files: k.dir ? "on disk: " + k.dir : Object.keys(k.files || {}) };
+if (k.dir) return (await S.desk.fs.readFile(`${k.dir}/${file}`, "utf8")).slice(0, 20000);
+if (k.files && file in k.files) return k.files[file].slice(0, 20000); throw new Error("ملف غير موجود في المهارة"); });
+SCHEMA.skill_read = ["Load an installed skill's full instructions (or one of its files) before using it", { name: "string", file: "string" }, ["name"]];
+TOOLS.push({ name: "skill_read", description: SCHEMA.skill_read[0], inputSchema: { type: "object", properties: { name: { type: "string" }, file: { type: "string" } }, required: ["name"] }, execute: i => T.skill_read(i || {}) });
+/* ---------------- site look: WONBA restyles itself when asked (owner: for every visitor, versioned on the server; others: this browser only) ---------------- */
+const LOOK_URL = (window.WONBA_API || "") + "/api/look", LOGO0 = document.querySelector("header svg.logo")?.outerHTML || "";
+const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
+S.look = {}; S.siteLook = {}; S.lookVer = 0; S.ownerOk = false;
+const isOwner = () => !!S.ownerOk;
+I18N.heroT = ["أهلاً بك في WONBA", "Welcome to WONBA"];
+I18N.heroS = ["اطلب ما تريد: موقعاً، لعبة، ملفاً أو برنامجاً — وسأنفّذه فعلياً أمامك خطوة بخطوة.", "Ask for anything — a website, a game, a file or a program — and I will really build it, step by step."];
+const LOOK_VARS = ["--bg", "--panel", "--panel2", "--ink", "--mute", "--line", "--pri", "--blu", "--acc", "--ok", "--bad", "--warn", "--glow"];
+function cleanSvg(svg) {
+const s = String(svg || "").trim(); if (!s) return "";
+if (s.length > 20000) throw new Error("الشعار أكبر من 20 ألف حرف");
+const doc = new DOMParser().parseFromString(s, "image/svg+xml"), root = doc.documentElement;
+if (doc.querySelector("parsererror") || root.nodeName.toLowerCase() !== "svg") throw new Error("الشعار يجب أن يكون SVG صالحاً");
+root.querySelectorAll("script,foreignObject,iframe,object,embed,image,a,style").forEach(n => n.remove());
+const ids = new Map([...root.querySelectorAll("[id]")].map(n => [n.id, "lg_" + n.id.replace(/[^\w-]/g, "")]));
+for (const n of [root, ...root.querySelectorAll("*")]) for (const a of [...n.attributes]) {
+if (/^on/i.test(a.name) || /javascript:|data:|url\(\s*['"]?(?!#)/i.test(a.value) || (/href$/i.test(a.name) && !a.value.trim().startsWith("#"))) { n.removeAttribute(a.name); continue; }
+const v = a.name === "id" ? ids.get(a.value) || a.value : a.value.replace(/url\(\s*(['"]?)#([^)'"]+)\1\s*\)/g, (m, q, id) => ids.has(id) ? `url(#${ids.get(id)})` : m).replace(/^#(.+)$/, (m, id) => ids.has(id) ? "#" + ids.get(id) : m);
+if (v !== a.value) a.value = v; }
+root.setAttribute("class", "logo"); root.setAttribute("aria-hidden", "true"); root.removeAttribute("width"); root.removeAttribute("height");
+if (!root.getAttribute("viewBox")) root.setAttribute("viewBox", "0 0 48 48");
+return new XMLSerializer().serializeToString(root);
+}
+const cleanVal = v => { v = String(v ?? "").trim(); return v && v.length <= 200 && !/[;{}<>\\]|url\(|expression|javascript:|@import/i.test(v) ? v : ""; };
+function parseVars(s) {
+const out = {}; if (s && typeof s === "object") s = Object.entries(s).map(([k, v]) => `${k}:${v}`).join(";");
+for (const part of String(s || "").split(/;|\n/)) { const i = part.indexOf(":"); if (i < 1) continue;
+let k = part.slice(0, i).trim(); const v = cleanVal(part.slice(i + 1)); if (!k.startsWith("--")) k = "--" + k;
+if (/^--[a-z0-9-]{1,30}$/i.test(k) && v) out[k] = v; }
+return out;
+}
+function cleanCss(css) { css = String(css || ""); if (css.length > 20000) throw new Error("CSS أكبر من 20 ألف حرف");
+if (/@import|url\(\s*['"]?(?!#)|expression\s*\(|javascript:|<\/?\s*style|behavior\s*:|-moz-binding|@font-face/i.test(css)) throw new Error("CSS يحتوي مراجع خارجية أو أوامر غير مسموحة (url/@import/@font-face)");
+return css; }
+function normLook(l = {}) {
+return { brand: String(l.brand || "").trim().slice(0, 40), tagline: String(l.tagline || "").trim().slice(0, 160), welcome: String(l.welcome || "").trim().slice(0, 400),
+vars: parseVars(l.vars), light_vars: parseVars(l.light_vars), css: cleanCss(l.css), logo_svg: cleanSvg(l.logo_svg) };
+}
+function hero() {
+if ($("#hero")) return; const h = el("div"); h.id = "hero"; const t = document.createElement("template"); t.innerHTML = LOGO0;
+const ht = el("h2"), hs = el("p"); ht.id = "heroT"; hs.id = "heroS"; h.append(t.content.firstElementChild || el("span"), ht, hs); $("#msgs").prepend(h);
+const st = el("style"); st.textContent = "#hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:min(11vh,84px) 16px 16px;margin:0 auto;max-width:640px}#hero svg.logo{width:68px;height:68px;filter:drop-shadow(0 10px 28px var(--glow))}#hero h2{margin:8px 0 0;font-size:clamp(22px,4.6vw,32px);line-height:1.3;color:var(--ink)}#hero p{margin:0;color:var(--mute);font-size:15.5px;line-height:1.8;max-width:520px}body.started #hero{display:none}#ownerChip{border-color:var(--warn);color:var(--warn)}";
+document.head.prepend(st);
+}
+function applyLook(l = {}) {
+let st = $("#lookCss"); if (!st) { st = el("style"); st.id = "lookCss"; document.head.append(st); }
+const decl = o => Object.entries(o || {}).map(([k, v]) => `${k}:${v}`).join(";");
+st.textContent = `:root{${decl(l.vars)}}:root[data-theme=light]{${decl(l.light_vars)}}\n${l.css || ""}`;
+const svg = l.logo_svg || LOGO0;
+document.querySelectorAll("svg.logo").forEach(n => { const t = document.createElement("template"); t.innerHTML = svg; const x = t.content.firstElementChild; if (x) n.replaceWith(x); });
+const brand = l.brand || "WONBA"; const h1 = $("header h1"); if (h1) h1.textContent = brand; document.title = brand;
+for (const [id, k, v] of [["#heroT", "heroT", l.welcome], ["#heroS", "heroS", l.tagline]]) { const e = $(id); if (!e) continue;
+if (v) { e.removeAttribute("data-i18n"); e.textContent = v; } else { e.dataset.i18n = k; e.textContent = tr(k); } }
+S.look = l;
+}
+async function lookApi(body, method = "POST", q = "") {
+const r = await fetch(LOOK_URL + q, { method, cache: "no-store", headers: { "Content-Type": "application/json", "x-owner-key": lsGet("wonba.ownerKey") }, body: method === "POST" ? JSON.stringify(body || {}) : undefined });
+const j = await r.json().catch(() => ({}));
+if (!r.ok) throw new Error(j.error?.message || (typeof j.error === "string" ? j.error : "") || `خطأ من خادم المظهر (${r.status})`);
+return j;
+}
+async function loadLook() {
+try { const r = await fetch(LOOK_URL, { cache: "no-store" }); if (r.ok) { const j = await r.json(); S.lookVer = j.version || 0; try { S.siteLook = j.data ? normLook(j.data) : {}; } catch { S.siteLook = {}; } } } catch {}
+let mine = null; try { mine = JSON.parse(lsGet("wonba.myLook") || "null"); } catch {}
+try { applyLook(mine ? normLook(mine) : S.siteLook); } catch { applyLook(S.siteLook); }
+}
+function ownerChip() { let c = $("#ownerChip"); if (!c) { c = el("span", "chip", "👑 المالك"); c.id = "ownerChip"; c.title = "وضع المالك مفعّل"; $("header h1").after(c); } c.style.display = isOwner() ? "" : "none"; }
+function ownerUI() {
+const card = el("div", "m ap"), inp = el("input"); inp.type = "password"; inp.placeholder = "مفتاح المالك"; inp.autocomplete = "off"; inp.style.cssText = "width:100%;margin:8px 0;min-height:44px";
+const row = el("div", "row"), y = el("button", "yes", "تفعيل"), n = el("button", "no", isOwner() ? "إيقاف وضع المالك" : "إلغاء"); row.append(y, n);
+card.append(el("strong", "", "👑 وضع المالك"), el("div", "", "في هذا الوضع تُنشر تعديلات المظهر التي تطلبها في المحادثة لكل الزوار بعد موافقتك، مع سجل نسخ وإمكانية الرجوع لأي نسخة."), inp, row);
+y.onclick = async () => { lsSet("wonba.ownerKey", inp.value.trim()); y.disabled = true;
+try { await lookApi({ action: "check" }); S.ownerOk = true; card.replaceWith(el("div", "m t ok", "✓ تم تفعيل وضع المالك. اطلب مثلاً: «اجعل الواجهة أجمل والشعار أفخم»")); audit("owner", "on"); }
+catch (e) { S.ownerOk = false; lsSet("wonba.ownerKey", ""); y.disabled = false; row.after(el("div", "", "✗ " + e.message)); } ownerChip(); };
+n.onclick = () => { if (isOwner()) { S.ownerOk = false; lsSet("wonba.ownerKey", ""); audit("owner", "off"); say("تم إيقاف وضع المالك.", "t"); } card.remove(); ownerChip(); };
+addMsg(card); show("chat"); inp.focus();
+}
+T.look_get = () => act("قراءة إعدادات المظهر", async () => {
+const cs = getComputedStyle(document.documentElement);
+return { applies_to: isOwner() ? "the whole site, for every visitor (owner mode, after approval)" : "this browser only (owner mode is off)",
+rules: "vars = 'name:value; ...' for the dark (default) theme, light_vars for the light theme; css = extra CSS (max 20k chars; no url(), @import or @font-face: system fonts only); logo_svg = one complete <svg viewBox=...> (no scripts, images or links). Keep contrast >= 4.5:1, keep RTL working, change only what was asked, make it elegant and consistent.",
+structure: "header (svg.logo, h1 = brand name, #ownerChip, #mPick = model picker, #menuBtn, #stop = emergency stop) · #hero (svg.logo, h2#heroT = welcome title, p#heroS = tagline; shown before the first message) · #msgs .m = message bubbles (.m.u user, .m.t tool step, .m.ap approval card) · #quick button = suggestions · #composer (textarea#inp, button#send) · nav#tabs = menu · main>section (#chat #files #prev #models #skills #log) · buttons: button, .yes, .no, .chip",
+theme_now: document.documentElement.dataset.theme || "dark", version: S.lookVer,
+variables: Object.fromEntries(LOOK_VARS.map(v => [v, cs.getPropertyValue(v).trim()])),
+current: { brand: S.look.brand || "WONBA", welcome: S.look.welcome || "", tagline: S.look.tagline || "", vars: S.look.vars || {}, light_vars: S.look.light_vars || {}, logo_svg: S.look.logo_svg || LOGO0, css: S.look.css || "" } };
+});
+T.look_update = a => act("تعديل مظهر WONBA", async () => {
+const site = isOwner() && a.scope !== "me", prev = S.look, base = /^(yes|true|نعم)$/i.test(String(a.reset || "")) ? {} : (site ? S.siteLook : S.look);
+const pick = k => a[k] != null && String(a[k]).trim() !== "" ? a[k] : base[k];
+const look = normLook({ brand: pick("brand"), tagline: pick("tagline"), welcome: pick("welcome"), logo_svg: pick("logo_svg"), css: pick("css"),
+vars: { ...(base.vars || {}), ...parseVars(a.vars) }, light_vars: { ...(base.light_vars || {}), ...parseVars(a.light_vars) } });
+applyLook(look); document.body.classList.remove("started");
+try { await ask(site ? "اعتماد المظهر الجديد للموقع (لكل الزوار)؟" : "اعتماد المظهر الجديد (لك فقط)؟", String(a.note || "تعديل المظهر").slice(0, 300), "المعاينة ظاهرة الآن على الصفحة. اعتمد للحفظ أو ارفض للتراجع."); }
+catch (e) { applyLook(prev); throw e; }
+if (!site) { lsSet("wonba.myLook", JSON.stringify(look)); audit("look", "personal"); return { saved: "this browser only", hint: isOwner() ? "" : "only the site owner can publish a look for everyone" }; }
+try { const r = await lookApi({ action: "save", data: look, note: String(a.note || "").slice(0, 200) }); S.siteLook = look; S.lookVer = r.version; lsSet("wonba.myLook", ""); audit("look", "site v" + r.version); return { saved: "site (all visitors)", version: r.version }; }
+catch (e) { applyLook(prev); throw e; }
+});
+T.look_history = () => act("سجل نسخ المظهر", async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط (☰ ← 👑 وضع المالك)"); return (await lookApi(null, "GET", "?history=1")).versions || []; });
+T.look_rollback = ({ version }) => act(`الرجوع لنسخة المظهر ${version}`, async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط");
+await ask("الرجوع لنسخة سابقة من مظهر الموقع؟", "النسخة " + version, "تُنشأ نسخة جديدة مطابقة لها ويبقى السجل كاملاً.");
+const r = await lookApi({ action: "rollback", version: Number(version) }); lsSet("wonba.myLook", ""); await loadLook(); audit("look", "rollback → v" + r.version); return { version: r.version }; });
+T.look_reset = () => act("إعادة مظهري الشخصي للأصل", async () => { lsSet("wonba.myLook", ""); applyLook(S.siteLook); return { ok: true, now: "the site's look" }; });
+SCHEMA.look_get = ["Read WONBA's own current appearance (colors, logo, name, welcome text, custom CSS), its page structure and the styling rules. Call before look_update.", {}, []];
+SCHEMA.look_update = ["Change WONBA's OWN appearance when the user asks (nicer UI, colors, logo, name, welcome text, layout). Shows a live preview and asks the user to approve. Owner mode: publishes for every visitor (versioned, can roll back); otherwise: this browser only. Omitted fields stay unchanged; reset='yes' starts from the default design.", { brand: "string", welcome: "string", tagline: "string", logo_svg: "string", vars: "string", light_vars: "string", css: "string", note: "string", scope: "string", reset: "string" }, []];
+SCHEMA.look_history = ["Owner only: list the saved versions of the site appearance", {}, []];
+SCHEMA.look_rollback = ["Owner only: restore an earlier appearance version (creates a new version)", { version: "string" }, ["version"]];
+SCHEMA.look_reset = ["Remove this browser's personal appearance and show the site's appearance again", {}, []];
+for (const n of ["look_get", "look_update", "look_history", "look_rollback", "look_reset"]) { const [description, props, required] = SCHEMA[n];
+TOOLS.push({ name: n, description, inputSchema: { type: "object", properties: Object.fromEntries(Object.keys(props).map(k => [k, { type: "string" }])), required }, execute: i => T[n](i || {}) }); }
+const deepWork = text => /احترافي|أفضل نتيجة|أعلى جودة|اعلى جودة|بكل التفاصيل|professional|best result|deep work/i.test([text, ...S.hist.slice(-6).filter(m => m.role === "user").map(m => m.content)].join(" "));
+/* ---------------- chat ---------------- */
+function addMsg(node) { $("#msgs").append(node); $("#msgs").scrollTop = 1e9; return node; }
+const say = (t, c = "") => addMsg(el("div", "m " + c, t));
+function replies(bubble) { const t = bubble.textContent || ""; if (!/[?؟]/.test(t)) return;
+const row = el("div", "row qr"); for (const q of ["مسودة سريعة", "جودة عالية", "احترافية كاملة بكل التفاصيل", "ابدأ بما تراه الأفضل"]) { const b = el("button", "", q); b.onclick = () => { row.remove(); handle(q); }; row.append(b); }
+bubble.after(row); }
+function sys() { return `You are WONBA, an agent that performs real work on the user's ${S.full ? (S.win ? "Windows" : "") + " computer" : "browser workspace (no access to the computer)"} using ONLY the provided tools.
+Workspace folder: ${S.full ? S.ws : "browser workspace"}. Shell: ${S.full ? (S.win ? "PowerShell (Windows)" : "sh") : "only JavaScript via run_command 'node file.js'"}.
+Rules: act through tools; never claim an action, file or result that no tool returned; if a tool fails say so plainly.
+Verify before claiming success (read the file back, run the program/tests, check_website). For websites: create_website or write files, then check_website, then preview_html${S.full ? " and open_path index.html" : ""}.
+QUALITY FIRST: for anything non-trivial to build (a game, app, website, program, document, project) do NOT build immediately.
+First answer with a short plan and 2-4 numbered questions (quality level: quick draft / polished / professional; must-have features; look and colors; platform) and STOP to wait,
+unless the user already gave these details or says to start directly. After the answers: build carefully in steps (structure, features, polish), keep everything in real files,
+test it (check_website, run the code), fix problems, then show it with preview_html. Prefer a complete, polished, working result over speed.
+Appearance: when the user asks to change how WONBA itself looks (nicer UI, colors, logo, name, welcome text, layout), call look_get then look_update (it previews live and asks approval); ${isOwner() ? "owner mode is ON: approved looks publish to every visitor" : "owner mode is off: changes apply to this browser only"}. Make it elegant: one consistent palette, good contrast, RTL intact.
+${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
+async function handle(text) {
+if (!text.trim()) return; document.body.classList.add("started");
+if (S.eng) { say(text, "u"); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text }).catch(e => say("✗ " + e.message, "t bad")); return; }
+if (S.busy) return; S.busy = true; $("#send").disabled = true; say(text, "u"); audit("user", text);
+try {
+const p = parse(text); let prov = curProv(); S.halt = false;
+if (p && (p.slash || !prov)) { const r = await offline(p); if (r != null) { say(r); S.hist.push({ role: "user", content: text }, { role: "assistant", content: String(r).slice(0, 2000) }); return; } }
+if (!prov) { say(p ? tr("notUnderstood") : tr("noModel") + help()); return; }
+await ensureSkills(text);
+const bubble = say("…"); S.abort = new AbortController();
+const out = await runProvider(text, prov, bubble); bubble.textContent = out; replies(bubble);
+S.hist.push({ role: "user", content: text }, { role: "assistant", content: out.slice(0, 3000) }); audit("assistant", `[${prov.kind}:${prov.model}] ` + out.slice(0, 400));
+} catch (e) {
+say("✗ " + (e?.message || e), "t bad");
+} finally { S.busy = false; $("#send").disabled = false; S.abort = null; persist(); if (!$("#chat").classList.contains("sel")) setTimeout(() => show("chat"), 1200); }
+}
+$("#composer").onsubmit = e => { e.preventDefault(); const v = $("#inp").value; $("#inp").value = ""; handle(v); };
+$("#inp").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#composer").requestSubmit(); } };
+$("#quick").onclick = e => { const q = e.target.closest("button")?.dataset.q; if (q) handle(q); };
+/* ---------------- stop / undo ---------------- */
+function stopAll(why = "زر الإيقاف الطارئ") {
+let n = 0; for (const p of S.procs) { p.kill("SIGKILL").catch(() => {}); n++; } for (const t of S.ptys) { t.kill().catch(() => {}); n++; }
+for (const w of S.workers) { w.terminate(); n++; } S.workers.clear(); S.abort?.abort(); S.halt = true; for (const c of S.approvals.values()) c(); S.approvals.clear();
+say(`■ إيقاف طارئ: أُنهيت ${n} عملية وأُلغيت الطلبات المعلقة.`, "t bad"); audit("emergency_stop", why + " · " + n); procsUI();
+}
+$("#stop").onclick = () => { if (S.eng) eng("/api/stop", {}).catch(e => say("✗ " + e.message, "t bad")); stopAll(); }; $("#killAll").onclick = () => stopAll("زر إيقاف كل العمليات");
+async function undoLast() { const u = S.undo.pop(); if (!u) return "لا يوجد ما يمكن التراجع عنه.";
+if (u.prev === null) { await FS.trash(u.p); } else { const keep = S.undo.length; await FS.write(u.p, u.prev); S.undo.length = keep; }
+audit("undo", u.p); refreshFilesSoon(); return "تم التراجع: " + R(u.p) + (u.prev === null ? " (حُذف الملف الجديد)" : " (أُعيدت النسخة السابقة)"); }
+$("#undo").onclick = async () => say(await undoLast());
+/* ---------------- files tab ---------------- */
+let cur = ".", openFile = null, rf = 0;
+const refreshFilesSoon = () => { clearTimeout(rf); rf = setTimeout(() => $("#files").classList.contains("sel") && listDir(), 300); };
+async function listDir() { $("#crumb").textContent = R(cur); const ul = $("#flist"); ul.innerHTML = "";
+try { const items = (await FS.ls(cur)).filter(e => e.name !== ".wonba").sort((a, b) => b.dir - a.dir || a.name.localeCompare(b.name));
+if (!items.length) ul.append(el("li", "", tr("emptyDir")));
+for (const it of items) { const li = el("li", "", (it.dir ? "📁 " : "📄 ") + it.name); li.onclick = () => it.dir ? (cur = cur === "." ? it.name : cur + "/" + it.name, listDir()) : edit(cur === "." ? it.name : cur + "/" + it.name); ul.append(li); }
+} catch (e) { ul.append(el("li", "", "✗ " + e.message)); } }
+async function edit(p) { openFile = p; $("#edWrap").hidden = false; $("#edName").textContent = p; $("#editor").value = await FS.read(p).catch(e => "✗ " + e.message); }
+$("#up").onclick = () => { cur = cur.includes("/") ? cur.replace(/\/[^/]+$/, "") : "."; listDir(); };
+$("#refresh").onclick = listDir;
+$("#save").onclick = async () => { if (openFile) { const r = await T.write_file({ path: openFile, content: $("#editor").value }); say(`حُفظ ${r.path} (${r.bytes} بايت)`); } };
+$("#del").onclick = async () => { if (openFile) try { await T.delete_path({ path: openFile }); $("#edWrap").hidden = true; listDir(); } catch (e) { say("✗ " + e.message, "t bad"); } };
+$("#pv").onclick = () => openFile && preview(openFile, true).catch(e => say("✗ " + e.message, "t bad"));
+$("#openOs").onclick = () => openFile && T.open_path({ path: openFile }).catch(e => say("✗ " + e.message, "t bad"));
+/* ---------------- interactive shell (desktop) ---------------- */
+$("#tCmds").onclick = () => { $("#termA").hidden = false; $("#termB").hidden = true; fitAll(); };
+$("#tShell").onclick = async () => { $("#termA").hidden = true; $("#termB").hidden = false;
+if (!S.full) { $("#termB").textContent = "الطرفية التفاعلية تعمل فقط داخل تطبيق سطح المكتب (بعد التثبيت ومنح الصلاحية)."; return; }
+if (TB) return fitAll(); const r = mkTerm($("#termB")); if (!r) { $("#termB").textContent = "تعذّر تحميل مكتبة الطرفية (تحتاج اتصالاً أول مرة)."; return; }
+[TB, fitB] = r; fitAll(); const pt = S.desk.pty.spawn(undefined, [], { cols: TB.cols, rows: TB.rows, cwd: S.ws }); S.ptys.add(pt);
+pt.onData(d => TB.write(d)); pt.onExit(x => { TB.write(`\r\n[انتهت الطرفية: ${x.exitCode}]\r\n`); S.ptys.delete(pt); TB = null; }); pt.onError(e => TB?.write("\r\n" + e.message + "\r\n"));
+TB.onData(d => pt.write(d)); TB.onResize(({ cols, rows }) => pt.resize(cols, rows).catch(() => {})); audit("shell_open", "pty " + S.ws); };
+window.addEventListener("resize", () => { if (wide() && !document.querySelector("main>section.sel:not(#chat)")) show("term"); fitAll(); });
+/* ---------------- startup ---------------- */
+function brain() { const c = $("#brainChip"), p = curProv(); c.textContent = S.eng ? tr("brainEng") : p ? `🧠 ${plabel(p.kind)}${p.model ? " · " + p.model : ""}` : tr("brainNone"); c.classList.toggle("on", !!(p || S.eng)); }
+function modeChip() { const c = $("#modeChip"); c.textContent = tr(S.eng ? "modeEng" : S.full ? "modeDesk" : "modeBrowser"); c.classList.toggle("on", !!(S.full || S.eng)); }
+async function persist() { if (S.full) S.desk.fs.writeFile(S.ws + "/.wonba/chat.json", JSON.stringify(S.hist.slice(-40)), "utf8").catch(() => {}); else try { localStorage.setItem("wonba-hist", JSON.stringify(S.hist.slice(-40))); } catch {} }
+function icon() { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#141517"; g.fillRect(0, 0, 256, 256);
+g.fillStyle = "#ff4f00"; g.beginPath(); g.arc(128, 128, 92, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 120px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("W", 128, 136); return c.toDataURL("image/png"); }
+async function enableDesktop() {
+const d = S.desk; S.win = (await d.os.platform()) === "win32"; S.home = (await d.os.homedir()).replace(/\\/g, "/"); S.ws = S.home + "/WONBA_Workspace";
+await d.fs.mkdir(S.ws + "/.wonba", { recursive: true }); S.full = true; modeChip(); $("#banner").textContent = "";
+try { S.hist = JSON.parse(await d.fs.readFile(S.ws + "/.wonba/chat.json", "utf8")); say(`استُعيدت ${S.hist.length / 2 | 0} رسالة من الجلسة السابقة.`, "t"); } catch {}
+if (await d.permissions.state("shortcuts").catch(() => "") === "granted") d.globalShortcut.register("CmdOrCtrl+Shift+X", () => stopAll("اختصار Ctrl+Shift+X")).catch(() => {});
+say(`✓ متصل بجهازك. مساحة العمل: ${S.ws}`, "t ok"); audit("connected", S.ws); listDir(); await loadProv(); await loadSkills();
+}
+function composerLayout() { const row = el("div", "crow"); row.append($("#mPick"), el("span", "hsp"), $("#send")); $("#composer").append(row); }
+async function boot() {
+composerLayout();
+const r = mkTerm($("#termA")); if (r) [TA, fitA] = r; applyLang(); if (wide()) show("term");
+try { const s = JSON.parse(localStorage.getItem("wonba-vfs") || "null"); if (s) { S.vfs = s.f || {}; S.vdirs = new Set(s.d || ["."]); } S.hist = JSON.parse(localStorage.getItem("wonba-hist") || "[]"); } catch {}
+modeChip(); loadProv(); loadSkills();
+hero(); applyLook({}); loadLook(); ownerChip(); accountUI();
+if (lsGet("wonba.ownerKey")) lookApi({ action: "check" }).then(() => { S.ownerOk = true; ownerChip(); }).catch(() => {});
+for (const [t, f] of [["🎨 تخصيص المظهر", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["👑 وضع المالك", ownerUI]]) { const b = el("button", "", t); b.onclick = f; $("#tabs").append(b); }
+let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catch {}
+const cb = el("button", "", "🔌 ربط بجهازي"); cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
+if (saved) connectEngine(saved).catch(() => {});
+}
+boot();
+}

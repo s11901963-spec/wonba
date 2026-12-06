@@ -1,0 +1,146 @@
+/* WONBA site: shared header/footer, sign-in with the WONBA server, and the download buttons. */
+(() => {
+  const API = (window.WONBA_API || "").replace(/\/+$/, "");
+  const REPO = "s11901963-spec/wonba";
+  const RELEASES = `https://github.com/${REPO}/releases/latest`;
+  const $ = (s, r = document) => r.querySelector(s);
+  const ls = {
+    get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+    set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* private mode */ } },
+  };
+  const session = () => ls.get("wonba.session");
+
+  async function api(path, opts = {}) {
+    const headers = { "Content-Type": "application/json" };
+    if (session()) headers.Authorization = "Bearer " + session();
+    let r;
+    try {
+      r = await fetch(API + path, { method: opts.method || (opts.body ? "POST" : "GET"), headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    } catch {
+      throw new Error("تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.");
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || "خطأ " + r.status);
+    return j;
+  }
+
+  // Only a page of this site may come after signing in.
+  function safeNext(def) {
+    const n = new URLSearchParams(location.search).get("next") || "";
+    return /^[a-z0-9-]+\.html$/.test(n) ? n : def;
+  }
+
+  function header() {
+    const signed = !!session();
+    const page = location.pathname.split("/").pop() || "index.html";
+    const link = (href, text, cls = "") => `<a href="${href}" class="${cls}${page === href ? " on" : ""}">${text}</a>`;
+    const html = `
+      <div class="topbar"><a href="download.html">⬇ حمّل تطبيق WONBA لويندوز ولينكس ←</a></div>
+      <header class="site"><div class="wrap">
+        <a class="brand" href="index.html"><img src="assets/icon.png" alt="">WONBA</a>
+        <nav class="links" id="navLinks">
+          ${link("download.html", "⬇ التحميل", "dl")}
+          ${link("index.html#features", "المزايا")}
+          ${signed ? link("account.html", "حسابي") : link("login.html", "تسجيل الدخول") + link("signup.html", "إنشاء حساب")}
+        </nav>
+        <a class="btn primary start" href="app.html">ابدأ الآن</a>
+        <button class="btn menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false">☰</button>
+      </div></header>`;
+    const host = $("#site-header");
+    if (host) host.outerHTML = html;
+    const btn = $("#menuBtn");
+    if (btn) btn.onclick = () => { const n = $("#navLinks"); n.classList.toggle("open"); btn.setAttribute("aria-expanded", n.classList.contains("open")); };
+    const foot = $("#site-footer");
+    if (foot) foot.outerHTML = `<footer class="site">© ${new Date().getFullYear()} WONBA ·
+      <a href="app.html">المساعد</a><a href="download.html">التحميل</a><a href="${RELEASES}" rel="noreferrer">الإصدارات</a></footer>`;
+  }
+
+  /* ---------------- downloads ---------------- */
+  const PLATFORMS = [
+    { os: "windows", title: "ويندوز", needs: "ويندوز 10 أو 11 (64-بت). يُثبَّت لحسابك فقط بدون صلاحيات مدير.",
+      files: [["WONBA-Windows-x64-Setup.exe", "تحميل لويندوز", "مثبّت"], ["WONBA-Windows-x64.zip", "نسخة محمولة (zip)", "بدون تثبيت"]],
+      tip: "البرنامج غير موقّع رقمياً بعد، فقد يظهر تنبيه Windows SmartScreen: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال»." },
+    { os: "linux", title: "لينكس", needs: "أجهزة x86_64: Ubuntu 22.04 وأحدث، Debian 12، Fedora وأغلب التوزيعات.",
+      files: [["WONBA-Linux-x86_64.AppImage", "تحميل للينكس (AppImage)", "أي توزيعة"], ["WONBA-Linux-amd64.deb", "حزمة ‎.deb", "Ubuntu / Debian"], ["WONBA-Linux-x86_64.tar.gz", "أرشيف ‎.tar.gz", "يدوي"]],
+      tip: "AppImage: ‏chmod +x ثم شغّله. ‎.deb: ‏sudo apt install ./WONBA-Linux-amd64.deb ثم اكتب wonba." },
+  ];
+  const myOs = () => { const a = navigator.userAgent; return a.includes("Windows") ? "windows" : a.includes("Linux") && !a.includes("Android") ? "linux" : "other"; };
+  const mb = (n) => Math.round(n / 1048576) + " م.ب";
+
+  async function downloads() {
+    const box = $("#downloads");
+    if (!box) return;
+    let rel = null;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+      if (r.ok) rel = await r.json();
+    } catch { rel = null; }
+    const assets = rel && Array.isArray(rel.assets) ? rel.assets : [];
+    const os = myOs();
+    const status = rel
+      ? `آخر إصدار ${rel.tag_name}${rel.published_at ? " · " + rel.published_at.slice(0, 10) : ""} · كل ملف جُرّب تشغيله على جهاز حقيقي قبل نشره`
+      : "أول إصدار يُبنى الآن ويُختبر على أجهزة ويندوز ولينكس حقيقية؛ تظهر أزرار التحميل هنا تلقائياً عند نشره.";
+    const cards = [...PLATFORMS].sort((a, b) => (b.os === os) - (a.os === os)).map((p) => {
+      const btns = p.files.map(([file, label, note], i) => {
+        const a = assets.find((x) => x.name === file);
+        return a
+          ? `<a class="btn ${i === 0 ? "primary" : ""}" href="${a.browser_download_url}">${label} · ${note} · ${mb(a.size)}</a>`
+          : `<span class="btn off" aria-disabled="true">${label} · قيد البناء</span>`;
+      }).join("");
+      return `<div class="card ${p.os === os ? "mine" : ""}"><div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>${p.title}</h3>${p.os === os ? '<span class="badge">جهازك</span>' : ""}</div>
+        <p>${p.needs}</p><div class="files">${btns}</div><p class="note">${p.tip}</p></div>`;
+    }).join("");
+    box.innerHTML = `<p class="sub">${status}</p><div class="grid">${cards}</div>
+      <p class="note" style="text-align:center">البصمات (SHA-256) وكل الملفات في <a href="${RELEASES}" rel="noreferrer">صفحة الإصدارات</a>.</p>`;
+  }
+
+  /* ---------------- accounts ---------------- */
+  function say(el, kind, text) { el.className = "msg " + kind; el.textContent = text; el.hidden = !text; }
+
+  function authForms() {
+    const f = $("form[data-auth]");
+    if (!f) return;
+    const out = $("#formMsg", f.parentElement);
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const mode = f.dataset.auth, email = f.email.value.trim(), password = f.password.value;
+      if (mode === "signup" && password !== f.again.value) return say(out, "err", "كلمتا المرور غير متطابقتين.");
+      const btn = f.querySelector("button"); btn.disabled = true; say(out, "", "");
+      try {
+        const j = await api(`/api/auth/${mode}`, { body: { email, password } });
+        ls.set("wonba.session", j.token); ls.set("wonba.email", j.email);
+        location.href = safeNext(mode === "signup" ? "app.html" : "account.html");
+      } catch (err) { say(out, "err", err.message); btn.disabled = false; }
+    };
+  }
+
+  async function account() {
+    const box = $("#account");
+    if (!box) return;
+    if (!session()) { box.innerHTML = `<p style="text-align:center">لست مسجّلاً الدخول.</p><div class="row" style="justify-content:center"><a class="btn" href="login.html?next=account.html">تسجيل الدخول</a><a class="btn" href="signup.html?next=account.html">إنشاء حساب</a></div>`; return; }
+    try {
+      const me = await api("/api/auth/me");
+      const u = me.usage, pct = u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 0;
+      box.innerHTML = `<p style="text-align:center;direction:ltr">${me.email}</p>
+        <p class="note" style="text-align:center">عضو منذ ${String(me.created_at).slice(0, 10)}</p>
+        <div class="card" style="margin:16px 0"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+        <div class="files"><a class="btn primary" href="app.html">افتح المساعد</a><a class="btn" href="download.html">حمّل التطبيق لويندوز ولينكس</a></div>
+        <details style="margin-top:18px"><summary>تغيير كلمة المرور</summary>
+          <form class="stack" id="pwForm" style="margin-top:12px"><input class="field" type="password" name="current" placeholder="كلمة المرور الحالية" required autocomplete="current-password">
+          <input class="field" type="password" name="next" placeholder="الجديدة (8 أحرف على الأقل)" minlength="8" required autocomplete="new-password"><button class="btn">حفظ</button><p id="pwMsg" hidden></p></form></details>
+        <button class="btn" id="logout" style="width:100%;margin-top:18px;background:none">تسجيل الخروج</button>`;
+      $("#logout").onclick = async () => { try { await api("/api/auth/logout", { body: {} }); } catch { /* already gone */ } ls.set("wonba.session", ""); ls.set("wonba.email", ""); location.href = "index.html"; };
+      const pw = $("#pwForm");
+      pw.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/auth/password", { body: { current: pw.current.value, next: pw.next.value } }); say($("#pwMsg"), "ok", "تم تغيير كلمة المرور."); pw.reset(); } catch (err) { say($("#pwMsg"), "err", err.message); } };
+    } catch (err) {
+      if (/لست مسجّلاً/.test(err.message)) { ls.set("wonba.session", ""); return account(); }
+      box.innerHTML = `<p class="msg err">${err.message}</p>`;
+    }
+  }
+
+  header();
+  downloads();
+  authForms();
+  account();
+})();

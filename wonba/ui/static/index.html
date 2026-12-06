@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>WONBA</title>
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">WONBA</div>
+  <span id="conn" class="badge" title="الاتصال بالمحرك">…</span>
+  <span id="model-badge" class="badge" title="النموذج المحلي"></span>
+  <span id="offline-badge" class="badge warn hidden">بدون إنترنت</span>
+  <span id="stopped-badge" class="badge danger hidden">متوقف</span>
+  <span class="spacer"></span>
+  <button id="btn-resume" class="hidden">▶ استئناف</button>
+  <button id="btn-stop" class="stop">⏹ إيقاف طارئ</button>
+</header>
+<nav id="tabs">
+  <button data-tab="chat" class="active">المحادثة <span id="appr-count" class="count hidden"></span></button>
+  <button data-tab="terminal">الطرفية</button>
+  <button data-tab="files">الملفات</button>
+  <button data-tab="monitor">المتابعة</button>
+  <button data-tab="log">السجل</button>
+  <button data-tab="skills">المهارات</button>
+  <button data-tab="undo">التراجع</button>
+  <button data-tab="settings">الإعدادات</button>
+</nav>
+<main>
+  <section id="tab-chat" class="tab active">
+    <div id="messages"></div>
+    <form id="chat-form">
+      <textarea id="chat-input" dir="auto" rows="2" placeholder="اكتب مهمة بلغة طبيعية، أو أمراً مباشراً مثل: /run dir  أو  /help"></textarea>
+      <select id="level" class="level" title="مستوى النموذج"></select>
+      <button type="submit" id="chat-send">إرسال</button>
+    </form>
+  </section>
+
+  <section id="tab-terminal" class="tab">
+    <div class="toolbar" dir="ltr">
+      <input id="run-cmd" placeholder="أمر حقيقي (يُفحص خطره ويطلب موافقتك عند الحاجة)" autocomplete="off">
+      <select id="run-shell"><option value="auto">auto</option><option>powershell</option><option>cmd</option><option>bash</option><option>sh</option></select>
+      <button id="run-btn">تشغيل</button>
+      <button id="shell-btn">طرفية تفاعلية جديدة</button>
+      <label class="chk"><input type="checkbox" id="follow" checked> متابعة آخر أمر</label>
+    </div>
+    <div id="term-tabs" dir="ltr"></div>
+    <div id="term-info" dir="ltr">لا توجد عمليات بعد.</div>
+    <div id="term-host" dir="ltr"></div>
+    <div class="toolbar">
+      <button id="term-kill">إيقاف هذه العملية</button>
+      <button id="term-reload">تحميل المخرجات كاملة</button>
+      <button id="term-refresh">تحديث القائمة</button>
+    </div>
+  </section>
+
+  <section id="tab-files" class="tab">
+    <div class="toolbar" dir="ltr">
+      <button id="files-up">⬆</button>
+      <input id="files-path" autocomplete="off">
+      <button id="files-go">فتح</button>
+      <button id="files-ws">مجلد العمل</button>
+    </div>
+    <div class="split">
+      <ul id="files-list" class="list"></ul>
+      <div class="viewer"><div id="file-name" class="muted"></div><pre id="file-view" dir="auto"></pre></div>
+    </div>
+    <h3>آخر التغييرات التي نفذها WONBA</h3>
+    <ul id="changes" class="list small"></ul>
+  </section>
+
+  <section id="tab-monitor" class="tab">
+    <div class="cards">
+      <div class="card"><h3>المهمة الحالية</h3><div id="task-now" class="muted">لا توجد مهمة.</div><ol id="steps"></ol></div>
+      <div class="card"><h3>العمليات</h3><button id="sess-refresh">تحديث</button><table id="sessions"></table></div>
+    </div>
+    <div class="card"><h3>التنزيلات</h3><div id="downloads" class="muted">—</div></div>
+    <div class="card"><h3>خط زمني للأدوات</h3><ul id="timeline" class="list small"></ul></div>
+    <div class="card"><h3>المهام المحفوظة</h3><button id="tasks-refresh">تحديث</button><table id="tasks"></table></div>
+  </section>
+
+  <section id="tab-log" class="tab">
+    <div class="toolbar">
+      <button id="cmd-refresh">سجل الأوامر</button>
+      <button id="audit-refresh">سجل التدقيق</button>
+      <button id="audit-verify">التحقق من سلامة السجل</button>
+      <span id="verify-result" class="muted"></span>
+    </div>
+    <table id="commands"></table>
+    <ul id="audit" class="list small" dir="ltr"></ul>
+  </section>
+
+  <section id="tab-skills" class="tab">
+    <div class="toolbar">
+      <input id="skill-name" placeholder="اسم المهارة (بالإنجليزية)" dir="ltr">
+      <input id="skill-desc" placeholder="وصف المهارة" dir="auto">
+      <button id="skill-create">إنشاء مهارة</button>
+      <button id="skills-refresh">تحديث</button>
+    </div>
+    <div class="split"><ul id="skills" class="list"></ul><pre id="skill-view" dir="auto"></pre></div>
+  </section>
+
+  <section id="tab-undo" class="tab">
+    <div class="toolbar"><button id="undo-refresh">تحديث</button><span class="muted">كل تغيير قابل للعكس مسجّل هنا.</span></div>
+    <table id="undo-list"></table>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h3>النموذج المحلي</h3>
+      <label>عنوان الخادم <input id="cfg-url" dir="ltr" placeholder="http://127.0.0.1:11434/v1"></label>
+      <label>النموذج <input id="cfg-model" dir="ltr" list="model-list"><datalist id="model-list"></datalist></label>
+      <label>مفتاح API (لتطبيق الآيباد) <input id="cfg-key" dir="ltr" type="password" placeholder="(اتركه فارغاً لعدم التغيير)"></label>
+      <div class="toolbar"><button id="cfg-save">حفظ</button><button id="cfg-test">فحص الاتصال والنماذج</button></div>
+      <pre id="cfg-out" dir="ltr"></pre>
+    </div>
+    <div class="card">
+      <h3>الشبكة</h3>
+      <label class="chk"><input type="checkbox" id="cfg-offline"> وضع بدون إنترنت (يمنع كل أدوات الشبكة)</label>
+    </div>
+    <div class="card">
+      <h3>الجهاز</h3>
+      <div class="toolbar"><button id="btn-doctor">فحص البيئة</button><button id="btn-health">صحة الجهاز</button><button id="btn-inventory">جرد الجهاز</button><button id="btn-snapshot">لقطة للتوأم الرقمي</button><button id="btn-tools">الأدوات المتاحة</button></div>
+      <pre id="sys-out" dir="ltr"></pre>
+    </div>
+  </section>
+</main>
+<aside id="approvals" class="hidden" aria-live="assertive">
+  <h3>⚠ موافقات مطلوبة</h3>
+  <div id="approval-list"></div>
+</aside>
+<script src="/static/vendor/xterm.js"></script>
+<script src="/static/vendor/addon-fit.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

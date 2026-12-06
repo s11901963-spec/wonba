@@ -1,0 +1,16 @@
+{
+  "name": "blender",
+  "title": "Blender automation",
+  "description": "Generate 3D scenes/renders by running Blender Python scripts in the background.",
+  "version": "0.1",
+  "triggers": [
+    "blender",
+    "بلندر",
+    "3d",
+    "ثلاثي الأبعاد",
+    "ثلاثي الابعاد",
+    "render"
+  ],
+  "requires": [],
+  "enabled_by_default": true
+}

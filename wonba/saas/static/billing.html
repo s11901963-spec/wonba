@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الاشتراك والفوترة — WONBA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<style>
+:root{--bp:var(--primary,#5b21b6);--bb:var(--accent,#2563eb);--bg0:var(--bg,#0d0b17);--card:var(--surface,#171327);--ink0:var(--text,#ece9f7);--mute0:var(--muted,#a39cc0);--line0:var(--border,#2c2545);--ok0:#22c55e;--bad0:#ef4444}
+@media (prefers-color-scheme:light){:root{--bg0:var(--bg,#f6f4fb);--card:var(--surface,#ffffff);--ink0:var(--text,#1a1530);--mute0:var(--muted,#5f5878);--line0:var(--border,#ddd6f0)}}
+:root[data-theme=dark]{--bg0:#0d0b17;--card:#171327;--ink0:#ece9f7;--mute0:#a39cc0;--line0:#2c2545}
+:root[data-theme=light]{--bg0:#f6f4fb;--card:#fff;--ink0:#1a1530;--mute0:#5f5878;--line0:#ddd6f0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg0);color:var(--ink0);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,4vw,40px) max(4vw,14px)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{margin:0;font-size:clamp(26px,4vw,38px);flex:1}
+.top a,.lnk{color:var(--bb)}
+.cardb{background:var(--card);border:1px solid var(--line0);border-radius:16px;padding:18px 20px;margin-bottom:18px}
+.cardb h2{margin:0 0 10px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.plan{display:flex;flex-direction:column;gap:8px}
+.plan.cur{border-color:var(--bp);box-shadow:0 0 0 2px var(--bp) inset}
+.price{font-size:32px;font-weight:700;white-space:nowrap}.price small{font-size:15px;color:var(--mute0);font-weight:400}
+.plan ul{margin:0;padding-inline-start:18px;color:var(--mute0);font-size:15px;flex:1}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line0);background:transparent;color:var(--ink0);font:inherit;font-weight:600;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,var(--bp),var(--bb));color:#fff;border:0}
+.btn.dan{border-color:var(--bad0);color:var(--bad0)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible{outline:2px solid var(--bb);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.meter{height:10px;border-radius:99px;background:var(--line0);overflow:hidden;margin:4px 0 12px}
+.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--bb),var(--bp))}
+.muted{color:var(--mute0);font-size:14px}
+.msg{padding:12px 14px;border-radius:12px;margin-bottom:16px;border:1px solid var(--line0)}
+.msg.ok{border-color:var(--ok0)}.msg.bad{border-color:var(--bad0)}
+.msg:empty{display:none}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line0)}
+td.num{white-space:nowrap}
+.badge{font-size:13px;padding:2px 10px;border-radius:99px;border:1px solid var(--line0);white-space:nowrap}
+.badge.paid{color:var(--ok0);border-color:var(--ok0)}.badge.failed{color:var(--bad0);border-color:var(--bad0)}
+dialog{border:1px solid var(--line0);border-radius:16px;background:var(--card);color:var(--ink0);max-width:620px;width:94vw}
+dialog::backdrop{background:#0008}
+.mono{font-family:ui-monospace,monospace;direction:ltr;unicode-bidi:plaintext}
+@media(max-width:600px){table{font-size:13px}.hide-sm{display:none}}
+@media print{body *{visibility:hidden}#invDlg,#invDlg *{visibility:visible}#invDlg{position:absolute;inset:0;border:0}.noprint{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1 id="tTitle">الاشتراك والفوترة</h1><a href="/" id="tHome">الرئيسية</a><button class="btn" id="langBtn" type="button">English</button></div>
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+  <section class="cardb" id="subBox" hidden>
+    <h2 id="tCurrent">باقتك الحالية</h2>
+    <div id="subInfo"></div>
+    <div id="usageBox"></div>
+    <div class="row" id="subActions"></div>
+  </section>
+  <section class="cardb" id="pendBox" hidden>
+    <h2 id="tPending">دفعة بانتظار التأكيد</h2>
+    <div id="pendInfo"></div>
+  </section>
+  <section>
+    <h2 id="tPlans" style="font-size:22px">الباقات</h2>
+    <div class="grid" id="plans"></div>
+  </section>
+  <section class="cardb" id="payBox" hidden style="margin-top:18px">
+    <h2 id="tPayments">سجل المدفوعات</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th id="thDate">التاريخ</th><th id="thPlan">الباقة</th><th id="thAmount">المبلغ</th><th id="thStatus">الحالة</th><th id="thInvoice">الفاتورة</th></tr></thead><tbody id="payRows"></tbody></table></div>
+  </section>
+</div>
+<dialog id="invDlg"><div id="invBody"></div><div class="row noprint" style="margin-top:14px"><button class="btn pri" id="printBtn" type="button">طباعة</button><button class="btn" id="closeInv" type="button">إغلاق</button></div></dialog>
+<dialog id="askDlg"><p id="askText"></p><div class="row"><button class="btn dan" id="askYes" type="button">تأكيد</button><button class="btn" id="askNo" type="button">تراجع</button></div></dialog>
+<script src="/billing.js"></script>
+<script src="/i18n.js" defer></script>
+</body>
+</html>

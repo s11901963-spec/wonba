@@ -1,0 +1,321 @@
+/* WONBA UI - every view is driven by real engine events or real API responses. */
+"use strict";
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const qs = new URLSearchParams(location.search);
+if (qs.get("token")) { sessionStorage.setItem("wonba-token", qs.get("token")); history.replaceState(null, "", "/"); }
+const TOKEN = sessionStorage.getItem("wonba-token") || "";
+const RISKY = new Set(["delete", "install", "download", "network_send", "publish", "system_change", "service_control", "persistence", "obfuscated"]);
+const CRIT = new Set(["privileged", "destructive", "security_tamper", "credential", "wonba_state"]);
+const fmtTime = (t) => t ? new Date(t * 1000).toLocaleTimeString() : "";
+
+async function api(method, path, body) {
+  const opt = { method, headers: { "X-WONBA-Token": TOKEN } };
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  let data = {};
+  try { data = await r.json(); } catch (e) { data = { ok: false, error: "bad response" }; }
+  if (!r.ok && data.ok === undefined) data.ok = false;
+  data._http = r.status;
+  return data;
+}
+function show(pre, obj) { pre.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2); }
+function riskBadges(cats) {
+  const span = el("span");
+  (cats || []).forEach(c => span.appendChild(el("span", "risk" + (CRIT.has(c) ? " crit" : RISKY.has(c) ? " high" : ""), c)));
+  return span;
+}
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => openTab(b.dataset.tab)));
+function openTab(name) {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + name));
+  const loaders = { files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
+    skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); } };
+  if (loaders[name]) loaders[name]();
+}
+
+/* ---------------- chat ---------------- */
+const messages = $("#messages");
+function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
+$("#chat-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const t = $("#chat-input").value.trim(); if (!t) return;
+  $("#chat-input").value = "";
+  const r = await api("POST", "/api/chat", { message: t, level: $("#level").value });
+  if (!r.ok) addMsg("sys", "تعذر الإرسال: " + (r.error || r._http));
+});
+/* the five model levels (the real model behind each one is not shown) */
+const LEVEL_ICON = { max: "🔥", strong: "🟣", medium: "🔵", light: "🟢", fast: "⚡" };
+async function loadLevels() {
+  const r = await api("GET", "/api/levels");
+  if (!r.ok) return;
+  const saved = localStorage.getItem("wonba-level") || r.default || "medium";
+  document.querySelectorAll("select.level").forEach(sel => {
+    sel.replaceChildren(...r.levels.map(l => {
+      const o = el("option", "", `${LEVEL_ICON[l.id] || ""} ${l.label}`);
+      o.value = l.id; o.title = l.hint + (l.available ? "" : " — غير مربوط بنموذج بعد");
+      if (!l.available) o.textContent += " (غير مربوط)";
+      return o;
+    }));
+    sel.value = saved;
+    sel.onchange = () => { localStorage.setItem("wonba-level", sel.value); document.querySelectorAll("select.level").forEach(s => { s.value = sel.value; }); };
+  });
+}
+$("#chat-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#chat-send").click(); } });
+const toolCards = new Map(); const deltas = new Map();
+
+/* ---------------- approvals ---------------- */
+const apprCards = new Map();
+function renderApproval(req) {
+  if (apprCards.has(req.id)) return;
+  const card = el("div", "appr");
+  card.appendChild(el("div", "", `${req.tool}`)).appendChild(riskBadges(req.categories));
+  card.appendChild(el("code", "", req.summary || ""));
+  (req.reasons || []).forEach(r => card.appendChild(el("div", "muted small", "• " + r)));
+  if (req.details && req.details.args) { const d = el("details"); d.appendChild(el("summary", "", "التفاصيل")); d.appendChild(el("pre", "small", JSON.stringify(req.details.args, null, 2))); card.appendChild(d); }
+  const btns = el("div", "btns");
+  const decide = async (approve, scope) => { btns.querySelectorAll("button").forEach(b => b.disabled = true); const r = await api("POST", `/api/approvals/${req.id}`, { approve, scope }); if (!r.ok) { addMsg("sys", "فشل القرار: " + r.error); } };
+  const yes = el("button", "yes", "موافقة لهذه المرة"); yes.onclick = () => decide(true, "once"); btns.appendChild(yes);
+  if (req.grantable) { const t = el("button", "", "موافقة لبقية المهمة"); t.onclick = () => decide(true, "task"); btns.appendChild(t); }
+  const no = el("button", "no", "رفض"); no.onclick = () => decide(false, "once"); btns.appendChild(no);
+  card.appendChild(btns);
+  $("#approval-list").appendChild(card); apprCards.set(req.id, card); updateApprovals();
+}
+function updateApprovals() {
+  const n = apprCards.size; $("#approvals").classList.toggle("hidden", n === 0);
+  $("#appr-count").classList.toggle("hidden", n === 0); $("#appr-count").textContent = n;
+}
+function resolveApproval(id, status) { const c = apprCards.get(id); if (c) { c.remove(); apprCards.delete(id); } updateApprovals(); }
+
+/* ---------------- terminal ---------------- */
+const sessions = new Map(); let activeSid = null;
+const termHost = $("#term-host"), termTabs = $("#term-tabs");
+function ensureSession(sid, info) {
+  let s = sessions.get(sid);
+  if (!s) {
+    s = { sid, info: info || {}, buf: [], term: null, status: (info && info.status) || "running" };
+    const b = el("button", "running", (info && (info.title || info.command || info.kind)) ? String(info.command || info.title || info.kind).slice(0, 28) : sid);
+    b.onclick = () => selectSession(sid); s.tab = b; termTabs.appendChild(b); sessions.set(sid, s);
+  } else if (info) { Object.assign(s.info, info); }
+  return s;
+}
+function attachTerm(s) {
+  if (s.term) return;
+  s.el = el("div", "term-pane"); termHost.appendChild(s.el);
+  s.term = new Terminal({ convertEol: true, fontSize: 13, scrollback: 10000, cursorBlink: true, theme: { background: "#0b0f14" } });
+  s.fit = new FitAddon.FitAddon(); s.term.loadAddon(s.fit); s.term.open(s.el);
+  s.buf.forEach(d => s.term.write(d)); s.buf = [];
+  s.term.onData(d => { if (s.status === "running") api("POST", `/api/terminal/${s.sid}/input`, { data: d }); });
+}
+function selectSession(sid) {
+  const s = sessions.get(sid); if (!s) return;
+  activeSid = sid; attachTerm(s);
+  sessions.forEach(x => { if (x.el) x.el.classList.toggle("active", x.sid === sid); x.tab.classList.toggle("active", x.sid === sid); });
+  renderInfo(); fitActive();
+}
+function fitActive() {
+  const s = sessions.get(activeSid); if (!s || !s.fit || !$("#tab-terminal").classList.contains("active")) return;
+  try { s.fit.fit(); if (s.status === "running") api("POST", `/api/terminal/${s.sid}/resize`, { cols: s.term.cols, rows: s.term.rows }); } catch (e) { /* not visible yet */ }
+}
+window.addEventListener("resize", () => { clearTimeout(window._ft); window._ft = setTimeout(fitActive, 200); });
+function renderInfo() {
+  const s = sessions.get(activeSid); if (!s) return;
+  const i = s.info;
+  const state = s.status === "running" ? "running" : `${s.status} exit=${s.exit_code}`;
+  $("#term-info").textContent = `▶ WONBA ${i.kind || "command"} | ${i.shell || ""} | ${i.backend || ""} | pid ${i.pid || "?"} | ${i.cwd || ""}\n$ ${i.command || "(interactive shell)"}\n[${state}]${s.duration ? " " + s.duration.toFixed(2) + "s" : ""}`;
+}
+function tabClass(s) { s.tab.className = (s.status === "running" ? "running" : s.exit_code === 0 ? "exit-ok" : "exit-bad") + (s.sid === activeSid ? " active" : ""); }
+$("#run-btn").onclick = async () => {
+  const c = $("#run-cmd").value.trim(); if (!c) return;
+  const r = await api("POST", "/api/terminal/run", { command: c, shell: $("#run-shell").value });
+  if (!r.ok) addMsg("sys", "تعذر التشغيل: " + r.error); else $("#run-cmd").value = "";
+};
+$("#run-cmd").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#run-btn").click(); });
+$("#shell-btn").onclick = async () => { const r = await api("POST", "/api/terminal/shell", { shell: $("#run-shell").value }); if (!r.ok) addMsg("sys", "تعذر فتح الطرفية: " + r.error); else { ensureSession(r.session_id, r); selectSession(r.session_id); } };
+$("#term-kill").onclick = async () => { if (!activeSid) return; const r = await api("POST", `/api/terminal/${activeSid}/kill`); if (r.ok === false) addMsg("sys", "تعذر الإيقاف: " + r.error); };
+$("#term-reload").onclick = async () => {
+  const s = sessions.get(activeSid); if (!s) return; attachTerm(s);
+  const r = await api("GET", `/api/terminal/${activeSid}/output?offset=0`);
+  if (r.ok) { s.term.reset(); s.term.write(r.data || ""); } else addMsg("sys", r.error);
+};
+$("#term-refresh").onclick = loadSessions;
+async function loadSessions() {
+  const r = await api("GET", "/api/terminal/sessions"); if (!r.ok) return;
+  const t = $("#sessions"); t.textContent = "";
+  const hdr = t.insertRow(); ["session", "command", "status", "pid"].forEach(h => hdr.appendChild(el("th", "", h)));
+  (r.sessions || []).forEach(x => {
+    const s = ensureSession(x.session_id, x); if (x.status) { s.status = x.status; s.exit_code = x.exit_code; tabClass(s); }
+    const row = t.insertRow(); [x.session_id, x.command || x.kind || "", x.status + (x.exit_code !== undefined && x.exit_code !== null ? ` (${x.exit_code})` : ""), x.pid || ""].forEach(v => row.insertCell().textContent = v);
+    row.onclick = () => { openTab("terminal"); selectSession(x.session_id); };
+  });
+}
+
+/* ---------------- files ---------------- */
+let wsPath = "";
+async function loadFiles(path) {
+  const p = path || $("#files-path").value || wsPath;
+  const r = await api("GET", "/api/files?path=" + encodeURIComponent(p || ""));
+  const ul = $("#files-list"); ul.textContent = "";
+  if (!r.ok) { ul.appendChild(el("li", "muted", r.error)); return; }
+  $("#files-path").value = r.path; $("#files-up").dataset.parent = r.parent || "";
+  (r.entries || []).forEach(e => { const li = el("li", "", (e.dir ? "📁 " : "📄 ") + e.name); li.dir = "auto"; li.onclick = () => e.dir ? loadFiles(e.path) : viewFile(e.path); ul.appendChild(li); });
+}
+async function viewFile(path) {
+  const r = await api("GET", "/api/files/read?path=" + encodeURIComponent(path));
+  $("#file-name").textContent = path;
+  show($("#file-view"), r.ok ? (r.binary ? `[ملف ثنائي ${r.size} بايت]` : r.text + (r.truncated ? "\n…[مقتطع]" : "")) : r.error);
+}
+$("#files-go").onclick = () => loadFiles();
+$("#files-up").onclick = () => loadFiles($("#files-up").dataset.parent);
+$("#files-ws").onclick = () => loadFiles(wsPath);
+function addChange(ev) { const li = el("li", "", `${fmtTime(ev.ts)} ${ev.action || ""} ${ev.path || ""}`); li.dir = "auto"; li.onclick = () => { openTab("files"); viewFile(ev.path); }; $("#changes").prepend(li); }
+
+/* ---------------- monitor / log / tasks ---------------- */
+function timeline(text, cls) { const li = el("li", cls || "", text); li.dir = "auto"; $("#timeline").prepend(li); while ($("#timeline").children.length > 300) $("#timeline").lastChild.remove(); }
+async function loadTasks() {
+  const r = await api("GET", "/api/tasks"); const t = $("#tasks"); t.textContent = ""; if (!r.ok) return;
+  (r.tasks || []).forEach(x => {
+    const row = t.insertRow(); [x.id, x.goal, x.status, x.verified ? "✓ verified" : ""].forEach(v => { const c = row.insertCell(); c.textContent = v || ""; c.dir = "auto"; });
+    if (!["completed", "done"].includes(x.status)) { const b = el("button", "", "استكمال"); b.onclick = () => api("POST", `/api/tasks/${x.id}/resume`); row.insertCell().appendChild(b); }
+  });
+}
+$("#tasks-refresh").onclick = loadTasks; $("#sess-refresh").onclick = loadSessions;
+async function loadCommands() {
+  const r = await api("GET", "/api/commands?limit=200"); const t = $("#commands"); t.textContent = "";
+  if (!r.ok) { t.insertRow().insertCell().textContent = r.error; return; }
+  const hdr = t.insertRow(); ["time", "command", "exit", "status", "duration", "backend"].forEach(h => hdr.appendChild(el("th", "", h)));
+  (r.commands || []).forEach(c => {
+    const row = t.insertRow(); [fmtTime(c.started), c.command, c.exit_code, c.status, c.ended && c.started ? (c.ended - c.started).toFixed(2) + "s" : "", c.backend].forEach(v => { const cell = row.insertCell(); cell.textContent = v === null || v === undefined ? "" : v; cell.dir = "ltr"; });
+    row.onclick = () => { openTab("terminal"); ensureSession(c.session_id, { command: c.command, status: c.status, shell: c.shell, cwd: c.cwd, backend: c.backend, pid: c.pid }); selectSession(c.session_id); $("#term-reload").click(); };
+  });
+}
+async function loadAudit() {
+  const r = await api("GET", "/api/audit?limit=200"); const ul = $("#audit"); ul.textContent = "";
+  (r.records || []).reverse().forEach(a => ul.appendChild(el("li", "", `#${a.seq} ${a.ts} ${a.type} ${a.tool || ""} ${a.summary || a.command || a.text || ""} ${a.status || ""}`)));
+}
+$("#cmd-refresh").onclick = loadCommands; $("#audit-refresh").onclick = loadAudit;
+$("#audit-verify").onclick = async () => { const r = await api("GET", "/api/audit/verify"); $("#verify-result").textContent = r.ok && r.count !== undefined && r.error === undefined ? `✓ السجل سليم (${r.count} سجل)` : `✗ ${r.error || "فشل"}`; };
+
+/* ---------------- skills ---------------- */
+async function loadSkills() {
+  const r = await api("GET", "/api/skills"); const ul = $("#skills"); ul.textContent = "";
+  if (!r.ok) { ul.appendChild(el("li", "muted", r.error)); return; }
+  (r.skills || []).forEach(s => {
+    const li = el("li", "", `${s.enabled ? "🟢" : "⚪"} ${s.name} — ${s.description || ""}`); li.dir = "auto";
+    const tg = el("button", "", s.enabled ? "تعطيل" : "تفعيل");
+    tg.onclick = async (e) => { e.stopPropagation(); const x = await api("POST", `/api/skills/${encodeURIComponent(s.name)}/${s.enabled ? "disable" : "enable"}`); if (x.ok === false) addMsg("sys", x.error); loadSkills(); };
+    li.appendChild(tg); li.onclick = async () => { const x = await api("GET", `/api/skills/${encodeURIComponent(s.name)}`); show($("#skill-view"), x.ok ? (x.instructions || JSON.stringify(x.skill, null, 2)) : x.error); };
+    ul.appendChild(li);
+  });
+}
+$("#skills-refresh").onclick = loadSkills;
+$("#skill-create").onclick = async () => { const r = await api("POST", "/api/skills", { name: $("#skill-name").value.trim(), description: $("#skill-desc").value.trim() }); show($("#skill-view"), r); loadSkills(); };
+
+/* ---------------- undo ---------------- */
+async function loadUndo() {
+  const r = await api("GET", "/api/undo?status=all"); const t = $("#undo-list"); t.textContent = "";
+  if (!r.ok) return;
+  const hdr = t.insertRow(); ["time", "change", "kind", "status", ""].forEach(h => hdr.appendChild(el("th", "", h)));
+  (r.items || []).forEach(u => {
+    const row = t.insertRow(); [fmtTime(u.ts), u.description, u.kind, u.status + (u.result ? " — " + u.result : "")].forEach(v => { const c = row.insertCell(); c.textContent = v || ""; c.dir = "auto"; });
+    const c = row.insertCell();
+    if (u.status === "available") {
+      const b = el("button", "", "تراجع"); c.appendChild(b);
+      b.onclick = async () => { const x = await api("POST", `/api/undo/${u.id}`, {}); if (!x.ok) { if (confirm("تعذر التراجع: " + (x.error || x.message) + "\nفرض التراجع؟")) await api("POST", `/api/undo/${u.id}`, { force: true }); } loadUndo(); };
+    }
+  });
+}
+$("#undo-refresh").onclick = loadUndo;
+
+/* ---------------- settings & system ---------------- */
+async function loadSettings() {
+  const st = await api("GET", "/api/status"); if (!st.ok) return;
+  $("#cfg-url").value = st.llm.base_url || ""; $("#cfg-model").value = st.llm.model || ""; $("#cfg-offline").checked = !!st.offline;
+  $("#cfg-key").placeholder = st.llm.has_key ? "(محفوظ — اتركه فارغاً لعدم التغيير)" : "(لا يوجد مفتاح)";
+}
+$("#cfg-save").onclick = async () => {
+  const llm = { base_url: $("#cfg-url").value.trim(), model: $("#cfg-model").value.trim() };
+  if ($("#cfg-key").value) llm.api_key = $("#cfg-key").value;
+  show($("#cfg-out"), await api("POST", "/api/config", { llm })); $("#cfg-key").value = ""; refreshStatus();
+};
+$("#cfg-test").onclick = async () => {
+  const r = await api("GET", "/api/models"); show($("#cfg-out"), r);
+  const dl = $("#model-list"); dl.textContent = "";
+  (r.models || []).forEach(m => { const o = el("option"); o.value = typeof m === "string" ? m : (m.name || m.id || m.model); dl.appendChild(o); });
+};
+$("#cfg-offline").onchange = async () => { show($("#cfg-out"), await api("POST", "/api/config", { offline: $("#cfg-offline").checked })); refreshStatus(); };
+$("#btn-doctor").onclick = async () => show($("#sys-out"), await api("GET", "/api/doctor"));
+$("#btn-health").onclick = async () => show($("#sys-out"), await api("GET", "/api/twin/health"));
+$("#btn-inventory").onclick = async () => show($("#sys-out"), await api("GET", "/api/twin/inventory"));
+$("#btn-snapshot").onclick = async () => show($("#sys-out"), await api("POST", "/api/twin/snapshot", {}));
+$("#btn-tools").onclick = async () => { const r = await api("GET", "/api/tools"); show($("#sys-out"), r.ok ? r.tools.map(t => `${t.group}/${t.name}${t.network ? " [net]" : ""} — ${t.description}`).join("\n") : r); };
+
+/* ---------------- stop / status ---------------- */
+$("#btn-stop").onclick = async () => { const r = await api("POST", "/api/stop"); if (!r.ok) addMsg("sys", "فشل الإيقاف: " + r.error); refreshStatus(); };
+$("#btn-resume").onclick = async () => { await api("POST", "/api/resume"); refreshStatus(); };
+function setStopped(on) { $("#stopped-badge").classList.toggle("hidden", !on); $("#btn-resume").classList.toggle("hidden", !on); document.body.classList.toggle("is-stopped", on); }
+async function refreshStatus() {
+  const st = await api("GET", "/api/status");
+  const c = $("#conn");
+  if (!st.ok) { c.textContent = st._http === 401 ? "رمز الدخول غير صالح" : "غير متصل"; c.className = "badge danger"; return null; }
+  c.textContent = "متصل"; c.className = "badge ok";
+  $("#model-badge").textContent = st.llm.model ? "النموذج: " + st.llm.model : "لا يوجد نموذج محدد";
+  $("#offline-badge").classList.toggle("hidden", !st.offline); setStopped(st.stopped);
+  if (!wsPath) { wsPath = st.workspace; $("#files-path").value = wsPath; }
+  return st;
+}
+
+/* ---------------- events ---------------- */
+function handle(ev) {
+  switch (ev.type) {
+    case "user_message": addMsg("user", ev.text); break;
+    case "assistant_delta": {
+      let m = deltas.get(ev.task_id); if (!m) { m = addMsg("", ""); deltas.set(ev.task_id, m); }
+      m.textContent += ev.text || ""; break; }
+    case "assistant_message": {
+      const m = deltas.get(ev.task_id); if (m) { m.textContent = ev.text; deltas.delete(ev.task_id); if (ev.final) m.classList.add("final"); }
+      else addMsg(ev.final ? "final" : "", ev.text); break; }
+    case "tool_start": {
+      const m = el("div", "msg tool", `🔧 ${ev.tool} — ${ev.summary || ""} `); m.dir = "auto"; m.appendChild(riskBadges(ev.risk && ev.risk.categories));
+      messages.appendChild(m); toolCards.set(ev.call_id, m); messages.scrollTop = messages.scrollHeight; timeline(`${fmtTime(ev.ts)} ▶ ${ev.tool}: ${ev.summary || ""}`); break; }
+    case "tool_end": {
+      const m = toolCards.get(ev.call_id); const txt = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`;
+      if (m) { m.classList.add(ev.ok ? "ok" : "err"); const d = el("details"); d.appendChild(el("summary", "", txt)); d.appendChild(el("pre", "small", ev.preview || "")); m.appendChild(d); }
+      timeline(`${fmtTime(ev.ts)} ${txt}`, ev.ok ? "" : "muted"); break; }
+    case "approval_request": renderApproval(ev.request); addMsg("sys", `⚠ بانتظار موافقتك: ${ev.request.summary}`); break;
+    case "approval_resolved": resolveApproval(ev.request_id, ev.status); addMsg("sys", `قرار الموافقة: ${ev.status} (${ev.by})`); break;
+    case "task_status": $("#task-now").textContent = `${ev.task_id}: ${ev.status}${ev.verified ? " ✓ تم التحقق" : ev.verified === false ? " (غير متحقق)" : ""}`; addMsg("sys", `المهمة ${ev.status}${ev.verified ? " ✓ متحقق منها" : ""}`); break;
+    case "task_step": { const li = el("li", "", `${ev.title || ev.step} — ${ev.status}${ev.detail ? ": " + ev.detail : ""}`); li.dir = "auto"; $("#steps").appendChild(li); break; }
+    case "direct_result": { const m = addMsg("tool", ""); m.appendChild(el("pre", "small", JSON.stringify(ev.result, null, 2).slice(0, 6000))); break; }
+    case "ui_command_result": if (!ev.result.ok) addMsg("sys", `الأمر لم يُنفَّذ: ${ev.command} — ${ev.result.error || ev.result.status}`); break;
+    case "term_start": { const s = ensureSession(ev.session_id, ev); s.status = "running"; tabClass(s); if ($("#follow").checked || !activeSid) selectSession(ev.session_id); timeline(`${fmtTime(ev.ts)} $ ${ev.command || ev.kind}`); break; }
+    case "term_output": { const s = ensureSession(ev.session_id); if (s.term) s.term.write(ev.data); else s.buf.push(ev.data); break; }
+    case "term_exit": { const s = ensureSession(ev.session_id); s.status = ev.status || "exited"; s.exit_code = ev.exit_code; s.duration = ev.duration; tabClass(s); if (s.sid === activeSid) renderInfo(); break; }
+    case "file_changed": addChange(ev); break;
+    case "download_progress": { const pct = ev.total ? Math.round(100 * ev.done / ev.total) : null; $("#downloads").textContent = `${ev.url}: ${pct === null ? ev.done + " B" : pct + "%"}`; break; }
+    case "stopped": setStopped(true); addMsg("sys", "⏹ تم الإيقاف الطارئ: " + (ev.reason || "")); apprCards.forEach((c, id) => resolveApproval(id)); break;
+    case "resumed": setStopped(false); addMsg("sys", "▶ تم الاستئناف"); break;
+    case "offline_changed": $("#offline-badge").classList.toggle("hidden", !ev.offline); break;
+    case "undo_applied": addMsg("sys", `↶ تراجع: ${ev.ok ? "تم" : "فشل"} — ${ev.message}`); break;
+    default: break;
+  }
+}
+let es = null;
+function connect(since) {
+  es = new EventSource(`/api/events?since=${since}&token=${encodeURIComponent(TOKEN)}`);
+  es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.error(e); } };
+  es.onerror = () => { $("#conn").textContent = "إعادة الاتصال…"; $("#conn").className = "badge warn"; };
+  es.onopen = () => { $("#conn").textContent = "متصل"; $("#conn").className = "badge ok"; };
+}
+(async function init() {
+  loadLevels().catch(() => {});
+  const st = await refreshStatus();
+  if (!st) { addMsg("sys", "تعذر الاتصال. افتح الرابط الذي طبعه الأمر wonba serve (يتضمن رمز الدخول)."); return; }
+  const ap = await api("GET", "/api/approvals"); (ap.pending || []).forEach(renderApproval);
+  connect(Math.max(0, st.seq - 3000));
+  loadSessions();
+  setInterval(refreshStatus, 5000);
+  document.body.dataset.ready = "1";
+})();

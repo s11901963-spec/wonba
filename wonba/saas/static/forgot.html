@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WONBA — استعادة كلمة المرور</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<script src="/api.js" defer></script>
+<script src="/i18n.js" defer></script>
+</head>
+<body data-page="forgot">
+<header id="nav" class="nav"></header>
+<main><div class="auth"><div class="card stack"><h1 data-i18n="forgot_t"></h1>
+<form id="f" class="form" novalidate>
+  <label class="f"><span data-i18n="email"></span><input name="email" type="email" autocomplete="email" required dir="ltr"></label>
+  <button class="btn primary block" type="submit" data-i18n="send_link"></button>
+  <p class="msg" role="alert"></p>
+</form>
+<p class="mute"><a href="/login" data-i18n="login_t"></a></p></div></div></main>
+<footer id="foot" class="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

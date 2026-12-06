@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WONBA — لوحة المالك</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<style>
+/* Owner dashboard. Works standalone; picks up the shared style.css when present. */
+.adm{--bg:#0f0b1e;--panel:#1a1433;--panel2:#221a42;--ink:#ece9f7;--mute:#a59fc4;--line:#2f2657;--pri:#5b21b6;--sec:#2563eb;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;
+  margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif}
+.adm[data-theme=light],html[data-theme=light] .adm{--bg:#f6f5fb;--panel:#fff;--panel2:#f0eefa;--ink:#17132b;--mute:#5d5878;--line:#dcd8ee}
+.adm *{box-sizing:border-box;min-width:0}
+.adm button,.adm input,.adm select,.adm textarea{font:inherit;color:inherit}
+.adm button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+.adm button.pri{background:linear-gradient(135deg,var(--pri),var(--sec));border:0;color:#fff;font-weight:600}
+.adm button.danger{background:var(--bad);border:0;color:#fff}
+.adm input,.adm select,.adm textarea{min-height:40px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.adm-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px max(3vw,14px);border-bottom:1px solid var(--line);background:var(--panel)}
+.adm-top h1{margin:0;font-size:20px;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.sp{flex:1}
+.adm-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px max(3vw,14px);border-bottom:1px solid var(--line)}
+.adm-tabs button{flex:none}.adm-tabs button.sel{border-color:var(--sec);color:#93c5fd}
+.adm section{padding:16px max(3vw,14px);display:none}.adm section.sel{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card b{display:block;font-size:26px;margin-top:4px}.card span{color:var(--mute);font-size:13px}
+.tbl{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;font-size:14px}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.tbl th{color:var(--mute);font-weight:600;background:var(--panel2)}
+.wrap{overflow-x:auto}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.mono{font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:plaintext}
+.st-active{color:var(--ok)}.st-suspended{color:var(--bad)}
+#toast{position:fixed;inset-inline-start:16px;bottom:16px;max-width:420px;padding:10px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:none}
+#toast.show{display:block}#toast.err{border-color:var(--bad)}
+#gate{padding:40px max(3vw,14px)}
+h2{font-size:17px;margin:4px 0 10px}
+@media (max-width:640px){.tbl{font-size:13px}.card b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="adm">
+<header class="adm-top">
+  <h1>WONBA</h1><span class="chip" data-t="title">لوحة المالك</span>
+  <span class="sp"></span>
+  <span class="chip mono" id="who"></span><span class="chip" id="role"></span>
+  <button id="lang" type="button">EN</button><button id="theme" type="button">☀</button>
+  <a href="/" class="chip" data-t="home">الرئيسية</a>
+</header>
+
+<div id="gate" hidden>
+  <h2 data-t="gateTitle">هذه الصفحة للمالك والمشرفين فقط</h2>
+  <p id="gateMsg"></p>
+  <a href="/login" class="chip" data-t="login">تسجيل الدخول</a>
+</div>
+
+<main id="main" hidden>
+  <nav class="adm-tabs" id="tabs">
+    <button data-p="overview" class="sel" data-t="tOverview">نظرة عامة</button>
+    <button data-p="users" data-t="tUsers">المستخدمون</button>
+    <button data-p="plans" data-t="tPlans">الباقات</button>
+    <button data-p="payments" data-t="tPayments">المدفوعات</button>
+    <button data-p="settings" data-t="tSettings" data-owner>الإعدادات</button>
+    <button data-p="models" data-t="tModels" data-owner>النماذج</button>
+    <button data-p="logs" data-t="tLogs">السجلات</button>
+    <button data-p="look" id="lookTab">🎨 المظهر</button>
+  </nav>
+
+  <section data-p="overview" class="sel">
+    <div class="row"><h2 data-t="stats">إحصاءات حقيقية من قاعدة البيانات</h2><span class="sp"></span><button id="refreshStats" data-t="refresh">تحديث</button></div>
+    <div class="cards" id="cards"></div>
+    <p class="chip" id="mods"></p>
+  </section>
+
+  <section data-p="users">
+    <form class="row" id="userSearch"><input id="uq" placeholder="بحث بالبريد أو الاسم"><select id="ust"><option value="">الكل</option><option value="active">نشط</option><option value="suspended">موقوف</option></select><button class="pri" data-t="search">بحث</button></form>
+    <div class="wrap"><table class="tbl"><thead><tr><th>#</th><th data-t="email">البريد</th><th data-t="name">الاسم</th><th data-t="role">الدور</th><th data-t="status">الحالة</th><th data-t="plan">الباقة</th><th data-t="lastLogin">آخر دخول</th><th data-t="actions">إجراءات</th></tr></thead><tbody id="urows"></tbody></table></div>
+    <div class="row"><button id="uprev">‹</button><span id="upage" class="chip"></span><button id="unext">›</button></div>
+  </section>
+
+  <section data-p="plans">
+    <div class="wrap"><table class="tbl"><thead><tr><th>ID</th><th data-t="nameAr">الاسم (عربي)</th><th data-t="nameEn">الاسم (إنجليزي)</th><th data-t="price">السعر (ريال/شهر)</th><th data-t="limits">الحدود</th><th data-t="status">الحالة</th><th></th></tr></thead><tbody id="prows"></tbody></table></div>
+    <h2 data-t="planEdit">إضافة أو تعديل باقة</h2>
+    <form class="form" id="planForm">
+      <label>ID<input id="pl_id" class="mono" required pattern="[a-z0-9][a-z0-9_-]*"></label>
+      <label data-t="nameAr">الاسم (عربي)<input id="pl_ar"></label>
+      <label data-t="nameEn">الاسم (إنجليزي)<input id="pl_en"></label>
+      <label data-t="price">السعر (ريال/شهر)<input id="pl_price" type="number" min="0" step="0.01" value="0"></label>
+      <label data-t="limitsJson">الحدود (JSON، ‎-1 بلا حد)<textarea id="pl_limits" class="mono" rows="2">{"tasks_per_day": 10, "tasks_per_month": 100}</textarea></label>
+      <label data-t="features">المزايا (سطر لكل ميزة)<textarea id="pl_feat" rows="2"></textarea></label>
+      <label><span data-t="active">مفعّلة</span><select id="pl_active"><option value="1">✓</option><option value="0">✗</option></select></label>
+      <div class="row"><button class="pri" data-t="save">حفظ</button></div>
+    </form>
+  </section>
+
+  <section data-p="payments">
+    <div class="row"><select id="payStatus"><option value="">الكل</option><option value="pending">pending</option><option value="paid">paid</option><option value="failed">failed</option></select><button id="payLoad" data-t="refresh">تحديث</button></div>
+    <div class="wrap"><table class="tbl"><thead><tr><th>ID</th><th data-t="email">البريد</th><th data-t="plan">الباقة</th><th data-t="amount">المبلغ</th><th data-t="status">الحالة</th><th data-t="provider">المزود</th><th data-t="date">التاريخ</th><th></th></tr></thead><tbody id="payrows"></tbody></table></div>
+  </section>
+
+  <section data-p="settings">
+    <h2 data-t="smtp">البريد الإلكتروني (SMTP)</h2>
+    <form class="form" id="setForm">
+      <label>SMTP host<input id="s_smtp_host" class="mono"></label>
+      <label>SMTP port<input id="s_smtp_port" type="number" min="1" max="65535"></label>
+      <label><span data-t="security">الأمان</span><select id="s_smtp_security"><option>starttls</option><option>ssl</option><option>none</option></select></label>
+      <label>SMTP user<input id="s_smtp_user" class="mono" autocomplete="off"></label>
+      <label><span data-t="smtpPass">كلمة مرور SMTP (لا تُعرض أبداً)</span><input id="x_smtp_password" type="password" class="mono" autocomplete="new-password"><small id="k_smtp_password"></small></label>
+      <label><span data-t="from">المرسل</span><input id="s_smtp_from" class="mono" placeholder="WONBA <noreply@example.com>"></label>
+      <label><span data-t="ownerEmail">بريد المالك الإداري</span><input id="s_owner_email" class="mono" type="email"></label>
+      <label><span data-t="supportEmail">بريد الدعم</span><input id="s_support_email" class="mono" type="email"></label>
+      <label><span data-t="siteName">اسم المنتج</span><input id="s_site_name"></label>
+      <label><span data-t="payProvider">مزود الدفع</span><input id="s_payment_provider" class="mono" placeholder="manual | moyasar | stripe"></label>
+      <label><span data-t="paySecret">مفتاح الدفع السري (لا يُعرض)</span><input id="x_payment_secret_key" type="password" class="mono" autocomplete="new-password"><small id="k_payment_secret_key"></small></label>
+      <label><span data-t="payHook">سر الـ Webhook (لا يُعرض)</span><input id="x_payment_webhook_secret" type="password" class="mono" autocomplete="new-password"><small id="k_payment_webhook_secret"></small></label>
+      <div class="row"><button class="pri" data-t="save">حفظ</button></div>
+    </form>
+    <form class="row" id="testMail"><input id="tm_to" type="email" class="mono" placeholder="to@example.com"><button data-t="testEmail">إرسال رسالة اختبار</button><span id="tm_res" class="chip"></span></form>
+  </section>
+
+  <section data-p="models">
+    <div class="card stack" id="embCard">
+      <h2>النموذج المدمج</h2>
+      <p class="mute">نماذج تعمل كملفات داخل خادم المنصة نفسه عبر llama.cpp: بلا مفاتيح ولا تكلفة لكل رمز، ولا تغادر بيانات العملاء خادمك. يرى العملاء أسماء المستويات فقط (قوي / متوسط / خفيف).</p>
+      <div id="embStatus" class="mono"></div>
+      <div class="row"><select id="embTier"><option value="">المستوى المناسب لذاكرة الخادم</option><option value="strong">قوي</option><option value="medium">متوسط</option><option value="light">خفيف</option></select>
+        <button id="embInstall" type="button" class="pri">تنزيل وتثبيت (يتطلب إنترنت)</button>
+        <button id="embEnable" type="button">اعتماد النموذج المدمج لمستويات المنصة</button>
+        <button id="embDisable" type="button">إيقاف الاعتماد</button><span id="embRes" class="chip"></span></div>
+      <small>بدون إنترنت: انسخ ملف GGUF على الخادم ثم شغّل <span class="mono">wonba models import ملف.gguf --platform</span>.</small>
+    </div>
+    <div class="wrap"><table class="tbl"><thead><tr><th>ID</th><th data-t="kind">النوع</th><th>URL</th><th data-t="model">النموذج</th><th data-t="key">المفتاح</th><th></th></tr></thead><tbody id="mrows"></tbody></table></div>
+    <h2 data-t="addModel">إضافة نموذج للمنصة</h2>
+    <form class="form" id="modelForm">
+      <label>ID<input id="m_id" class="mono" required></label>
+      <label><span data-t="kind">النوع</span><select id="m_kind"></select></label>
+      <label>Base URL<input id="m_base" class="mono" placeholder="http://127.0.0.1:11434/v1" required></label>
+      <label><span data-t="model">النموذج</span><input id="m_model" class="mono"></label>
+      <label><span data-t="label">الاسم التجاري</span><input id="m_label" placeholder="Agent Core"></label>
+      <label><span data-t="apiKey">مفتاح API (لا يُعرض)</span><input id="m_key" type="password" class="mono" autocomplete="new-password"></label>
+      <label>القوة<select id="m_tier"><option value="strong">🟣 قوي</option><option value="medium" selected>🔵 متوسط</option><option value="light">🟢 خفيف</option></select></label>
+      <label><span data-t="default">افتراضي</span><select id="m_def"><option value="0">✗</option><option value="1">✓</option></select></label>
+      <div class="row"><button class="pri" data-t="save">حفظ</button></div>
+    </form>
+  </section>
+
+  <section data-p="look">
+    <div class="card stack">
+      <h2>مظهر المنصة</h2>
+      <p class="mute">اكتب ما تريد تغييره، مثل: «اجعل الواجهة أفخم بلون بنفسجي أعمق وشعار دائري». يقترح نموذج المنصة تصميماً تراه هنا قبل النشر، ثم تعتمده لكل الزوار. كل اعتماد نسخة يمكن الرجوع إليها.</p>
+      <textarea id="lookReq" rows="3" maxlength="2000"></textarea>
+      <div class="row"><button id="lookSuggest" class="btn primary" type="button">اقترح تصميماً</button><button id="lookReset" class="btn" type="button">الرجوع للتصميم الأصلي</button></div>
+    </div>
+    <div class="card stack" id="lookPrev" hidden>
+      <h3>المعاينة (مطبّقة على هذه الصفحة فقط)</h3>
+      <div class="row"><img id="lookLogo" alt="" width="48" height="48"><strong id="lookBrand"></strong></div>
+      <p id="lookNote" class="mute"></p>
+      <div class="row"><button id="lookApply" class="btn primary" type="button">اعتماد ونشر</button><button id="lookCancel" class="btn" type="button">إلغاء المعاينة</button></div>
+    </div>
+    <div class="card"><h3>النسخ</h3><div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>التاريخ</th><th>الملاحظة</th><th></th></tr></thead><tbody id="lookHist"></tbody></table></div></div>
+  </section>
+  <section data-p="logs">
+    <div class="row"><h2 data-t="adminLog">سجل العمليات الإدارية والأخطاء</h2><span class="sp"></span><button id="logLoad" data-t="refresh">تحديث</button></div>
+    <div class="wrap"><table class="tbl"><thead><tr><th data-t="date">التاريخ</th><th data-t="actor">المنفّذ</th><th data-t="action">الإجراء</th><th data-t="target">الهدف</th><th data-t="details">التفاصيل</th></tr></thead><tbody id="lrows"></tbody></table></div>
+    <h2 data-t="outbox">صندوق البريد الصادر</h2>
+    <div class="wrap"><table class="tbl"><thead><tr><th data-t="date">التاريخ</th><th data-t="to">إلى</th><th data-t="subject">الموضوع</th><th data-t="status">الحالة</th><th data-t="error">الخطأ</th></tr></thead><tbody id="orows"></tbody></table></div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/admin.js"></script>
+<script src="/admin-look.js"></script>
+<script src="/i18n.js" defer></script>
+</body>
+</html>

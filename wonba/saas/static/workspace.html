@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مساحة العمل — WONBA</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<style>
+:root{--ws-p:var(--primary,#5b21b6);--ws-b:var(--accent,#2563eb);--ws-card:var(--card,#1a1430);--ws-ink:var(--ink,#ece9f6);--ws-mute:var(--muted,#a59fc0);--ws-line:var(--line,#2d2550);--ws-ok:#22c55e;--ws-bad:#ef4444;--ws-warn:#f59e0b}
+.ws{max-width:1400px;margin:0 auto;padding:clamp(12px,2vw,24px);color:var(--ws-ink)}
+.ws .top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.ws h1{font-size:clamp(22px,3vw,32px);margin:0 auto 0 0}
+.ws select,.ws textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--ws-line);border-radius:10px;padding:8px 10px;min-height:44px}
+.ws button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--ws-line);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ws button:disabled{opacity:.45;cursor:not-allowed}
+.ws button.pri{background:linear-gradient(135deg,var(--ws-p),var(--ws-b));border:0;color:#fff;font-weight:600}
+.ws button.ok{background:var(--ws-ok);border:0;color:#fff}.ws button.bad{background:var(--ws-bad);border:0;color:#fff}
+.ws .chip{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--ws-line);color:var(--ws-mute)}
+.ws .chip.on{color:var(--ws-ok);border-color:var(--ws-ok)}.ws .chip.warn{color:var(--ws-warn);border-color:var(--ws-warn)}
+.ws .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+.ws .card{background:var(--ws-card);border:1px solid var(--ws-line);border-radius:16px;padding:14px;min-height:0}
+.ws .card h2{font-size:16px;margin:0 0 10px;color:var(--ws-mute)}
+.ws #msgs{height:44vh;overflow:auto}
+.ws .m{margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--ws-line);white-space:pre-wrap;overflow-wrap:anywhere}
+.ws .m.u{background:linear-gradient(135deg,var(--ws-p),var(--ws-b));color:#fff;border:0;margin-inline-start:15%}
+.ws .m.ap{border:2px solid var(--ws-warn)}.ws .m pre{direction:ltr;text-align:left;margin:6px 0;white-space:pre-wrap}
+.ws #term{height:44vh;overflow:auto;background:#07050f;border-radius:12px;padding:10px;margin:0;direction:ltr;text-align:left;color:#d9d4ee;font:13px/1.45 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.ws #term .h{color:#a78bfa}.ws #term .x0{color:#4ade80}.ws #term .x1{color:#f87171}
+.ws ul{list-style:none;margin:0;padding:0;max-height:24vh;overflow:auto}.ws li{padding:6px 0;border-bottom:1px solid var(--ws-line);font-size:14px}
+.ws li.hist{cursor:pointer}.ws .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ws .composer{display:flex;gap:8px;margin-top:10px}.ws .composer textarea{flex:1;resize:vertical}
+@media(max-width:900px){.ws .grid{grid-template-columns:minmax(0,1fr)}.ws #msgs,.ws #term{height:36vh}}
+</style>
+</head>
+<body>
+<main class="ws">
+  <div class="top">
+    <h1>مساحة العمل</h1>
+    <select id="dev" aria-label="الجهاز"></select>
+    <span class="chip" id="conn">…</span>
+    <span class="chip" id="state">لا توجد مهمة</span>
+    <button id="pause" disabled>إيقاف مؤقت</button>
+    <button id="resume" disabled>استئناف</button>
+    <button id="stop" class="bad" disabled>إيقاف</button>
+  </div>
+  <div class="grid">
+    <section class="card">
+      <h2>المحادثة والموافقات</h2>
+      <div id="msgs"></div>
+      <form class="composer" id="form"><textarea id="inp" rows="2" placeholder="مثال: أنشئ مشروع Python باسم SmartSystem وشغّله — أو /run dir"></textarea><select id="tier" title="قوة النموذج"><option value="strong">🟣 قوي</option><option value="medium">🔵 متوسط</option><option value="light">🟢 خفيف</option></select><select id="depth" title="عمق العمل"><option value="fast">⚡ سريع</option><option value="careful" selected>✔ متقن</option><option value="deep">💎 أفضل نتيجة (حتى 8 ساعات)</option></select><button class="pri" id="send">تنفيذ</button></form>
+    </section>
+    <section class="card">
+      <h2>الطرفية (مخرجات حقيقية من جهازك)</h2>
+      <pre id="term"></pre>
+    </section>
+    <section class="card"><h2>خطوات التنفيذ</h2><ul id="tools"></ul></section>
+    <section class="card"><h2>سجل المهام</h2><ul id="hist"></ul></section>
+  </div>
+</main>
+<script src="/api.js"></script>
+<script src="/workspace.js"></script>
+<script src="/i18n.js" defer></script>
+</body>
+</html>

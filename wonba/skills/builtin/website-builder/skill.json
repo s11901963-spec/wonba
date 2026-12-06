@@ -1,0 +1,20 @@
+{
+  "name": "website-builder",
+  "title": "Website builder",
+  "description": "Build, run and verify real websites end to end.",
+  "version": "0.1",
+  "triggers": [
+    "موقع",
+    "صفحة",
+    "صفحه",
+    "ويب",
+    "site",
+    "website",
+    "web page",
+    "landing",
+    "vite",
+    "html"
+  ],
+  "requires": [],
+  "enabled_by_default": true
+}

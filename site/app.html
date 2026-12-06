@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WONBA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
+<style>
+/* VOICE: a premium control console. IDEA: a mission-control panel with one red stop lever.
+PICTURE: live chat + real terminal side by side on wide screens. COLOUR: deep purple #5b21b6 + electric blue #2563eb on night ink.
+TYPE: IBM Plex Sans Arabic + Geist Mono. LAYOUT: header, tabs, working pane, sticky composer; two panes >= 1100px. */
+:root{color-scheme:dark;--bg:#0c0a1d;--panel:#15122e;--panel2:#1f1a45;--ink:#eeeaff;--mute:#a7a1cf;--line:#2c2660;--pri:#5b21b6;--blu:#2563eb;--acc:#2563eb;--ok:#22c55e;--bad:#f05252;--stop:#dc2626;--warn:#f59e0b;--glow:#5b21b633}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f3fc;--panel:#ffffff;--panel2:#efeafd;--ink:#16122b;--mute:#5d5878;--line:#dcd6f2;--ok:#15803d;--bad:#c81e1e;--glow:#5b21b61a}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1100px 520px at 100% -8%,var(--glow),transparent 60%),radial-gradient(900px 480px at -10% 110%,#2563eb1c,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;height:100dvh;display:flex;flex-direction:column}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}button:hover{border-color:var(--blu)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code,pre,.mono{font-family:"Geist Mono",ui-monospace,monospace;direction:ltr;unicode-bidi:plaintext}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header{position:relative;background:color-mix(in srgb,var(--panel) 70%,transparent);backdrop-filter:blur(8px)}header::after{content:"";position:absolute;inset-inline:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--pri),var(--blu))}
+header h1{margin:0;font-size:22px;letter-spacing:.06em;background:linear-gradient(90deg,#a78bfa,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{width:34px;height:34px;flex:none}.hsp{flex:1}.icon{min-width:44px;padding:0 10px;font-weight:600}
+.chip{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.on{color:var(--ok);border-color:var(--ok)}
+#stop{background:var(--stop);color:#fff;border:0;font-weight:700;box-shadow:0 0 0 3px #dc262633}
+#stop.active{background:var(--bad)}
+#banner{padding:10px max(3vw,12px);background:var(--panel);border-bottom:1px solid var(--line);font-size:15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#banner:empty{display:none}
+nav{display:flex;gap:6px;padding:8px max(3vw,12px);overflow-x:auto;border-bottom:1px solid var(--line)}
+nav button{flex:none}nav button.sel{border-color:transparent;background:linear-gradient(135deg,var(--pri),var(--blu));color:#fff;font-weight:600}
+main{flex:1;overflow:hidden;position:relative}
+section{position:absolute;inset:0;overflow:auto;padding:12px max(3vw,12px);display:none}
+section.sel{display:block}
+</style>
+<header>
+<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#wg)"/><path d="M10 15l6.5 19 7.5-14 7.5 14 6.5-19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<a class="home-link" href="index.html"><h1>WONBA</h1></a>
+<a class="dl-link" href="download.html">⬇ تحميل</a>
+<span class="chip" id="modeChip">…</span>
+<span class="chip" id="brainChip">…</span>
+<select id="mPick" title="النموذج"></select>
+<span class="hsp"></span>
+<button id="menuBtn" class="icon" title="القائمة">☰</button>
+<button id="stop" title="Ctrl+Shift+X" data-i18n="stop">■ إيقاف طارئ</button>
+</header>
+<style>
+/* simple mode: one calm chat like a chat assistant; tools live behind the menu */
+#modeChip,#brainChip{display:none}
+#mPick{max-width:min(46vw,300px);min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit;font-size:14px}
+nav{display:none!important}
+body.menu nav{display:flex!important;position:fixed;inset-block-start:58px;inset-inline-end:12px;z-index:50;flex-direction:column;align-items:stretch;gap:6px;
+padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 10px 40px #0007;min-width:210px}
+body.menu nav button{text-align:start}
+#msgs{max-width:780px;margin:0 auto;width:100%}
+#composer{max-width:800px;margin:0 auto;width:100%;border:1px solid var(--line);border-radius:16px;margin-block-end:12px}
+#quick{max-width:800px;margin:0 auto;width:100%;justify-content:center;flex-wrap:wrap}
+body.started #quick{display:none}
+.m.t{border:0;background:transparent;padding:2px 6px;font-size:13px}
+.m.t details summary{cursor:pointer;color:var(--mute)}.m.t pre{max-height:240px;overflow:auto;background:#0b0c0e;color:#d7dae0;padding:8px;border-radius:8px;direction:ltr;text-align:left}
+.back{margin-bottom:10px}
+</style>
+<style>
+header{background:var(--panel)!important;backdrop-filter:none!important}
+#composer{flex-direction:column;align-items:stretch;background:var(--panel);padding:10px 12px}
+#composer textarea{border:0;background:transparent;min-height:56px;resize:none;font-size:16px}
+#composer textarea:focus-visible{outline:none}
+.crow{display:flex;gap:8px;align-items:center}.crow .hsp{flex:1}
+#mPick{max-width:min(60vw,320px)}
+.m.pv{padding:8px}.m.pv iframe{width:100%;height:min(62vh,560px);border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:8px}
+.qr{max-width:780px;margin:4px auto 10px}.qr button{font-size:14px;min-height:38px}
+@media (max-width:520px){#stop{padding:0 10px;font-size:14px}header h1{font-size:18px}}
+</style>
+<div id="banner"></div>
+<nav id="tabs"><button id="langBtn" class="icon" title="Language / اللغة">EN</button><button id="themeBtn" class="icon" title="Theme / المظهر">◐</button>
+<button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
+<button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button>
+</nav>
+<main>
+<style>
+#chat{display:none;flex-direction:column;padding:0}#chat.sel{display:flex}
+#msgs{flex:1;overflow:auto;padding:12px max(3vw,12px)}
+.m{max-width:820px;margin:8px 0;padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.m.u{background:linear-gradient(135deg,var(--pri),var(--blu));color:#fff;border:0;margin-inline-start:auto;width:fit-content}
+.m.t{font-size:14px;color:var(--mute)}.m.t.ok{border-color:var(--ok)}.m.t.bad{border-color:var(--bad)}
+.m.ap{border:2px solid var(--warn)}.m.ap pre{background:var(--bg);padding:8px;border-radius:8px;white-space:pre-wrap;margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.yes{background:var(--ok);color:#fff;border:0}.no{background:var(--bad);color:#fff;border:0}
+#quick{display:flex;gap:6px;overflow-x:auto;padding:6px max(3vw,12px)}#quick button{flex:none;font-size:14px;min-height:38px}
+#composer{display:flex;gap:8px;padding:10px max(3vw,12px);border-top:1px solid var(--line);background:var(--panel)}
+#inp{flex:1;min-height:48px;max-height:160px;resize:vertical;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+#send{background:linear-gradient(135deg,var(--pri),var(--blu));color:#fff;border:0;font-weight:600}
+</style>
+<section id="chat" class="sel">
+<div id="msgs"></div>
+<div id="quick">
+<button data-q="أنشئ موقع مطعم بسيط وجميل باسم restaurant" data-i18n="q1" data-qk="q1p">🌐 أنشئ موقعاً</button>
+<button data-q="اعرض الملفات" data-i18n="q2" data-qk="q2p">📁 اعرض الملفات</button>
+<button data-q="أنشئ ملف notes.txt فيه مرحبا من WONBA" data-i18n="q3" data-qk="q3p">📝 أنشئ ملفاً</button>
+<button data-q="معلومات الجهاز" data-i18n="q4" data-qk="q4p">💻 معلومات الجهاز</button>
+<button data-q="/help" data-i18n="q5">❔ الأوامر</button>
+</div>
+<form id="composer"><textarea id="inp" rows="1" data-i18n-ph="inpPh" placeholder="اكتب ما تريد تنفيذه… مثال: أنشئ ملف todo.txt فيه قائمة مهامي"></textarea><button id="send" data-i18n="send">تنفيذ</button></form>
+</section>
+<style>
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.term{height:calc(100% - 64px);min-height:300px;background:#0b0c0e;border-radius:10px;padding:6px;overflow:auto;direction:ltr}
+.term pre{color:#d7dae0;margin:0;white-space:pre-wrap;font-size:13px}
+#procs{font-size:14px;color:var(--mute)}
+</style>
+<section id="term">
+<div class="bar"><button id="tCmds" class="sel" data-i18n="tCmds">أوامر WONBA</button><button id="tShell" data-i18n="tShell">طرفية تفاعلية</button><button id="killAll" data-i18n="killAll">إيقاف كل العمليات</button><span id="procs"></span></div>
+<div class="term" id="termA"><pre id="termAFallback"></pre></div>
+<div class="term" id="termB" hidden></div>
+</section>
+<style>
+#crumb{font-size:14px;color:var(--mute)}
+.fl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.fl li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.fl li:last-child{border:0}.fl li:hover{background:var(--bg)}
+#editor{width:100%;min-height:260px;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:14px/1.5 "Geist Mono",monospace;direction:ltr}
+</style>
+<section id="files">
+<div class="bar"><button id="up" data-i18n="up">⬆ أعلى</button><button id="refresh" data-i18n="refresh">تحديث</button><button id="undo" data-i18n="undo">↶ تراجع عن آخر تغيير</button><span id="crumb" class="mono"></span></div>
+<ul class="fl" id="flist"></ul>
+<div id="edWrap" hidden>
+<div class="bar" style="margin-top:12px"><strong id="edName" class="mono"></strong><button id="save" data-i18n="save">حفظ</button><button id="del" class="no" data-i18n="del">حذف</button><button id="pv" data-i18n="pv">معاينة</button><button id="openOs" data-i18n="openOs">فتح في الجهاز</button></div>
+<textarea id="editor" spellcheck="false"></textarea>
+</div>
+</section>
+<style>#pframe{width:100%;height:calc(100% - 60px);min-height:360px;border:1px solid var(--line);border-radius:10px;background:#fff}#pinfo{font-size:14px;color:var(--mute)}</style>
+<section id="prev">
+<div class="bar"><span id="pinfo" data-i18n="pinfo">اختر ملف HTML أو أنشئ موقعاً لمعاينته هنا.</span></div>
+<iframe id="pframe" sandbox="allow-scripts allow-forms" title="معاينة الموقع"></iframe>
+</section>
+<style>#models .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}#models label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#models input,#models select{min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}#pMsg{font-size:14px}</style>
+<section id="models">
+<div class="bar"><strong data-i18n="mDefault">النموذج الافتراضي:</strong><select id="defProv"></select></div>
+<p style="font-size:14px;color:var(--mute);margin:4px 0 12px" data-i18n="mIntro">أنت تختار النموذج. لا يُستخدم أي مزود آخر ولا يُنتقل لنموذج مدفوع من تلقاء نفسه. المفاتيح تُحفظ على جهازك فقط داخل مجلد WONBA_Workspace/.wonba وليس في الكود.</p>
+<div id="provList"></div>
+<h3 style="margin:18px 0 8px" data-i18n="mAdd">إضافة نموذج</h3>
+<form id="provForm" class="grid">
+<label><span data-i18n="mKind">النوع</span><select id="pKind"></select></label>
+<label><span data-i18n="mBase">رابط الخدمة</span><input id="pBase" class="mono" dir="ltr"></label>
+<label><span data-i18n="mModel">اسم النموذج</span><input id="pModel" class="mono" dir="ltr" list="pModels" placeholder="qwen2.5:7b"><datalist id="pModels"></datalist></label>
+<label id="pKeyRow"><span data-i18n="mKey">مفتاح API (يُحفظ على جهازك فقط)</span><input id="pKey" type="password" class="mono" dir="ltr" autocomplete="off"></label>
+<label><span data-i18n="mLimit">حد يومي للتوكنز (0 = بلا حد)</span><input id="pLimit" type="number" min="0" value="0"></label>
+<div class="row" style="align-items:end"><button type="button" id="pFetch" data-i18n="mFetch">جلب النماذج المتاحة</button><button class="yes" data-i18n="mSave">حفظ واجعله الافتراضي</button></div>
+</form>
+<div id="pMsg"></div>
+</section>
+<style>#skills .hint{font-size:14px;color:var(--mute);margin:4px 0 12px}.badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin-inline-start:6px}
+#skList li{display:block;cursor:default}#skList .row{margin-top:8px}#skForm{display:grid;gap:10px;margin-top:14px}#skForm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#skForm input,#skForm textarea{min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}#skForm textarea{min-height:160px}</style>
+<section id="skills">
+<div class="bar"><strong data-i18n="tabSkills">المهارات</strong><span id="skInfo" style="font-size:14px;color:var(--mute)"></span><button id="skNew" data-i18n="skNew">+ مهارة جديدة</button><button id="skUp">⬆ رفع مهارة (SKILL.md أو zip)</button><input id="skFile" type="file" accept=".md,.zip,.skill" hidden></div>
+<p class="hint" data-i18n="skHint">عندما تطلب مهمة من مجال معروف (Word، PDF، قواعد بيانات، Python، React، تحليل بيانات، المتصفح، API، تطبيقات سطح المكتب والجوال، العروض، المواقع، Excel) يضيف WONBA المهارة المناسبة تلقائياً ويستخدم تعليماتها. يستطيع النموذج أيضاً حفظ مهارة جديدة بنفسه. المهارات هنا تعليمات فقط، ولا تشغّل كوداً من تلقاء نفسها.</p>
+<ul class="fl" id="skList"></ul>
+<form id="skForm" hidden>
+<label><span data-i18n="skNameL">الاسم (حروف وأرقام و-)</span><input id="skName" class="mono" dir="ltr" required maxlength="40"></label>
+<label><span data-i18n="skTitleL">العنوان</span><input id="skTitle" maxlength="80"></label>
+<label><span data-i18n="skTrigL2">كلمات التفعيل (افصل بفاصلة)</span><input id="skTrig" placeholder="فاتورة, invoice"></label>
+<label><span data-i18n="skDescL">الوصف</span><input id="skDesc" maxlength="200"></label>
+<label><span data-i18n="skInstrL">التعليمات</span><textarea id="skInstr" required></textarea></label>
+<div class="row"><button class="yes" data-i18n="skSave">حفظ المهارة</button><button type="button" id="skCancel" data-i18n="skCancel">إلغاء</button></div>
+</form>
+</section>
+<style>.lg{width:100%;border-collapse:collapse;font-size:14px}.lg td,.lg th{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}.lg td:last-child{overflow-wrap:anywhere}</style>
+<section id="log">
+<div class="bar"><button id="verify" data-i18n="verify">تحقق من سلامة السجل</button><span id="vres"></span></div>
+<table class="lg stack"><thead><tr><th data-i18n="thTime">الوقت</th><th data-i18n="thType">النوع</th><th data-i18n="thDetail">التفاصيل</th></tr></thead><tbody id="lrows"></tbody></table>
+</section>
+</main>
+<script src="config.js"></script>
+<script>window.WONBA_SERVER_AI = { url: (window.WONBA_API || "") + "/api/chat", key: "" };</script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
+<link rel="stylesheet" href="assets/app-theme.css">
+<script src="wonba-owner-models.js" defer></script>
+<script src="wonba-app.js"></script>
+</body>
+</html>

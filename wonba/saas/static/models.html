@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>النماذج — WONBA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<script src="/api.js" defer></script>
+<script src="/i18n.js" defer></script>
+<script src="/models.js" defer></script>
+</head>
+<body data-page="models">
+<header id="nav" class="nav"></header>
+<main class="stack">
+<h1 data-i18n="md_title"></h1>
+<p class="mute" data-i18n="md_sub"></p>
+<section class="card stack"><h2 data-i18n="md_platform"></h2><p class="mute" data-i18n="md_platform_note"></p><div id="tiers" class="grid"></div></section>
+<section class="stack"><h2 data-i18n="md_device"></h2>
+<div class="row"><label class="f inl"><span data-i18n="pg_device"></span><select id="dev"></select></label>
+  <button class="btn sm" id="refresh" type="button" data-i18n="pg_refresh"></button><span class="badge" id="sync"></span></div>
+<p class="msg" id="empty" role="status"></p>
+<p class="note" data-i18n="md_keys_note"></p>
+<div class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th data-i18n="md_provider"></th><th data-i18n="md_kind"></th><th data-i18n="md_where"></th><th data-i18n="md_tier"></th><th data-i18n="md_key"></th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</section>
+</main>
+<div id="toast" aria-live="polite"></div>
+<footer id="foot" class="foot"></footer>
+</body>
+</html>

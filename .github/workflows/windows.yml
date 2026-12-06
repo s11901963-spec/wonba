@@ -1,0 +1,40 @@
+name: windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+      WONBA_ALLOW_ADMIN: "1"        # hosted runners are elevated; WONBA refuses that by default
+      WONBA_TEST_CHROME: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-windows.txt -r requirements-dev.txt
+      - name: compileall
+        run: python -m compileall -q wonba tests
+      - name: Tests on real Windows (ConPTY, PowerShell, UI Automation, registry undo, OCR)
+        run: python -m pytest -q tests
+      - name: Benchmarks
+        run: python scripts/bench.py
+      - name: PyInstaller
+        run: python -m PyInstaller --noconfirm --distpath dist --workpath build packaging/wonba.spec
+      - name: Inno Setup installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WONBA-windows
+          path: |
+            dist/installer/
+            bench_results/

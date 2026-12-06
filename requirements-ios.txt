@@ -1,0 +1,2 @@
+# iPadOS (a-Shell): pure-Python packages only. Git without a git binary:
+dulwich>=0.22

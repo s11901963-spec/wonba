@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الإعدادات — WONBA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<script src="/api.js" defer></script>
+<script src="/i18n.js" defer></script>
+<script src="/settings.js" defer></script>
+</head>
+<body data-page="settings">
+<header id="nav" class="nav"></header>
+<main class="stack">
+<h1 data-i18n="st_title"></h1>
+<div class="grid">
+  <section class="card stack">
+    <h2 data-i18n="st_profile"></h2>
+    <p class="mute mono" id="email"></p>
+    <form id="pf" class="form">
+      <label class="f"><span data-i18n="st_name"></span><input name="name" maxlength="80" autocomplete="name"></label>
+      <label class="f"><span data-i18n="st_lang"></span><select name="locale"><option value="ar">العربية</option><option value="en">English</option></select></label>
+      <button class="btn primary" type="submit" data-i18n="st_save"></button><p class="msg" role="status"></p>
+    </form>
+    <div class="row"><strong data-i18n="st_theme"></strong><button class="btn sm" id="theme" type="button"></button></div>
+  </section>
+  <section class="card stack">
+    <h2 data-i18n="st_pw"></h2>
+    <form id="pw" class="form">
+      <label class="f"><span data-i18n="st_old"></span><input name="old" type="password" autocomplete="current-password" required></label>
+      <label class="f"><span data-i18n="st_new"></span><input name="new" type="password" autocomplete="new-password" required></label>
+      <label class="f"><span data-i18n="st_new2"></span><input name="new2" type="password" autocomplete="new-password" required></label>
+      <button class="btn primary" type="submit" data-i18n="st_save"></button><p class="msg" role="status"></p>
+    </form>
+  </section>
+</div>
+<section class="card stack">
+  <h2 data-i18n="st_sessions"></h2>
+  <div class="tblwrap"><table class="tbl"><thead><tr><th data-i18n="st_ua"></th><th data-i18n="st_ip"></th><th data-i18n="st_last"></th><th></th></tr></thead><tbody id="sess"></tbody></table></div>
+</section>
+<section class="card stack danger-zone">
+  <h2 data-i18n="st_danger"></h2><p class="mute" data-i18n="st_danger_p"></p>
+  <form id="del" class="form">
+    <label class="f"><span data-i18n="st_confirm_label"></span><input name="confirm" autocomplete="off" required dir="ltr"></label>
+    <label class="f"><span data-i18n="st_pw_confirm"></span><input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn danger" type="submit" data-i18n="st_delete"></button><p class="msg" role="status"></p>
+  </form>
+</section>
+</main>
+<div id="toast" aria-live="polite"></div>
+<footer id="foot" class="foot"></footer>
+</body>
+</html>

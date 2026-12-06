@@ -1,0 +1,19 @@
+{
+  "name": "webapp-testing",
+  "title": "Web app testing",
+  "description": "Test local web apps with Playwright: start servers, inspect the DOM, capture console logs and screenshots.",
+  "version": "c82f95b",
+  "triggers": [
+    "اختبار الموقع",
+    "اختبر الموقع",
+    "playwright",
+    "test website",
+    "webapp testing",
+    "e2e",
+    "اختبار واجهة"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "source": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/webapp-testing",
+  "license": "Apache-2.0"
+}

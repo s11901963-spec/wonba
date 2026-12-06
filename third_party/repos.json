@@ -1,0 +1,209 @@
+{
+  "note": "Reviewed repositories. Sources are NOT copied into WONBA; fetch them with scripts/fetch_third_party.(sh|ps1). Decision values: used-runtime | used-dependency | used-on-device | design-reference | candidate | not-integrated.",
+  "repos": [
+    {
+      "name": "llama.cpp",
+      "url": "https://github.com/ggml-org/llama.cpp",
+      "license": "MIT",
+      "language": "C/C++",
+      "uploaded": true,
+      "decision": "used-runtime",
+      "role": "Local inference server (llama-server, OpenAI-compatible API) - WONBA talks to it over HTTP; also built here from the uploaded source for protocol tests."
+    },
+    {
+      "name": "ollama",
+      "url": "https://github.com/ollama/ollama",
+      "license": "MIT",
+      "language": "Go",
+      "uploaded": true,
+      "decision": "used-runtime",
+      "role": "Default local model runtime on Windows (http://127.0.0.1:11434/v1); /api/tags, /api/show, /api/pull for model management."
+    },
+    {
+      "name": "pyautogui",
+      "url": "https://github.com/asweigart/pyautogui",
+      "license": "BSD-3-Clause",
+      "language": "Python",
+      "uploaded": true,
+      "decision": "used-dependency",
+      "role": "Mouse/keyboard/fail-safe corner (pip). Unicode typing on Windows uses SendInput instead because pyautogui.write is ASCII-only."
+    },
+    {
+      "name": "pywinauto",
+      "url": "https://github.com/pywinauto/pywinauto",
+      "license": "BSD-3-Clause",
+      "language": "Python",
+      "uploaded": false,
+      "decision": "used-dependency",
+      "role": "Windows UI Automation (UIA backend): windows, element trees, invoke/set value (pip, Windows only)."
+    },
+    {
+      "name": "FlaUI",
+      "url": "https://github.com/FlaUI/FlaUI",
+      "license": "MIT",
+      "language": "C#",
+      "uploaded": true,
+      "decision": "not-integrated",
+      "role": "Duplicates pywinauto's UIA layer and would need a .NET bridge; kept as a reference / possible future C# helper."
+    },
+    {
+      "name": "open-interpreter",
+      "url": "https://github.com/OpenInterpreter/open-interpreter",
+      "license": "Apache-2.0",
+      "language": "Rust (Codex fork)",
+      "uploaded": true,
+      "decision": "design-reference",
+      "role": "Current main is a fork of OpenAI Codex. Ideas used: exec-policy rules with match examples, sandbox design (restricted token, ConPTY). No code copied."
+    },
+    {
+      "name": "langgraph",
+      "url": "https://github.com/langchain-ai/langgraph",
+      "license": "MIT",
+      "language": "Python",
+      "uploaded": false,
+      "decision": "not-integrated",
+      "role": "Evaluated; WONBA uses a small explicit orchestrator with SQLite persistence to avoid the langchain-core dependency tree."
+    },
+    {
+      "name": "agent-framework",
+      "url": "https://github.com/microsoft/agent-framework",
+      "license": "MIT",
+      "language": "Python/.NET",
+      "uploaded": false,
+      "decision": "not-integrated",
+      "role": "Evaluated; overlaps with the orchestrator and is oriented to cloud model clients."
+    },
+    {
+      "name": "puck",
+      "url": "https://github.com/puckeditor/puck",
+      "license": "MIT",
+      "language": "TypeScript/React",
+      "uploaded": true,
+      "decision": "candidate",
+      "role": "Visual page editor candidate (React-only). Only one visual editor will be adopted."
+    },
+    {
+      "name": "onlook",
+      "url": "https://github.com/onlook-dev/onlook",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "uploaded": true,
+      "decision": "candidate",
+      "role": "Visual editor for React/Next.js apps; design reference."
+    },
+    {
+      "name": "grapesjs",
+      "url": "https://github.com/GrapesJS/grapesjs",
+      "license": "BSD-3-Clause",
+      "language": "TypeScript",
+      "uploaded": true,
+      "decision": "candidate",
+      "role": "Preferred visual editor candidate: framework-agnostic and works offline. Planned, not integrated yet."
+    },
+    {
+      "name": "openpyxl",
+      "url": "https://foss.heptapod.net/openpyxl/openpyxl",
+      "fetch": "pip:openpyxl",
+      "license": "MIT",
+      "language": "Python",
+      "uploaded": true,
+      "decision": "used-dependency",
+      "role": "Excel read/write for the excel skill (pip)."
+    },
+    {
+      "name": "exceljs",
+      "url": "https://github.com/exceljs/exceljs",
+      "license": "MIT",
+      "language": "JavaScript",
+      "uploaded": true,
+      "decision": "not-integrated",
+      "role": "Duplicates openpyxl for WONBA's needs."
+    },
+    {
+      "name": "univer",
+      "url": "https://github.com/dream-num/univer",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "uploaded": true,
+      "decision": "not-integrated",
+      "role": "Spreadsheet/doc UI engine; not needed while openpyxl covers Excel files."
+    },
+    {
+      "name": "OpenHands",
+      "url": "https://github.com/OpenHands/OpenHands",
+      "license": "MIT",
+      "language": "TypeScript/Python",
+      "uploaded": true,
+      "decision": "design-reference",
+      "role": "Uploaded snapshot is 'Agent Canvas' (control center for coding agents). Design reference only."
+    },
+    {
+      "name": "bolt.diy",
+      "url": "https://github.com/stackblitz-labs/bolt.diy",
+      "license": "MIT",
+      "language": "TypeScript",
+      "uploaded": true,
+      "decision": "design-reference",
+      "role": "In-browser AI web dev. Depends on @webcontainer/api whose commercial use is restricted - not adopted."
+    },
+    {
+      "name": "dyad",
+      "url": "https://github.com/dyad-sh/dyad",
+      "license": "Apache-2.0 (src/pro has a separate license)",
+      "language": "TypeScript/Electron",
+      "uploaded": true,
+      "decision": "design-reference",
+      "role": "Local app builder; never use code from src/pro."
+    },
+    {
+      "name": "aider",
+      "url": "https://github.com/Aider-AI/aider",
+      "license": "Apache-2.0",
+      "language": "Python",
+      "uploaded": true,
+      "decision": "design-reference",
+      "role": "Ideas used: SEARCH/REPLACE edit blocks, edit -> lint/test -> fix loop, repo map."
+    },
+    {
+      "name": "local-llm-ios",
+      "url": "https://github.com/Mesutcydev/ios-local-llm",
+      "license": "MIT (original code; see its THIRD_PARTY_NOTICES)",
+      "language": "Swift",
+      "uploaded": true,
+      "decision": "used-on-device",
+      "role": "On-device model server for iPad/iPhone: OpenAI-compatible API on :11434 with Bearer key; listener stops when the app is backgrounded."
+    },
+    {
+      "name": "AgentLab",
+      "url": "https://github.com/ServiceNow/AgentLab",
+      "license": "Apache-2.0",
+      "language": "Python",
+      "uploaded": true,
+      "decision": "reference",
+      "role": "Benchmark/experiment framework for web agents; reference for evaluating WONBA's browser agent later. Not merged (heavy research dependencies)."
+    },
+    {
+      "name": "agent-memory-store",
+      "url": "https://github.com/ (uploaded zip, author Linda Oraegbunam)",
+      "license": "MIT",
+      "language": "Python",
+      "uploaded": true,
+      "decision": "reference",
+      "role": "SQLite agent memory with TTL and forget(); WONBA already has an Arabic-aware SQLite memory, so its TTL/forget ideas are the reference, not a second engine. Uploaded twice (identical files)."
+    }
+  ],
+  "vendored": [
+    {
+      "name": "@xterm/xterm",
+      "version": "6.0.0",
+      "license": "MIT",
+      "path": "wonba/ui/static/vendor/xterm.js"
+    },
+    {
+      "name": "@xterm/addon-fit",
+      "version": "0.11.0",
+      "license": "MIT",
+      "path": "wonba/ui/static/vendor/addon-fit.js"
+    }
+  ]
+}

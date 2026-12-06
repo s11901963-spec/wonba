@@ -1,0 +1,18 @@
+-r requirements.txt
+pywinauto>=0.6.9
+pywinpty>=2.0.13
+pyautogui>=0.9.54
+openpyxl>=3.1
+dulwich>=0.22
+# Windows built-in OCR (Windows.Media.Ocr) through pywinrt
+winrt-runtime>=2.0
+winrt-Windows.Foundation>=2.0
+winrt-Windows.Foundation.Collections>=2.0
+winrt-Windows.Globalization>=2.0
+winrt-Windows.Graphics.Imaging>=2.0
+winrt-Windows.Media.Ocr>=2.0
+winrt-Windows.Storage.Streams>=2.0
+# real-browser website tests (uses the installed Edge/Chrome, no browser download needed)
+playwright>=1.40
+python-docx
+python-pptx

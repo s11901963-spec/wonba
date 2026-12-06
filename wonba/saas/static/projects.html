@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المشاريع — WONBA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<script src="/api.js" defer></script>
+<script src="/i18n.js" defer></script>
+<script src="/projects.js" defer></script>
+</head>
+<body data-page="projects">
+<header id="nav" class="nav"></header>
+<main class="stack">
+<h1 data-i18n="pr_title"></h1>
+<p class="mute" data-i18n="pr_sub"></p>
+<div class="row"><label class="f inl"><span data-i18n="pg_device"></span><select id="dev"></select></label>
+  <button class="btn sm" id="refresh" type="button" data-i18n="pg_refresh"></button><span class="badge" id="sync"></span></div>
+<p class="msg" id="empty" role="status"></p>
+<section class="card stack" id="send-card">
+  <h2 data-i18n="pr_send_t"></h2>
+  <form id="sendf" class="form">
+    <label class="f"><span data-i18n="pr_target"></span><select id="target" name="target"></select></label>
+    <label class="f"><textarea id="task" name="task" rows="3" maxlength="4000" required data-i18n-ph="pr_task_ph"></textarea></label>
+    <div class="row"><button class="btn primary" type="submit" data-i18n="pr_send"></button><a class="btn ghost" id="follow" href="/workspace" hidden data-i18n="pr_follow"></a></div>
+    <p class="msg" role="status"></p>
+  </form>
+</section>
+<section class="card stack"><h2 data-i18n="pr_code"></h2><div id="code" class="grid"></div></section>
+<section class="card stack"><h2 data-i18n="pr_pm"></h2><div id="pm"></div></section>
+</main>
+<div id="toast" aria-live="polite"></div>
+<footer id="foot" class="foot"></footer>
+</body>
+</html>

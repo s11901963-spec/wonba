@@ -1,0 +1,432 @@
+// WONBA server on Cloudflare Workers: accounts, fair daily limits, the five model levels and the
+// owner's model management. Data lives in D1; model keys live in Worker secrets or, when the owner
+// adds one from the site, encrypted (AES-GCM) in D1. Nothing here ever returns a key to a browser.
+import { z } from "zod";
+import { callModel, listGeminiModels, listOpenAIModels, DEFAULT_GEMINI_BASE, failure, tierFromName, TIERS } from "./models";
+import type { ChatBody, ChatInput, ChatOutcome, ModelKind, ModelRow, Tier } from "./models";
+
+export interface Env {
+  DB: D1Database;
+  ALLOWED_ORIGINS: string;
+  OWNER_KEY?: string;
+  ORCAROUTER_API_KEY?: string;
+  GOOGLE_API_KEY?: string;
+  KEY_SECRET?: string;
+}
+
+type Kind = "owner" | "user" | "anon";
+interface Caller { kind: Kind; subject: string; userId: number | null; email: string }
+
+const enc = new TextEncoder();
+const SESSION_DAYS = 30;
+const PBKDF2_ROUNDS = 100_000;
+
+/* ---------------- small helpers ---------------- */
+
+function b64(bytes: ArrayBuffer | Uint8Array): string {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let s = "";
+  for (const b of arr) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unb64(text: string): Uint8Array {
+  const s = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+async function sha256(text: string): Promise<string> {
+  return b64(await crypto.subtle.digest("SHA-256", enc.encode(text)));
+}
+function randomToken(bytes = 32): string {
+  return b64(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+function cors(req: Request, env: Env): Record<string, string> {
+  const origin = req.headers.get("origin") ?? "";
+  const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
+  const h: Record<string, string> = {
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-owner-key",
+    "Access-Control-Max-Age": "86400",
+    "Cache-Control": "no-store",
+    Vary: "Origin",
+  };
+  if (allowed.includes(origin)) h["Access-Control-Allow-Origin"] = origin;
+  return h;
+}
+function reply(req: Request, env: Env, status: number, body: unknown): Response {
+  return Response.json(body, { status, headers: cors(req, env) });
+}
+function fail(req: Request, env: Env, status: number, message: string): Response {
+  return reply(req, env, status, { error: { message } });
+}
+function ipOf(req: Request): string {
+  return req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+}
+
+const minuteHits = new Map<string, number[]>();
+function tooFast(key: string, max: number, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const recent = (minuteHits.get(key) ?? []).filter((t) => now - t < windowMs);
+  recent.push(now);
+  minuteHits.set(key, recent);
+  return recent.length > max;
+}
+
+/* ---------------- passwords, sessions, callers ---------------- */
+
+async function hashPassword(password: string, saltText?: string): Promise<string> {
+  const salt = saltText === undefined ? crypto.getRandomValues(new Uint8Array(16)) : unb64(saltText);
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ROUNDS }, key, 256);
+  return `pbkdf2$${PBKDF2_ROUNDS}$${b64(salt)}$${b64(bits)}`;
+}
+async function checkPassword(password: string, stored: string): Promise<boolean> {
+  const parts = stored.split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
+  return (await hashPassword(password, parts[2])) === stored;
+}
+async function newSession(env: Env, userId: number): Promise<string> {
+  const token = randomToken();
+  const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000).toISOString();
+  await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256(token), userId, expires).run();
+  return token;
+}
+async function isOwner(env: Env, key: string): Promise<boolean> {
+  return env.OWNER_KEY !== undefined && env.OWNER_KEY.length >= 8 && key.length > 0 && (await sha256(key)) === (await sha256(env.OWNER_KEY));
+}
+async function identify(req: Request, env: Env): Promise<Caller> {
+  if (await isOwner(env, req.headers.get("x-owner-key") ?? "")) return { kind: "owner", subject: "owner", userId: null, email: "" };
+  const auth = req.headers.get("authorization") ?? "";
+  if (auth.startsWith("Bearer ")) {
+    const row = await env.DB.prepare(
+      "SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?",
+    ).bind(await sha256(auth.slice(7).trim()), new Date().toISOString()).first<{ id: number; email: string }>();
+    if (row !== null) return { kind: "user", subject: `user:${row.id}`, userId: row.id, email: row.email };
+  }
+  return { kind: "anon", subject: `ip:${ipOf(req)}`, userId: null, email: "" };
+}
+
+/* ---------------- daily limits ---------------- */
+
+// A message costs its level's weight from the daily balance (deep thinking costs the owner more).
+type Weights = Record<Tier, number>;
+const DEFAULT_WEIGHTS: Readonly<Weights> = { max: 4, strong: 2, medium: 1, light: 1, fast: 1 };
+const LEVEL_AR: Readonly<Record<Tier, string>> = { max: "ماكس", strong: "قوي", medium: "متوسط", light: "خفيف", fast: "سريع" };
+interface Limits { limit_anon: number; limit_user: number; weights: Weights }
+
+async function limits(env: Env): Promise<Limits> {
+  const rows = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('limit_anon', 'limit_user') OR key LIKE 'weight_%'").all<{ key: string; value: string }>();
+  const get = (k: string, d: number): number => {
+    const v = Number(rows.results.find((r) => r.key === k)?.value);
+    return Number.isFinite(v) && v >= 0 ? Math.floor(v) : d;
+  };
+  const weights: Weights = {
+    max: get("weight_max", DEFAULT_WEIGHTS.max), strong: get("weight_strong", DEFAULT_WEIGHTS.strong),
+    medium: get("weight_medium", DEFAULT_WEIGHTS.medium), light: get("weight_light", DEFAULT_WEIGHTS.light),
+    fast: get("weight_fast", DEFAULT_WEIGHTS.fast),
+  };
+  return { limit_anon: get("limit_anon", 40), limit_user: get("limit_user", 600), weights };
+}
+async function usage(env: Env, caller: Caller): Promise<{ kind: Kind; used: number; limit: number | null } & Limits> {
+  const all = await limits(env);
+  if (caller.kind === "owner") return { kind: "owner", used: 0, limit: null, ...all };
+  const limit = caller.kind === "user" ? all.limit_user : all.limit_anon;
+  const row = await env.DB.prepare("SELECT count FROM usage WHERE day = ? AND subject = ?").bind(today(), caller.subject).first<{ count: number }>();
+  return { kind: caller.kind, used: row?.count ?? 0, limit, ...all };
+}
+// Takes `weight` from today's balance in one statement, only if it stays within the limit; null when it would not.
+async function spend(env: Env, caller: Caller, weight: number, limit: number): Promise<number | null> {
+  const row = await env.DB.prepare(
+    "INSERT INTO usage (day, subject, count) SELECT ?1, ?2, ?3 WHERE ?3 <= ?4 " +
+      "ON CONFLICT (day, subject) DO UPDATE SET count = usage.count + excluded.count WHERE usage.count + excluded.count <= ?4 RETURNING count",
+  ).bind(today(), caller.subject, weight, limit).first<{ count: number }>();
+  return row === null ? null : row.count;
+}
+async function refund(env: Env, caller: Caller, weight: number): Promise<void> {
+  await env.DB.prepare("UPDATE usage SET count = max(0, count - ?) WHERE day = ? AND subject = ?").bind(weight, today(), caller.subject).run();
+}
+
+/* ---------------- model keys and tiers ---------------- */
+
+interface StoredModel {
+  id: number; tier: Tier; kind: ModelKind; base_url: string; model: string;
+  key_ref: string; key_enc: string; enabled: number; priority: number; note: string;
+}
+
+async function aesKey(env: Env): Promise<CryptoKey> {
+  if (env.KEY_SECRET === undefined || env.KEY_SECRET.length < 16) throw new Error("KEY_SECRET missing");
+  const raw = await crypto.subtle.digest("SHA-256", enc.encode(env.KEY_SECRET));
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+async function sealKey(env: Env, value: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const box = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(env), enc.encode(value));
+  return `${b64(iv)}.${b64(box)}`;
+}
+async function openKey(env: Env, sealed: string): Promise<string | null> {
+  const [iv, box] = sealed.split(".");
+  if (iv === undefined || box === undefined) return null;
+  try {
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await aesKey(env), unb64(box));
+    return new TextDecoder().decode(plain);
+  } catch {
+    return null;
+  }
+}
+async function keyOf(env: Env, m: StoredModel): Promise<string | null> {
+  if (m.key_ref.startsWith("env:")) {
+    const name = m.key_ref.slice(4);
+    const value = name === "ORCAROUTER_API_KEY" ? env.ORCAROUTER_API_KEY : name === "GOOGLE_API_KEY" ? env.GOOGLE_API_KEY : undefined;
+    return value !== undefined && value !== "" ? value : null;
+  }
+  return m.key_enc === "" ? null : openKey(env, m.key_enc);
+}
+function asRow(m: StoredModel): ModelRow {
+  return { id: m.id, tier: m.tier, kind: m.kind, base_url: m.base_url, model: m.model, key_name: m.key_ref, enabled: m.enabled === 1, priority: m.priority, note: m.note };
+}
+async function allModels(env: Env): Promise<StoredModel[]> {
+  return (await env.DB.prepare("SELECT * FROM models ORDER BY priority DESC, id ASC").all<StoredModel>()).results;
+}
+async function runModel(env: Env, m: StoredModel, input: ChatInput): Promise<ChatOutcome> {
+  const key = await keyOf(env, m);
+  const out = key === null ? failure(500, "missing_key", { started: Date.now(), model: m.model }) : await callModel(asRow(m), key, input);
+  await env.DB.prepare("INSERT INTO model_log (tier, model_id, ok, status, ms, resolved_model, error) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(m.tier, m.id, out.ok ? 1 : 0, out.status, out.ms, out.resolvedModel.slice(0, 120), out.error.slice(0, 120)).run();
+  return out;
+}
+// The tier's enabled models in priority order until one answers (the owner's own backups).
+async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOutcome | null> {
+  const rows = (await allModels(env)).filter((m) => m.tier === tier && m.enabled === 1);
+  let last: ChatOutcome | null = null;
+  for (const m of rows) {
+    last = await runModel(env, m, input);
+    if (last.ok) return last;
+  }
+  return last;
+}
+
+/* ---------------- request schemas ---------------- */
+
+const chatBody = z.object({
+  model: z.string().optional(),
+  messages: z.array(z.unknown()).max(400),
+  tools: z.array(z.unknown()).max(200).optional(),
+  temperature: z.number().optional(),
+  max_tokens: z.number().int().positive().max(32_768).optional(),
+});
+const credentials = z.object({ email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(8).max(200) });
+const httpsUrl = z.string().max(300).regex(/^https:\/\/\S+$/);
+const modelName = z.string().max(120).regex(/^[\w.:/@+-]*$/);
+const apiKey = z.string().min(8).max(400).regex(/^\S+$/);
+const weight = z.number().int().min(0).max(100);
+const ownerAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("check") }),
+  z.object({ action: z.literal("add"), tier: z.enum(TIERS), kind: z.enum(["openai", "gemini"]),
+    base_url: z.union([httpsUrl, z.literal("")]), model: modelName, api_key: apiKey, note: z.string().max(80).optional() }),
+  z.object({ action: z.literal("update"), id: z.number().int().positive(), tier: z.enum(TIERS).optional(), base_url: z.union([httpsUrl, z.literal("")]).optional(),
+    model: modelName.optional(), enabled: z.boolean().optional(), priority: z.number().int().min(-100).max(100).optional(),
+    note: z.string().max(80).optional(), api_key: apiKey.optional() }),
+  z.object({ action: z.literal("delete"), id: z.number().int().positive() }),
+  z.object({ action: z.literal("test"), id: z.number().int().positive() }),
+  z.object({ action: z.literal("remote_models"), id: z.number().int().positive() }),
+  z.object({ action: z.literal("limits"), limit_anon: z.number().int().min(0).max(100_000), limit_user: z.number().int().min(0).max(1_000_000),
+    weights: z.object({ max: weight, strong: weight, medium: weight, light: weight, fast: weight }).partial().optional() }),
+]);
+
+async function body(req: Request): Promise<unknown> {
+  const text = await req.text();
+  if (text.length > 2_000_000) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function firstReply(b: ChatBody): string {
+  const r = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string().nullable().optional() }).optional() })) }).safeParse(b);
+  return r.success ? (r.data.choices[0]?.message?.content ?? "") : "";
+}
+async function testModel(env: Env, m: StoredModel): Promise<Record<string, unknown>> {
+  const o = await runModel(env, m, { messages: [{ role: "user", content: "ردّ بكلمة واحدة فقط: تم" }], max_tokens: 256 });
+  return { configured: true, ok: o.ok, status: o.status, ms: o.ms, model: o.resolvedModel, error: o.error, reply: o.ok ? firstReply(o.body).slice(0, 80) : "" };
+}
+
+/* ---------------- handlers ---------------- */
+
+async function handleChat(req: Request, env: Env): Promise<Response> {
+  if (tooFast(`chat:${ipOf(req)}`, 60)) return fail(req, env, 429, "تم تجاوز حد الطلبات (60 طلباً في الدقيقة). حاول بعد قليل.");
+  const parsed = chatBody.safeParse(await body(req));
+  if (!parsed.success) return fail(req, env, 400, "طلب غير صالح.");
+  const caller = await identify(req, env);
+  const name = parsed.data.model ?? "";
+  const tier = tierFromName(name) ?? "medium";
+  const all = await limits(env);
+  const cost = caller.kind === "owner" ? 0 : all.weights[tier];
+  if (cost > 0) {
+    const limit = caller.kind === "user" ? all.limit_user : all.limit_anon;
+    if ((await spend(env, caller, cost, limit)) === null) {
+      const base = caller.kind === "user" ? "وصلت للحد اليومي لحسابك. يتجدد رصيدك غداً." : "وصلت للحد اليومي للزوار. أنشئ حساباً مجانياً للحصول على المزيد.";
+      return fail(req, env, 429, cost > 1 ? `${base} مستوى «${LEVEL_AR[tier]}» يحسب ${String(cost)} من الرصيد؛ جرّب مستوى أخف.` : base);
+    }
+  }
+  const out = await routeChat(env, tier, parsed.data);
+  if (cost > 0 && (out === null || !out.ok)) await refund(env, caller, cost);   // no answer, no charge
+  if (out === null) return fail(req, env, 503, "لا يوجد نموذج مفعّل لهذا المستوى بعد.");
+  return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);
+}
+
+async function handleAuth(req: Request, env: Env, path: string): Promise<Response> {
+  if (path === "/api/auth/me") {
+    const c = await identify(req, env);
+    if (c.kind !== "user") return fail(req, env, 401, "لست مسجّلاً الدخول.");
+    const row = await env.DB.prepare("SELECT created_at FROM users WHERE id = ?").bind(c.userId).first<{ created_at: string }>();
+    return reply(req, env, 200, { email: c.email, created_at: row?.created_at ?? "", usage: await usage(env, c) });
+  }
+  if (req.method !== "POST") return fail(req, env, 405, "طريقة غير مسموحة.");
+  if (tooFast(`auth:${ipOf(req)}`, 10)) return fail(req, env, 429, "محاولات كثيرة؛ انتظر دقيقة ثم حاول.");
+  if (path === "/api/auth/logout") {
+    const auth = req.headers.get("authorization") ?? "";
+    if (auth.startsWith("Bearer ")) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(auth.slice(7).trim())).run();
+    return reply(req, env, 200, { ok: true });
+  }
+  if (path === "/api/auth/password") {
+    const c = await identify(req, env);
+    if (c.kind !== "user") return fail(req, env, 401, "لست مسجّلاً الدخول.");
+    const p = z.object({ current: z.string().max(200), next: z.string().min(8).max(200) }).safeParse(await body(req));
+    if (!p.success) return fail(req, env, 400, "كلمة المرور الجديدة 8 أحرف على الأقل.");
+    const row = await env.DB.prepare("SELECT pass FROM users WHERE id = ?").bind(c.userId).first<{ pass: string }>();
+    if (row === null || !(await checkPassword(p.data.current, row.pass))) return fail(req, env, 403, "كلمة المرور الحالية غير صحيحة.");
+    await env.DB.prepare("UPDATE users SET pass = ? WHERE id = ?").bind(await hashPassword(p.data.next), c.userId).run();
+    return reply(req, env, 200, { ok: true });
+  }
+  const cred = credentials.safeParse(await body(req));
+  if (!cred.success) return fail(req, env, 400, "اكتب إيميلاً صحيحاً وكلمة مرور من 8 أحرف على الأقل.");
+  const { email, password } = cred.data;
+  if (path === "/api/auth/signup") {
+    const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+    if (exists !== null) return fail(req, env, 409, "هذا الإيميل مسجّل من قبل؛ سجّل الدخول بدلاً من ذلك.");
+    const row = await env.DB.prepare("INSERT INTO users (email, pass) VALUES (?, ?) RETURNING id").bind(email, await hashPassword(password)).first<{ id: number }>();
+    if (row === null) return fail(req, env, 500, "تعذّر إنشاء الحساب.");
+    return reply(req, env, 200, { token: await newSession(env, row.id), email });
+  }
+  if (path === "/api/auth/login") {
+    const row = await env.DB.prepare("SELECT id, pass FROM users WHERE email = ?").bind(email).first<{ id: number; pass: string }>();
+    if (row === null || !(await checkPassword(password, row.pass))) return fail(req, env, 401, "الإيميل أو كلمة المرور غير صحيحة.");
+    return reply(req, env, 200, { token: await newSession(env, row.id), email });
+  }
+  return fail(req, env, 404, "غير موجود.");
+}
+
+async function handleOwner(req: Request, env: Env, path: string): Promise<Response> {
+  const ip = ipOf(req);
+  if (tooFast(`ownerfail:${ip}`, 10, 600_000) && !(await isOwner(env, req.headers.get("x-owner-key") ?? ""))) {
+    return fail(req, env, 429, "محاولات كثيرة. حاول بعد عشر دقائق.");
+  }
+  if (!(await isOwner(env, req.headers.get("x-owner-key") ?? ""))) return fail(req, env, 403, "مفتاح المالك غير صحيح.");
+  minuteHits.delete(`ownerfail:${ip}`);
+  if (path === "/api/owner/selftest") {
+    const rows = (await allModels(env)).filter((m) => m.enabled === 1);
+    const out: Record<string, unknown> = {};
+    for (const tier of TIERS) {
+      const m = rows.find((r) => r.tier === tier);
+      out[tier] = m === undefined ? { configured: false } : await testModel(env, m);
+    }
+    return reply(req, env, 200, { selftest: out });
+  }
+  if (req.method === "GET") {
+    const rows = await allModels(env);
+    const models = await Promise.all(rows.map(async (m) => {
+      const key = await keyOf(env, m);
+      return { id: m.id, tier: m.tier, kind: m.kind, base_url: m.base_url, model: m.model, enabled: m.enabled === 1, priority: m.priority, note: m.note, key_hint: key === null ? "" : `…${key.slice(-4)}` };
+    }));
+    const recent = (await env.DB.prepare("SELECT created_at, tier, model_id, ok, status, ms, resolved_model, error FROM model_log ORDER BY id DESC LIMIT 15").all()).results;
+    return reply(req, env, 200, { models, recent, limits: await limits(env), users: (await env.DB.prepare("SELECT count(*) AS n FROM users").first<{ n: number }>())?.n ?? 0 });
+  }
+  const a = ownerAction.safeParse(await body(req));
+  if (!a.success) return fail(req, env, 400, "بيانات غير صالحة: تأكد من الرابط (https) واسم النموذج والمفتاح.");
+  const act = a.data;
+  const find = async (id: number): Promise<StoredModel | null> => (await allModels(env)).find((m) => m.id === id) ?? null;
+  try {
+    switch (act.action) {
+      case "check":
+        return reply(req, env, 200, { ok: true });
+      case "limits": {
+        const put = (k: string, v: number): D1PreparedStatement =>
+          env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(k, String(v));
+        const stmts = [put("limit_anon", act.limit_anon), put("limit_user", act.limit_user)];
+        for (const t of TIERS) {
+          const w = act.weights?.[t];
+          if (w !== undefined) stmts.push(put(`weight_${t}`, w));
+        }
+        await env.DB.batch(stmts);
+        return reply(req, env, 200, { ok: true });
+      }
+      case "add": {
+        if (act.kind === "openai" && (act.base_url === "" || act.model === "")) return fail(req, env, 400, "النموذج المتوافق مع OpenAI يحتاج رابط الخدمة واسم النموذج.");
+        const base = act.kind === "gemini" && act.base_url === "" ? DEFAULT_GEMINI_BASE : act.base_url.replace(/\/+$/, "");
+        const row = await env.DB.prepare("INSERT INTO models (tier, kind, base_url, model, key_ref, key_enc, priority, note) VALUES (?, ?, ?, ?, 'enc', ?, 20, ?) RETURNING id")
+          .bind(act.tier, act.kind, base, act.model, await sealKey(env, act.api_key), act.note ?? "").first<{ id: number }>();
+        return reply(req, env, 200, { id: row?.id ?? 0 });
+      }
+      case "update": {
+        const m = await find(act.id);
+        if (m === null) return fail(req, env, 404, "النموذج غير موجود.");
+        await env.DB.prepare(
+          "UPDATE models SET tier = ?, base_url = ?, model = ?, enabled = ?, priority = ?, note = ?, key_ref = ?, key_enc = ?, updated_at = datetime('now') WHERE id = ?",
+        ).bind(
+          act.tier ?? m.tier, act.base_url ?? m.base_url, act.model ?? m.model, act.enabled === undefined ? m.enabled : act.enabled ? 1 : 0,
+          act.priority ?? m.priority, act.note ?? m.note, act.api_key === undefined ? m.key_ref : "enc",
+          act.api_key === undefined ? m.key_enc : await sealKey(env, act.api_key), m.id,
+        ).run();
+        return reply(req, env, 200, { ok: true });
+      }
+      case "delete":
+        await env.DB.prepare("DELETE FROM models WHERE id = ?").bind(act.id).run();
+        return reply(req, env, 200, { ok: true });
+      case "test": {
+        const m = await find(act.id);
+        return m === null ? fail(req, env, 404, "النموذج غير موجود.") : reply(req, env, 200, await testModel(env, m));
+      }
+      case "remote_models": {
+        const m = await find(act.id);
+        if (m === null) return fail(req, env, 404, "النموذج غير موجود.");
+        const key = await keyOf(env, m);
+        if (key === null) return reply(req, env, 200, { ids: [] });
+        const list = m.kind === "gemini" ? await listGeminiModels(m.base_url || DEFAULT_GEMINI_BASE, key) : await listOpenAIModels(m.base_url, key);
+        return list.status === 200 ? reply(req, env, 200, { ids: list.names.slice(0, 300) }) : fail(req, env, 502, `رفض المزوّد طلب القائمة (${list.status}).`);
+      }
+    }
+  } catch (e) {
+    return fail(req, env, 502, e instanceof Error && e.message === "KEY_SECRET missing" ? "سر التشفير غير مضبوط على الخادم." : "تعذّر تنفيذ الطلب.");
+  }
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req, env) });
+    try {
+      if (path === "/" || path === "/health") return reply(req, env, 200, { ok: true, service: "wonba-api" });
+      if (path === "/api/chat" && req.method === "POST") return await handleChat(req, env);
+      if (path === "/api/usage") return reply(req, env, 200, await usage(env, await identify(req, env)));
+      if (path === "/api/levels") {
+        // what a customer may pick: the level, whether it is served now and what it costs; never the model
+        const live = (await allModels(env)).filter((m) => m.enabled === 1);
+        const all = await limits(env);
+        return reply(req, env, 200, {
+          default: "medium",
+          levels: TIERS.map((t) => ({ id: t, available: live.some((m) => m.tier === t), weight: all.weights[t] })),
+        });
+      }
+      if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);
+      if (path.startsWith("/api/owner/")) return await handleOwner(req, env, path);
+      return fail(req, env, 404, "غير موجود.");
+    } catch {
+      return fail(req, env, 500, "خطأ في الخادم. حاول بعد قليل.");
+    }
+  },
+} satisfies ExportedHandler<Env>;

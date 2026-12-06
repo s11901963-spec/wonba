@@ -1,0 +1,104 @@
+# Builds the WONBA desktop app on real Windows and Linux machines, smoke-tests every package,
+# and publishes them as a GitHub Release (the website's download buttons point at the latest one).
+# Release: push a tag like v0.1.0.  Trial build without a release: run this workflow by hand.
+name: build-and-release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04          # older glibc = runs on more distributions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        if: startsWith(github.ref, 'refs/tags/v')
+      - run: python -m pip install -r requirements.txt pyinstaller pytest
+      - name: Test suite
+        run: python -m pytest -q tests -p no:cacheprovider
+      - name: Build app
+        run: pyinstaller --noconfirm packaging/wonba.spec
+      - name: Smoke test (folder)
+        run: python packaging/smoke.py dist/WONBA/WONBA
+      - name: Packages (.tar.gz, .deb, AppImage)
+        run: VERSION="${VERSION:-0.0.0}" bash packaging/linux/build.sh
+      - name: Smoke test (AppImage)
+        run: python packaging/smoke.py dist/WONBA-Linux-x86_64.AppImage
+      - name: Smoke test (.deb, installed)
+        run: |
+          sudo apt-get install -y ./dist/WONBA-Linux-amd64.deb
+          python packaging/smoke.py /usr/bin/wonba
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/WONBA-Linux-x86_64.AppImage
+            dist/WONBA-Linux-amd64.deb
+            dist/WONBA-Linux-x86_64.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        shell: bash
+        if: startsWith(github.ref, 'refs/tags/v')
+      - run: python -m pip install -r requirements-windows.txt pyinstaller pytest
+      - name: Test suite on Windows (report attached to the release)
+        shell: bash
+        continue-on-error: true
+        run: python -m pytest -q -rfE tests -p no:cacheprovider > dist-tests.txt 2>&1; tail -40 dist-tests.txt
+      - name: Build app
+        run: pyinstaller --noconfirm packaging/wonba.spec
+      - name: Smoke test (portable)
+        run: python packaging/smoke.py dist/WONBA/WONBA.exe
+      - name: Portable zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/WONBA -DestinationPath dist/WONBA-Windows-x64.zip
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $env:WONBA_VERSION = if ($env:VERSION) { $env:VERSION } else { "0.0.0" }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows\wonba.iss
+      - name: Smoke test (silent install for this user, then run)
+        shell: pwsh
+        run: |
+          Start-Process -FilePath dist\WONBA-Windows-x64-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
+          python packaging/smoke.py "$env:LOCALAPPDATA\Programs\WONBA\WONBA.exe"
+      - run: Move-Item dist-tests.txt dist/WONBA-Windows-tests.txt
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/WONBA-Windows-x64-Setup.exe
+            dist/WONBA-Windows-x64.zip
+            dist/WONBA-Windows-tests.txt
+
+  release:
+    needs: [linux, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: cd out && sha256sum WONBA-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          make_latest: "true"
+          body: |
+            WONBA ${{ github.ref_name }}
+            - Windows: WONBA-Windows-x64-Setup.exe (installer, no administrator rights) or WONBA-Windows-x64.zip (portable).
+            - Linux: WONBA-Linux-x86_64.AppImage (any distribution), WONBA-Linux-amd64.deb (Ubuntu/Debian) or the .tar.gz.
+            Every package was started and answered on a real machine before this release (smoke test). Checksums: SHA256SUMS.txt.

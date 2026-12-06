@@ -1,0 +1,20 @@
+{
+  "name": "excel",
+  "title": "Excel files",
+  "description": "Read and write .xlsx workbooks locally with openpyxl.",
+  "version": "0.1",
+  "triggers": [
+    "excel",
+    "اكسل",
+    "إكسل",
+    "xlsx",
+    "spreadsheet",
+    "جدول بيانات",
+    "sheet",
+    "ورقة عمل"
+  ],
+  "requires": [
+    "openpyxl"
+  ],
+  "enabled_by_default": true
+}

@@ -1,0 +1,22 @@
+{
+  "name": "windows-automation",
+  "title": "Windows desktop automation",
+  "description": "Operate desktop apps through UI Automation first, pixels last.",
+  "version": "0.1",
+  "triggers": [
+    "نافذة",
+    "نافذه",
+    "window",
+    "اضغط",
+    "انقر",
+    "click",
+    "شاشة",
+    "شاشه",
+    "screen",
+    "notepad",
+    "المفكرة",
+    "desktop"
+  ],
+  "requires": [],
+  "enabled_by_default": true
+}

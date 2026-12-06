@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أجهزتي — WONBA</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<style>
+:root{--dv-p:var(--primary,#5b21b6);--dv-b:var(--accent,#2563eb);--dv-bg:var(--bg,#0f0b1e);--dv-card:var(--card,#1a1430);--dv-ink:var(--ink,#ece9f6);--dv-mute:var(--muted,#a59fc0);--dv-line:var(--line,#2d2550);--dv-ok:#22c55e;--dv-bad:#ef4444}
+.dv{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,32px);color:var(--dv-ink)}
+.dv h1{font-size:clamp(26px,4vw,38px);margin:0 0 6px}.dv p.sub{color:var(--dv-mute);margin:0 0 22px}
+.dv .card{background:var(--dv-card);border:1px solid var(--dv-line);border-radius:16px;padding:18px;margin-bottom:18px}
+.dv button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--dv-line);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.dv button.pri{background:linear-gradient(135deg,var(--dv-p),var(--dv-b));border:0;color:#fff;font-weight:600}
+.dv button.bad{border-color:var(--dv-bad);color:var(--dv-bad)}
+.dv .code{font:600 clamp(28px,6vw,44px)/1.1 ui-monospace,monospace;letter-spacing:.12em;direction:ltr;margin:12px 0}
+.dv pre{direction:ltr;text-align:left;background:#0b0816;border:1px solid var(--dv-line);border-radius:10px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dv table{width:100%;border-collapse:collapse}.dv td,.dv th{padding:10px;border-bottom:1px solid var(--dv-line);text-align:start;vertical-align:middle}
+.dv .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px;background:var(--dv-mute)}
+.dv .dot.on{background:var(--dv-ok)}.dv .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dv input{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--dv-line);background:transparent;color:inherit;font:inherit}
+.dv .msg{color:var(--dv-mute);font-size:14px;min-height:1.4em}
+@media(max-width:640px){.dv thead{display:none}.dv tr{display:grid;padding:10px 0;border-bottom:1px solid var(--dv-line)}.dv td{border:0;padding:4px 0}}
+</style>
+</head>
+<body>
+<main class="dv">
+  <h1>أجهزتي</h1>
+  <p class="sub">اربط كمبيوترك بحسابك لينفّذ WONBA مهامك عليه. الجهاز يتصل بالمنصة من جهته فقط، ولا يُفتح أي منفذ على كمبيوترك.</p>
+
+  <section class="card">
+    <h2 style="margin-top:0">ربط جهاز جديد</h2>
+    <div class="row"><button class="pri" id="newCode">إنشاء رمز ربط</button><span class="msg" id="codeMsg"></span></div>
+    <div id="codeBox" hidden>
+      <div class="code" id="code"></div>
+      <p>على الكمبيوتر الذي تريد ربطه، بعد تثبيت WONBA، شغّل:</p>
+      <pre id="cmdPair"></pre>
+      <div class="row"><button id="copyPair">نسخ الأمر</button></div>
+      <p>ثم شغّل الوكيل ليبقى متصلاً ويستقبل المهام:</p>
+      <pre>wonba device run</pre>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">الأجهزة المرتبطة</h2><button id="refresh">تحديث</button></div>
+    <table><thead><tr><th>الجهاز</th><th>النظام</th><th>الحالة</th><th>آخر اتصال</th><th>إجراءات</th></tr></thead><tbody id="list"></tbody></table>
+    <p class="msg" id="listMsg"></p>
+  </section>
+</main>
+<script src="/api.js"></script>
+<script src="/devices.js"></script>
+<script src="/i18n.js" defer></script>
+</body>
+</html>

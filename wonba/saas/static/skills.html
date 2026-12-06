@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المهارات — WONBA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<script src="/api.js" defer></script>
+<script src="/i18n.js" defer></script>
+<script src="/skills.js" defer></script>
+</head>
+<body data-page="skills">
+<header id="nav" class="nav"></header>
+<main class="stack">
+<h1 data-i18n="sk_title"></h1>
+<p class="mute" data-i18n="sk_sub"></p>
+<div class="row"><label class="f inl"><span data-i18n="pg_device"></span><select id="dev"></select></label>
+  <button class="btn sm" id="refresh" type="button" data-i18n="pg_refresh"></button><span class="badge" id="sync"></span></div>
+<p class="msg" id="empty" role="status"></p>
+<p class="note" data-i18n="sk_note"></p>
+<section class="card stack">
+  <label class="f"><span data-i18n="sk_search"></span><input id="q" type="search" autocomplete="off"></label>
+  <div class="tblwrap"><table class="tbl"><thead><tr><th data-i18n="sk_name"></th><th data-i18n="sk_desc"></th><th data-i18n="sk_source"></th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</main>
+<div id="toast" aria-live="polite"></div>
+<footer id="foot" class="foot"></footer>
+</body>
+</html>

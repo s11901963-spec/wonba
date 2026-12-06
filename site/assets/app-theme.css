@@ -1,0 +1,22 @@
+/* WONBA chat: calm chat-app layout (side bar, centred conversation, roomy composer), WONBA colours. */
+:root{--bg:#0d0e1a;--panel:#15172a;--panel2:#1c1f38;--ink:#ecebf7;--mute:#a3a6c4;--line:#ffffff17;--pri:#7c3aed;--blu:#2563eb;--acc:#8b5cf6;--glow:#7c3aed22}
+:root[data-theme=light]{--bg:#f7f6fb;--panel:#ffffff;--panel2:#f0eefa;--ink:#18162b;--mute:#5f5b78;--line:#e3e0f0;--glow:#7c3aed12}
+body{background:var(--bg)!important}
+header{border-bottom:1px solid var(--line)!important;background:color-mix(in srgb,var(--bg) 85%,transparent)!important;backdrop-filter:blur(8px)}
+header .dl-link{order:-1;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;text-decoration:none;color:#fff;font-size:14px;font-weight:600;background:linear-gradient(90deg,var(--pri),var(--blu))}
+header .home-link{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+#msgs{max-width:780px;margin-inline:auto;width:100%}
+#msgs .m{border-radius:16px}
+#composer{max-width:780px;margin:0 auto 14px!important;width:calc(100% - 24px);border:1px solid var(--line)!important;border-radius:22px!important;background:var(--panel)!important;box-shadow:0 10px 40px #0000002e;padding:8px!important}
+#composer textarea{border:0!important;background:transparent!important;min-height:52px}
+#composer button#send{border:0!important;border-radius:14px!important;background:linear-gradient(90deg,var(--pri),var(--blu))!important;color:#fff!important}
+#quick{max-width:780px;margin-inline:auto!important;justify-content:center}
+#quick button{border-radius:999px!important;background:transparent!important}
+@media (min-width:1000px){
+  body{display:grid!important;grid-template-columns:232px 1fr;grid-template-rows:auto auto 1fr}
+  header,#banner{grid-column:1/-1}
+  nav#tabs{grid-row:3;grid-column:1;flex-direction:column!important;align-items:stretch!important;gap:4px!important;padding:14px 10px!important;border-inline-end:1px solid var(--line);border-bottom:0!important;overflow:auto;background:color-mix(in srgb,var(--panel) 60%,transparent)}
+  nav#tabs button{justify-content:flex-start;border:0!important;background:transparent!important;text-align:start}
+  nav#tabs button.sel,nav#tabs button:hover{background:var(--panel2)!important}
+  main{grid-row:3;grid-column:2;min-height:0}
+}

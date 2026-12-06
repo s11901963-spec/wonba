@@ -1,0 +1,23 @@
+{
+  "name": "frontend-design",
+  "title": "Frontend design",
+  "description": "Distinctive, production-grade web UI design guidance (typography, color, layout, motion).",
+  "version": "c82f95b",
+  "triggers": [
+    "موقع",
+    "واجهة",
+    "تصميم",
+    "صفحة هبوط",
+    "website",
+    "landing",
+    "frontend",
+    "ui design",
+    "web design",
+    "css",
+    "react"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "source": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design",
+  "license": "Apache-2.0"
+}

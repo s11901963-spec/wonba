@@ -1,0 +1,694 @@
+"""Local web UI server: stdlib HTTP + Server-Sent Events. Bound to 127.0.0.1, token protected."""
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+import re
+import secrets
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from .. import __version__
+from ..core.redact import redact
+from ..core.risk import assess_path, norm_path
+
+STATIC = Path(__file__).resolve().parent / "static"
+MAX_BODY = 2 * 1024 * 1024
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "connect-src 'self'; frame-src http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; "
+       "form-action 'self'; frame-ancestors 'none'")
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+
+ROUTES: list = []
+
+
+def route(method: str, pattern: str):
+    def deco(fn):
+        ROUTES.append((method, re.compile(pattern), fn))
+        return fn
+    return deco
+
+
+class ModuleMissing(Exception):
+    pass
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+class UIServer:
+    def __init__(self, app, host: str | None = None, port: int | None = None, token: str | None = None):
+        self.app = app
+        self.host = host or app.settings.get("ui.host", "127.0.0.1")
+        self.port = app.settings.get("ui.port", 8765) if port is None else port
+        self.token = token or secrets.token_urlsafe(24)
+        self.httpd = None
+        self._closing = False
+
+    def start(self):
+        handler = type("WonbaHandler", (_Handler,), {"ui": self})
+        try:
+            self.httpd = _Server((self.host, self.port), handler)
+        except OSError:
+            if self.port == 0:
+                raise
+            self.httpd = _Server((self.host, 0), handler)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.25},
+                         daemon=True, name="wonba-ui").start()
+        self.app.audit.record("ui_start", host=self.host, port=self.port)
+        return self
+
+    @property
+    def base(self) -> str:
+        h = "127.0.0.1" if self.host in ("", "0.0.0.0", "127.0.0.1") else self.host
+        return f"http://{h}:{self.port}"
+
+    @property
+    def url(self) -> str:
+        return f"{self.base}/?token={self.token}"
+
+    def allowed_hosts(self) -> set:
+        p = self.port
+        return {f"127.0.0.1:{p}", f"localhost:{p}", f"[::1]:{p}", f"{self.host}:{p}"}
+
+    def stop(self):
+        self._closing = True
+        if self.httpd:
+            self.httpd.shutdown()
+            self.httpd.server_close()
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server_version = "WONBA"
+    sys_version = ""
+    ui: UIServer = None
+
+    def log_message(self, fmt, *args):  # keep the console clean; the audit log is the record
+        pass
+
+    # ------------------------------------------------------------------ plumbing
+    @property
+    def app(self):
+        return self.ui.app
+
+    def do_GET(self):
+        self._dispatch("GET")
+
+    def do_POST(self):
+        self._dispatch("POST")
+
+    def do_PUT(self):
+        self._send(405, b"method not allowed", "text/plain")
+
+    do_DELETE = do_PATCH = do_PUT
+
+    # ---- cross-origin bridge: a hosted WONBA page (e.g. *.lovable.app) may drive this engine WITH the token
+    def _remote_origin(self) -> str:
+        import fnmatch
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin or not self._host_ok():
+            return ""
+        pats = self.app.settings.get("ui.allowed_origins", ["https://*.lovable.app"]) or []
+        return origin if any(fnmatch.fnmatch(origin.lower(), str(pt).lower()) for pt in pats) else ""
+
+    def _cors(self):
+        o = self._remote_origin()
+        if o:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def do_OPTIONS(self):
+        o = self._remote_origin()
+        self.send_response(204 if o else 403)
+        if o:
+            self._cors()
+            self.send_header("Access-Control-Allow-Headers", "X-WONBA-Token, Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _sec_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", CSP)
+
+    def _send(self, code: int, body: bytes, ctype: str, cache: bool = False):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "max-age=300" if cache else "no-store")
+        self._cors()
+        self._sec_headers()
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, code: int, obj):
+        self._send(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"),
+                   "application/json; charset=utf-8")
+
+    def _host_ok(self) -> bool:
+        return (self.headers.get("Host") or "").lower() in {h.lower() for h in self.ui.allowed_hosts()}
+
+    def _token_ok(self, q: dict) -> bool:
+        tok = self.headers.get("X-WONBA-Token") or (q.get("token") or [""])[0]
+        return bool(tok) and secrets.compare_digest(tok, self.ui.token)
+
+    def _origin_ok(self) -> bool:
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True          # non-browser client (CLI, tests); token still required
+        return origin.lower() in {f"http://{h.lower()}" for h in self.ui.allowed_hosts()} or bool(self._remote_origin())
+
+    def _body(self) -> dict:
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY:
+            raise ValueError("request body too large")
+        raw = self.rfile.read(n) if n else b""
+        if not raw:
+            return {}
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("JSON object expected")
+        return data
+
+    def _dispatch(self, method: str):
+        try:
+            if not self._host_ok():
+                return self._json(403, {"ok": False, "error": "host not allowed"})
+            parts = urllib.parse.urlsplit(self.path)
+            path, q = parts.path, urllib.parse.parse_qs(parts.query)
+            if not path.startswith("/api/"):
+                if method != "GET":
+                    return self._send(405, b"method not allowed", "text/plain")
+                return self._static(path)
+            if not self._token_ok(q):
+                return self._json(401, {"ok": False, "error": "missing or invalid token"})
+            if method == "POST" and not self._origin_ok():
+                return self._json(403, {"ok": False, "error": "cross-origin request refused"})
+            body = self._body() if method == "POST" else {}
+            for m, rx, fn in ROUTES:
+                if m == method:
+                    mm = rx.fullmatch(path)
+                    if mm:
+                        res = fn(self, q, body, *mm.groups())
+                        if res is not None:
+                            code = res.pop("_status", 200) if isinstance(res, dict) else 200
+                            self._json(code, res)
+                        return
+            return self._json(404, {"ok": False, "error": "not found"})
+        except ModuleMissing as e:
+            self._json(503, {"ok": False, "error": str(e)})
+        except PermissionError as e:
+            self._json(403, {"ok": False, "error": str(e)})
+        except (ValueError, KeyError) as e:
+            self._json(400, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        except Exception as e:  # noqa: BLE001
+            try:
+                self._json(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
+            except Exception:
+                pass
+
+    def _static(self, path: str):
+        if path in ("/", "/index.html"):
+            f = STATIC / "index.html"
+        elif path == "/favicon.ico":
+            return self._send(204, b"", "image/x-icon")
+        elif path.startswith("/static/"):
+            f = (STATIC / urllib.parse.unquote(path[len("/static/"):])).resolve()
+            if STATIC not in f.parents:
+                return self._send(404, b"not found", "text/plain")
+        else:
+            return self._send(404, b"not found", "text/plain")
+        if not f.is_file():
+            return self._send(404, b"not found", "text/plain")
+        ctype = mimetypes.guess_type(str(f))[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype == "application/javascript":
+            ctype += "; charset=utf-8"
+        self._send(200, f.read_bytes(), ctype, cache=f.name != "index.html")
+
+    def mod(self, name: str):
+        obj = getattr(self.app, name, None)
+        if obj is None:
+            raise ModuleMissing(f"module '{name}' is not available: {self.app.module_errors.get(name, 'not loaded')}")
+        return obj
+
+
+def _bg(fn, *a):
+    threading.Thread(target=fn, args=a, daemon=True).start()
+
+
+def _int(q, key, default):
+    try:
+        return int((q.get(key) or [default])[0])
+    except (TypeError, ValueError):
+        return default
+
+
+# ---------------------------------------------------------------------- status & events
+@route("GET", r"/api/status")
+def _status(h, q, b):
+    app = h.app
+    st = app.status()
+    st.update({"ok": True, "version": __version__, "seq": app.events.last_seq,
+               "pending_approvals": len(app.approvals.pending()), "stop_reason": app.stop.reason,
+               "llm": {"base_url": app.settings.get("llm.base_url"), "model": app.settings.get("llm.model"),
+                       "has_key": bool(app.settings.get("llm.api_key")), "client": app.llm is not None}})
+    return st
+
+
+@route("GET", r"/api/events")
+def _events(h, q, b):
+    app = h.app
+    since = _int(q, "since", 0)
+    lei = h.headers.get("Last-Event-ID")
+    if lei and lei.isdigit():
+        since = int(lei)
+    h.send_response(200)
+    h.send_header("Content-Type", "text/event-stream; charset=utf-8")
+    h.send_header("Cache-Control", "no-store")
+    h.send_header("X-Accel-Buffering", "no")
+    h._cors()
+    h._sec_headers()
+    h.end_headers()
+    h.wfile.write(b"retry: 1500\n\n")
+    h.wfile.flush()
+    last = since
+    while not h.ui._closing:
+        evs = app.events.since(last, timeout=10)
+        if not evs:
+            h.wfile.write(b": ping\n\n")
+            h.wfile.flush()
+            continue
+        out = []
+        for e in evs:
+            last = e["seq"]
+            out.append(f"id: {e['seq']}\ndata: {json.dumps(e, ensure_ascii=False, default=str)}\n\n")
+        h.wfile.write("".join(out).encode("utf-8"))
+        h.wfile.flush()
+    return None
+
+
+@route("GET", r"/api/doctor")
+def _doctor(h, q, b):
+    from .doctor import doctor
+    return doctor(h.app, check_llm=(q.get("llm") or ["1"])[0] != "0")
+
+
+@route("GET", r"/api/tools")
+def _tools(h, q, b):
+    return {"ok": True, "tools": [{"name": t.name, "group": t.group, "description": t.description,
+                                   "network": t.network, "platforms": list(t.platforms)}
+                                  for t in h.app.tools.list()]}
+
+
+# ---------------------------------------------------------------------- chat & control
+@route("POST", r"/api/chat")
+def _chat(h, q, b):
+    app = h.app
+    msg = str(b.get("message") or "").strip()
+    if not msg:
+        raise ValueError("empty message")
+    agent = h.mod("agent")
+    app.audit.record("user_message", text=msg[:4000], via="ui")
+    app.events.emit("user_message", text=msg)
+    if msg.startswith("/"):
+        def work():
+            try:
+                res = agent.direct(msg)
+            except Exception as e:  # noqa: BLE001
+                res = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+            app.events.emit("direct_result", line=msg, result=res)
+        _bg(work)
+        return {"ok": True, "mode": "direct"}
+    return {"ok": True, "mode": "agent", "task_id": agent.submit(msg, level=str(b.get("level") or ""))}
+
+
+@route("GET", r"/api/levels")
+def _levels(h, q, b):
+    m = h.app.models
+    if m is None:
+        from ..llm.levels import menu
+        return {"ok": True, "levels": [{**x, "available": False, "served_by": ""} for x in menu()], "default": "medium"}
+    return {"ok": True, "levels": m.levels(), "default": "medium"}
+
+
+@route("POST", r"/api/stop")
+def _stop(h, q, b):
+    h.app.stop.trigger("ui stop button")
+    return {"ok": True, "stopped": True}
+
+
+@route("POST", r"/api/resume")
+def _resume(h, q, b):
+    h.app.stop.reset()
+    return {"ok": True, "stopped": False}
+
+
+@route("GET", r"/api/approvals")
+def _approvals(h, q, b):
+    return {"ok": True, "pending": h.app.approvals.pending()}
+
+
+@route("POST", r"/api/approvals/([\w-]+)")
+def _decide(h, q, b, rid):
+    approve = b.get("approve")
+    if not isinstance(approve, bool):
+        raise ValueError("'approve' must be true or false")
+    scope = "task" if b.get("scope") == "task" else "once"
+    res = h.app.approvals.decide(rid, approve, scope, by="ui")
+    if not res.get("ok"):
+        res["_status"] = 404
+    return res
+
+
+# ---------------------------------------------------------------------- terminal
+@route("GET", r"/api/terminal/sessions")
+def _sessions(h, q, b):
+    return {"ok": True, "sessions": h.mod("terminal").sessions()}
+
+
+@route("POST", r"/api/terminal/shell")
+def _shell(h, q, b):
+    term = h.mod("terminal")
+    res = term.open_shell(b.get("shell") or "auto", b.get("cwd") or str(h.app.workspace))
+    h.app.audit.record("ui_open_shell", shell=b.get("shell") or "auto", session=res.get("session_id"))
+    return {"ok": True, **res}
+
+
+@route("POST", r"/api/terminal/run")
+def _run(h, q, b):
+    term = h.mod("terminal")
+    cmd = str(b.get("command") or "").strip()
+    if not cmd:
+        raise ValueError("empty command")
+    app = h.app
+    app.audit.record("user_command", command=cmd, via="ui")
+
+    def work():
+        try:
+            res = term.run(cmd, shell=b.get("shell") or "auto", cwd=b.get("cwd") or str(app.workspace),
+                           title="ui", preapproved=False)
+        except PermissionError as e:
+            res = {"ok": False, "status": "refused", "error": str(e)}
+        except Exception as e:  # noqa: BLE001
+            res = {"ok": False, "status": "error", "error": f"{type(e).__name__}: {e}"}
+        res = {k: v for k, v in res.items() if k != "output"}
+        app.events.emit("ui_command_result", command=cmd, result=res)
+    _bg(work)
+    return {"ok": True, "accepted": True}
+
+
+@route("POST", r"/api/terminal/([\w-]+)/input")
+def _input(h, q, b, sid):
+    data = str(b.get("data") or "")
+    h.mod("terminal").write(sid, data)
+    if "\r" in data or "\n" in data:
+        h.app.audit.record("terminal_input", session=sid, data=data[:500])
+    return {"ok": True}
+
+
+@route("POST", r"/api/terminal/([\w-]+)/resize")
+def _resize(h, q, b, sid):
+    h.mod("terminal").resize(sid, int(b.get("cols") or 120), int(b.get("rows") or 32))
+    return {"ok": True}
+
+
+@route("POST", r"/api/terminal/([\w-]+)/kill")
+def _kill(h, q, b, sid):
+    res = h.mod("terminal").kill(sid, "ui")
+    return res if isinstance(res, dict) else {"ok": True}
+
+
+@route("GET", r"/api/terminal/([\w-]+)/output")
+def _output(h, q, b, sid):
+    res = h.mod("terminal").read(sid, _int(q, "offset", 0))
+    return {"ok": True, **res}
+
+
+@route("GET", r"/api/commands")
+def _commands(h, q, b):
+    return {"ok": True, "commands": h.mod("terminal").history(_int(q, "limit", 100))}
+
+
+# ---------------------------------------------------------------------- files
+def _readable(h, raw: str) -> Path:
+    app = h.app
+    a = assess_path(raw, "read", str(app.workspace), str(app.data_dir))
+    if a.categories & {"credential", "wonba_state"}:
+        app.audit.record("ui_blocked", path=raw, risk=a.to_dict())
+        raise PermissionError("blocked: " + "; ".join(a.reasons))
+    return Path(norm_path(raw))
+
+
+@route("GET", r"/api/files")
+def _files(h, q, b):
+    p = _readable(h, (q.get("path") or [str(h.app.workspace)])[0] or str(h.app.workspace))
+    if not p.exists():
+        return {"ok": False, "error": "not found", "_status": 404}
+    if p.is_file():
+        st = p.stat()
+        return {"ok": True, "path": str(p), "file": True, "size": st.st_size, "mtime": st.st_mtime}
+    entries = []
+    with os.scandir(p) as it:
+        for e in it:
+            try:
+                st = e.stat()
+                entries.append({"name": e.name, "path": str(Path(e.path)), "dir": e.is_dir(),
+                                "size": st.st_size, "mtime": st.st_mtime})
+            except OSError:
+                continue
+    entries.sort(key=lambda x: (not x["dir"], x["name"].lower()))
+    return {"ok": True, "path": str(p), "parent": str(p.parent), "entries": entries[:2000],
+            "truncated": len(entries) > 2000}
+
+
+@route("GET", r"/api/files/read")
+def _file_read(h, q, b):
+    p = _readable(h, (q.get("path") or [""])[0])
+    if not p.is_file():
+        return {"ok": False, "error": "not a file", "_status": 404}
+    size = p.stat().st_size
+    with open(p, "rb") as f:
+        raw = f.read(1024 * 1024)
+    if b"\0" in raw[:8000]:
+        return {"ok": True, "path": str(p), "binary": True, "size": size}
+    text = None
+    for enc in ("utf-8-sig", "cp1256", "latin-1"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    text, n = redact(text or "")
+    return {"ok": True, "path": str(p), "text": text, "size": size, "truncated": size > len(raw), "redacted": n}
+
+
+@route("GET", r"/api/files/changes")
+def _changes(h, q, b):
+    evs = [e for e in h.app.events.since(0) if e["type"] == "file_changed"]
+    return {"ok": True, "changes": evs[-200:]}
+
+
+# ---------------------------------------------------------------------- audit, undo, tasks
+@route("GET", r"/api/audit")
+def _audit(h, q, b):
+    t = (q.get("type") or [None])[0]
+    return {"ok": True, "records": h.app.audit.tail(_int(q, "limit", 200), t)}
+
+
+@route("GET", r"/api/audit/verify")
+def _audit_verify(h, q, b):
+    return {"ok": True, **h.app.audit.verify()}
+
+
+@route("GET", r"/api/undo")
+def _undo_list(h, q, b):
+    st = (q.get("status") or ["all"])[0]
+    return {"ok": True, "items": h.app.undo.list(_int(q, "limit", 100), None if st == "all" else st)}
+
+
+@route("POST", r"/api/undo/([\w-]+)")
+def _undo(h, q, b, uid):
+    return h.app.undo.undo(uid, force=bool(b.get("force")))
+
+
+@route("GET", r"/api/tasks")
+def _tasks(h, q, b):
+    agent = getattr(h.app, "agent", None)
+    if agent is not None and hasattr(agent, "tasks"):
+        return {"ok": True, "tasks": agent.tasks()}
+    return {"ok": True, "tasks": h.app.db.query(
+        "SELECT id, goal, status, created, updated, verified FROM tasks ORDER BY updated DESC LIMIT 100")}
+
+
+@route("POST", r"/api/tasks/([\w-]+)/resume")
+def _task_resume(h, q, b, tid):
+    agent = h.mod("agent")
+    _bg(agent.resume, tid)
+    return {"ok": True, "task_id": tid}
+
+
+# ---------------------------------------------------------------------- skills, models, config
+@route("GET", r"/api/skills")
+def _skills(h, q, b):
+    return {"ok": True, "skills": h.mod("skills").list()}
+
+
+@route("GET", r"/api/skills/([\w.-]+)")
+def _skill(h, q, b, name):
+    for s in h.mod("skills").list():
+        if s.get("name") == name:
+            text = s.get("instructions") or ""
+            if not text and s.get("path"):
+                f = Path(s["path"]) / "SKILL.md"
+                text = f.read_text(encoding="utf-8") if f.is_file() else ""
+            return {"ok": True, "skill": s, "instructions": text}
+    return {"ok": False, "error": "unknown skill", "_status": 404}
+
+
+@route("POST", r"/api/skills/([\w.-]+)/(enable|disable)")
+def _skill_toggle(h, q, b, name, action):
+    sk = h.mod("skills")
+    res = getattr(sk, action)(name)
+    h.app.audit.record("skill_" + action, name=name, via="ui")
+    return res if isinstance(res, dict) else {"ok": True}
+
+
+@route("POST", r"/api/skills")
+def _skill_create(h, q, b):
+    name = str(b.get("name") or "").strip()
+    if not re.fullmatch(r"[\w.-]{2,60}", name):
+        raise ValueError("invalid skill name")
+    res = h.mod("skills").create(name, str(b.get("description") or ""))
+    h.app.audit.record("skill_create", name=name, via="ui")
+    return res if isinstance(res, dict) else {"ok": True}
+
+
+@route("GET", r"/api/models")
+def _models(h, q, b):
+    llm = h.app.llm
+    if llm is None:
+        raise ModuleMissing("local model client not available: " + h.app.module_errors.get("llm", ""))
+    out = {"ok": True}
+    try:
+        out["health"] = llm.health()
+    except Exception as e:  # noqa: BLE001
+        out["health"] = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+    try:
+        out["models"] = llm.list_models()
+    except Exception as e:  # noqa: BLE001
+        out["models"], out["models_error"] = [], f"{type(e).__name__}: {e}"
+    return out
+
+
+@route("POST", r"/api/config")
+def _config(h, q, b):
+    app = h.app
+    s = app.settings
+    llm = b.get("llm") or {}
+    for k in ("base_url", "model", "api_key", "temperature", "max_tokens"):
+        if k in llm:
+            s.set(f"llm.{k}", llm[k])
+    for cat, mode in (b.get("approval") or {}).items():
+        s.set(f"approval.{cat}", mode)
+    if llm:
+        try:
+            from ..llm.client import LLMClient
+            app.llm = LLMClient.from_settings(s)
+            app.module_errors.pop("llm", None)
+        except Exception as e:  # noqa: BLE001
+            app.module_errors["llm"] = f"{type(e).__name__}: {e}"
+    if "offline" in b:
+        app.set_offline(bool(b["offline"]))
+    elif b.get("approval"):
+        app.set_offline(app.offline, persist=False)
+    app.audit.record("config_changed", via="ui", llm_keys=sorted(llm), approval=b.get("approval") or {},
+                     offline=b.get("offline"))
+    return {"ok": True, "offline": app.offline, "approval": app.approvals.policy,
+            "llm": {"base_url": s.get("llm.base_url"), "model": s.get("llm.model"), "has_key": bool(s.get("llm.api_key"))}}
+
+
+# ---------------------------------------------------------------------- twin, projects, screenshots
+@route("GET", r"/api/twin/inventory")
+def _inventory(h, q, b):
+    return {"ok": True, "inventory": h.mod("twin").inventory()}
+
+
+@route("GET", r"/api/twin/health")
+def _health(h, q, b):
+    tw = h.mod("twin")
+    fn = getattr(tw, "health", None) or getattr(tw, "monitor")
+    return {"ok": True, "health": fn()}
+
+
+@route("POST", r"/api/twin/snapshot")
+def _snapshot(h, q, b):
+    return {"ok": True, "snapshot": h.mod("twin").snapshot()}
+
+
+@route("GET", r"/api/providers")
+def _providers(h, q, b):
+    m = h.app.models
+    if m is None:
+        return {"ok": False, "error": "model manager unavailable", "_status": 503}
+    cfg = h.app.settings.get("providers") or {}
+    return {"ok": True, "providers": m.list(), "routes": cfg.get("routes", {}), "fallback": cfg.get("fallback", []),
+            "kinds": sorted(__import__("wonba.llm.providers", fromlist=["PRESETS"]).PRESETS)}
+
+
+@route("POST", r"/api/providers")
+def _providers_add(h, q, b):
+    m = h.app.models
+    res = m.add(str(b.get("id", "")), str(b.get("kind", "custom")), str(b.get("base_url", "")), str(b.get("model", "")),
+                str(b.get("key_env", "")), b.get("paid"), int(b.get("daily_token_limit") or 0))
+    if res.get("ok") and b.get("api_key"):
+        m.set_key(res["id"], str(b["api_key"]))
+    h.app.llm = m.client("chat") or h.app.llm
+    return res
+
+
+@route("POST", r"/api/providers/([\w-]+)/(default|test|remove|key|route|model)")
+def _providers_act(h, q, b, pid, act):
+    m = h.app.models
+    if act == "default":
+        res = m.set_default(pid)
+    elif act == "test":
+        res = m.test(pid)
+    elif act == "remove":
+        res = m.remove(pid)
+    elif act == "key":
+        res = m.set_key(pid, str(b.get("api_key", "")))
+    elif act == "model":
+        res = m.update(pid, model=str(b.get("model", "")))
+    else:
+        res = m.set_route(str(b.get("role", "chat")), pid)
+    h.app.llm = m.client("chat") or h.app.llm
+    return res
+
+
+@route("GET", r"/api/projects")
+def _projects(h, q, b):
+    return {"ok": True, "projects": h.mod("projects").list()}
+
+
+@route("GET", r"/api/screenshots/([\w.-]+\.(?:png|jpg|jpeg))")
+def _screenshot(h, q, b, name):
+    f = h.app.data_dir / "screenshots" / name
+    if not f.is_file():
+        return {"ok": False, "error": "not found", "_status": 404}
+    h._send(200, f.read_bytes(), mimetypes.guess_type(name)[0] or "image/png")
+    return None

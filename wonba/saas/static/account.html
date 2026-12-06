@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WONBA — حسابي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api/theme.css">
+<script src="/api.js" defer></script>
+<script src="/i18n.js" defer></script>
+</head>
+<body data-page="account">
+<header id="nav" class="nav"></header>
+<main class="stack">
+<h1 data-i18n="acc_t"></h1>
+<div class="grid">
+  <section class="card stack">
+    <h2 data-i18n="profile"></h2>
+    <p class="mute"><span class="mono" id="acc-email"></span> · <span data-i18n="role"></span>: <span id="acc-role"></span> · <span data-i18n="member_since"></span> <span id="acc-since"></span></p>
+    <div class="row"><strong data-i18n="email_status"></strong><span id="vbadge" class="badge"></span><button id="resend" class="btn sm hide" type="button" data-i18n="resend"></button></div>
+    <form id="pf" class="form">
+      <label class="f"><span data-i18n="name"></span><input name="name" maxlength="80" autocomplete="name"></label>
+      <label class="f"><span data-i18n="language"></span><select name="locale"><option value="ar">العربية</option><option value="en">English</option></select></label>
+      <button class="btn primary" type="submit" data-i18n="save"></button><p class="msg" role="status"></p>
+    </form>
+  </section>
+  <section class="card stack">
+    <h2 data-i18n="change_pw"></h2>
+    <form id="pw" class="form">
+      <label class="f"><span data-i18n="old_pw"></span><input name="old" type="password" autocomplete="current-password" required></label>
+      <label class="f"><span data-i18n="new_pw"></span><input name="new" type="password" autocomplete="new-password" required><small data-i18n="pw_hint"></small></label>
+      <label class="f"><span data-i18n="password2"></span><input name="new2" type="password" autocomplete="new-password" required></label>
+      <button class="btn primary" type="submit" data-i18n="change_pw"></button><p class="msg" role="status"></p>
+    </form>
+  </section>
+</div>
+<section class="card stack">
+  <h2 data-i18n="sessions"></h2>
+  <div class="scroll"><table class="table stack"><thead><tr><th data-i18n="device"></th><th data-i18n="ip"></th><th data-i18n="last_seen"></th><th></th></tr></thead><tbody id="sess"></tbody></table></div>
+</section>
+<section class="card stack danger-zone">
+  <h2 data-i18n="danger"></h2><p class="mute" data-i18n="delete_p"></p>
+  <form id="del" class="form" style="max-width:420px">
+    <label class="f"><span data-i18n="password"></span><input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="row"><input type="checkbox" name="confirm" value="1"><span data-i18n="delete_confirm"></span></label>
+    <button class="btn danger" type="submit" data-i18n="delete_acc"></button><p class="msg" role="status"></p>
+  </form>
+</section>
+</main>
+<footer id="foot" class="foot"></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Recommended core extras (WONBA's core itself is stdlib-only)
+psutil>=5.9
+Pillow>=10.0
+openpyxl
+python-docx
+python-pptx

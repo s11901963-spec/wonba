@@ -1,0 +1,18 @@
+{
+  "name": "github-workflow",
+  "title": "GitHub workflow",
+  "description": "Find, download, understand, run and modify repositories.",
+  "version": "0.1",
+  "triggers": [
+    "github",
+    "جيت هب",
+    "جت هب",
+    "مستودع",
+    "repo",
+    "repository",
+    "clone",
+    "استنسخ"
+  ],
+  "requires": [],
+  "enabled_by_default": true
+}

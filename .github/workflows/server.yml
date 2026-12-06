@@ -1,0 +1,62 @@
+# Deploys the WONBA server to Cloudflare Workers: creates the D1 database once, applies migrations,
+# deploys, copies the secrets from this repository's secrets, and checks that it answers.
+name: deploy-server
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/server.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc -p .
+      - name: Cloudflare secrets set?
+        id: ready
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::Server not deployed yet: add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets, then run this workflow again."
+      - name: workers.dev address (create one if the account has none)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          API=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain
+          SUB=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" $API | jq -r '.result.subdomain // empty' || true)
+          if [ -z "$SUB" ]; then
+            SUB="wonba-$(openssl rand -hex 3)"
+            curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d "{\"subdomain\":\"$SUB\"}" $API
+          fi
+          echo "URL=https://wonba-api.$SUB.workers.dev" >> "$GITHUB_ENV"
+      - name: Database (create once, then migrate)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="wonba-db") | .uuid')
+          if [ -z "$ID" ]; then npx wrangler d1 create wonba-db; ID=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="wonba-db") | .uuid'); fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.toml
+          npx wrangler d1 migrations apply wonba-db --remote
+      - name: Deploy
+        if: steps.ready.outputs.ok == 'true'
+        run: npx wrangler deploy
+      - name: Secrets (from this repository's secrets; the encryption secret is made once)
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          OWNER_KEY: ${{ secrets.OWNER_KEY }}
+          ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          for name in OWNER_KEY ORCAROUTER_API_KEY GOOGLE_API_KEY; do
+            value="${!name}"
+            if [ -n "$value" ]; then printf '%s' "$value" | npx wrangler secret put "$name" >/dev/null && echo "set $name"; else echo "::warning::secret $name is empty"; fi
+          done
+          if ! npx wrangler secret list | grep -q '"KEY_SECRET"'; then openssl rand -hex 32 | npx wrangler secret put KEY_SECRET >/dev/null && echo "made KEY_SECRET"; fi
+      - name: It answers
+        if: steps.ready.outputs.ok == 'true'
+        run: sleep 5 && curl -fsS "$URL/health"
