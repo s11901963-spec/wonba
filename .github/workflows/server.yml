@@ -24,9 +24,14 @@ jobs:
       - name: Cloudflare secrets set?
         id: ready
         run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "ok=false" >> "$GITHUB_OUTPUT"
           echo "::notice::Server not deployed yet: add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets, then run this workflow again."
+      - name: Account (taken from the Cloudflare key itself)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          ACC=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -n "$ACC" ]; then echo "::add-mask::$ACC"; echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> "$GITHUB_ENV"; echo "account found from the key"; else echo "using the CLOUDFLARE_ACCOUNT_ID secret"; fi
       - name: workers.dev address (create one if the account has none)
         if: steps.ready.outputs.ok == 'true'
         run: |
