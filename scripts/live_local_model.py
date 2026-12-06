@@ -35,10 +35,15 @@ def main() -> int:
             return 1
         m.register_embedded()
         m.set_default("embedded")
-        cl = m.client("chat")
-        res = cl.chat([{"role": "user", "content": "ردّ بكلمة واحدة فقط: تم"}], max_tokens=64)
-        print("answer:", repr(res.content[:200]), "model:", res.model, f"{time.time() - t0:.0f}s", flush=True)
-        return 0 if res.content.strip() else 1
+        ok = True
+        for level in ("medium", "max"):                       # the app's default level, then the deepest one
+            cl = m.client("chat", level=level)
+            t1 = time.time()
+            res = cl.chat([{"role": "user", "content": "ردّ بكلمة واحدة فقط: تم"}], max_tokens=600)
+            print(f"answer at {level}:", repr(res.content[:200]), "| thinking chars:", len(res.reasoning or ""),
+                  "| model:", res.model, f"| {time.time() - t1:.0f}s", flush=True)
+            ok = ok and bool(res.content.strip())
+        return 0 if ok else 1
     finally:
         app.close()
 

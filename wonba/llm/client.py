@@ -441,16 +441,17 @@ class LLMClient:
     def _send_with_effort(self, payload, model, stream, on_delta, stop_event) -> ChatResult:
         """Send with the level's thinking effort; a provider that refuses the option is asked again without it."""
         from .levels import llama_thinking
-        local_llama = bool(self.effort_chain) and not self.direct_url and is_loopback(self.v1) \
-            and self.detect_provider() == "llama.cpp"
+        local_llama = not self.direct_url and is_loopback(self.v1) and self.detect_provider() == "llama.cpp"
         refused, last = [], None
         for effort in self._efforts(model):
             body = dict(payload)
-            if effort and local_llama:
-                think = llama_thinking(effort)
-                if think is None:
+            if local_llama:
+                # a model on this computer's own processor: it thinks only when the level asks for depth (ماكس, قوي);
+                # otherwise it answers straight away instead of spending minutes on hidden reasoning
+                think = llama_thinking(effort) if effort else self.level in ("max", "strong")
+                if effort and think is None:
                     continue
-                body["chat_template_kwargs"] = {"enable_thinking": think}
+                body["chat_template_kwargs"] = {"enable_thinking": bool(think)}
             elif effort:
                 body["reasoning_effort"] = effort
             try:
