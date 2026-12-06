@@ -56,6 +56,21 @@ with sync_playwright() as p:
         pg.locator("#msgs iframe.md-frame").last.scroll_into_view_if_needed()
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / f"{stamp}-1b-preview-{LEVEL}.png"))
+    site_url = ""
+    if pg.locator("#msgs .md-pub").count():  # turn the page in the answer into a website and visit it
+        pg.locator("#msgs .md-pub").last.click()
+        try:
+            pg.wait_for_selector("#msgs .pub-row a", timeout=30000)
+            site_url = pg.locator("#msgs .pub-row a").last.inner_text()
+            pg.locator("#msgs .pub-row").last.scroll_into_view_if_needed()
+            pg.screenshot(path=str(OUT / f"{stamp}-1c-published-{LEVEL}.png"))
+            q = pg.context.new_page()
+            q.goto(site_url, wait_until="load", timeout=60000)
+            q.wait_for_timeout(1500)
+            q.screenshot(path=str(OUT / f"{stamp}-1d-website.png"))
+            q.close()
+        except Exception as e:
+            print("PUBLISH FAILED:", e)
     pg.set_viewport_size({"width": 390, "height": 844})
     pg.wait_for_timeout(800)
     pg.screenshot(path=str(OUT / f"{stamp}-2-phone-{LEVEL}.png"))
@@ -75,6 +90,7 @@ with sync_playwright() as p:
 print("QUESTION:", QUESTION)
 print("ANSWER:", answer[:2500])
 print("CODE BLOCKS:", codes, "| PREVIEWS:", previews)
+print("WEBSITE:", site_url or "none")
 print("HISTORY: restored", restored, "message(s) after reload,", listed, "chat(s) listed")
 print("PAGE ERRORS:", errors or "none")
 for f in sorted(OUT.glob(stamp + "*.png")):
