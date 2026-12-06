@@ -1,0 +1,18 @@
+# Ask the live WONBA server one question (by hand): checks a level or a web search for real.
+name: live-check
+on:
+  workflow_dispatch:
+    inputs:
+      level: { description: "max | strong | medium | light | fast", default: "medium" }
+      question: { description: "the question", default: "ابحث في الإنترنت: ما هو رقم الهاتف الموحد لهيئة السوق المالية السعودية؟" }
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask
+        env: { LEVEL: "${{ inputs.level }}", Q: "${{ inputs.question }}" }
+        run: |
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          body=$(jq -n --arg m "wonba-$LEVEL" --arg q "$Q" '{model:$m, messages:[{role:"user", content:$q}]}')
+          curl -sS -m 150 -X POST "$URL/api/chat" -H "Content-Type: application/json" -d "$body" \
+            | jq -r '"REPLY: " + (.choices[0].message.content // ("ERROR: " + .error.message))'
