@@ -71,6 +71,16 @@ jobs:
       - name: It answers
         if: steps.ready.outputs.ok == 'true'
         run: sleep 5 && curl -fsS "$URL/health"
+      - name: A real answer from every level
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sleep 5
+          curl -sS "$URL/api/levels" | jq -c .
+          for lv in fast light medium strong max; do
+            r=$(curl -sS -m 120 -X POST "$URL/api/chat" -H "Content-Type: application/json" \
+                -d "{\"model\":\"wonba-$lv\",\"messages\":[{\"role\":\"user\",\"content\":\"ردّ بكلمة واحدة فقط: تم\"}]}")
+            echo "$lv: $(echo "$r" | jq -c '{reply: .choices[0].message.content, error: .error.message}')"
+          done
       - name: Publish the address for the desktop app (site/server.json)
         if: steps.ready.outputs.ok == 'true'
         working-directory: .
