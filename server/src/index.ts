@@ -205,7 +205,13 @@ async function runModel(env: Env, m: StoredModel, input: ChatInput): Promise<Cha
 }
 // The tier's enabled models in priority order until one answers (the owner's own backups).
 async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOutcome | null> {
-  const rows = (await allModels(env)).filter((m) => m.tier === tier && m.enabled === 1);
+  const all = (await allModels(env)).filter((m) => m.enabled === 1);
+  let rows = all.filter((m) => m.tier === tier);
+  if (input.search === true) {
+    // only Google's models search the web: this level's Google model, else any level's
+    const google = rows.filter((m) => m.kind === "gemini");
+    rows = google.length > 0 ? google : all.filter((m) => m.kind === "gemini");
+  }
   let last: ChatOutcome | null = null;
   for (const m of rows) {
     last = await runModel(env, m, input);
@@ -222,7 +228,21 @@ const chatBody = z.object({
   tools: z.array(z.unknown()).max(200).optional(),
   temperature: z.number().optional(),
   max_tokens: z.number().int().positive().max(32_768).optional(),
+  search: z.union([z.boolean(), z.literal("auto")]).optional(),
 });
+
+// "ابحث / دوّر / فتّش / search / find / look up" in the last message: answer from a live Google search
+const SEARCH_WORDS = /(بحث|ابحث|يبحث|دور|دوّر|دورلي|فتش|فتّش|قوقل|جوجل|google|search|look\s*up|find\s+(me|a|an|the))/iu;
+function lastUserText(messages: ReadonlyArray<unknown>): string {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = z.object({ role: z.string(), content: z.unknown() }).safeParse(messages[i]);
+    if (m.success && m.data.role === "user") {
+      const c = m.data.content;
+      return typeof c === "string" ? c : JSON.stringify(c ?? "");
+    }
+  }
+  return "";
+}
 const credentials = z.object({ email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(8).max(200) });
 const httpsUrl = z.string().max(300).regex(/^(https:\/\/\S+|http:\/\/127\.0\.0\.1(:\d+)?(\/\S*)?)$/);
 const modelName = z.string().max(120).regex(/^[\w.:/@+-]*$/);
@@ -279,7 +299,19 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
       return fail(req, env, 429, cost > 1 ? `${base} مستوى «${LEVEL_AR[tier]}» يحسب ${String(cost)} من الرصيد؛ جرّب مستوى أخف.` : base);
     }
   }
-  const out = await routeChat(env, tier, parsed.data);
+  const want = parsed.data.search ?? "auto";
+  const search = want === true || (want === "auto" && SEARCH_WORDS.test(lastUserText(parsed.data.messages)));
+  // a search answer is plain text: earlier tool calls and their results are kept as text, not as calls
+  const messages = search
+    ? parsed.data.messages.flatMap((raw) => {
+        const m = z.object({ role: z.string(), content: z.unknown() }).safeParse(raw);
+        if (!m.success || m.data.role === "tool") return [];
+        const c = m.data.content;
+        const text = typeof c === "string" ? c : c === null || c === undefined ? "" : JSON.stringify(c);
+        return text === "" ? [] : [{ role: m.data.role, content: text }];
+      })
+    : parsed.data.messages;
+  const out = await routeChat(env, tier, { ...parsed.data, messages, search, tools: search ? undefined : parsed.data.tools });
   if (cost > 0 && (out === null || !out.ok)) await refund(env, caller, cost);   // no answer, no charge
   if (out === null) return fail(req, env, 503, "لا يوجد نموذج مفعّل لهذا المستوى بعد.");
   return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);

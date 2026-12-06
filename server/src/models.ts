@@ -47,6 +47,8 @@ export interface ChatInput {
   readonly temperature?: number | undefined;
   readonly max_tokens?: number | undefined;
   readonly effort?: Effort | undefined;
+  // answer from a live Google search (Gemini models only); the reply lists its sources
+  readonly search?: boolean | undefined;
 }
 
 export interface ErrorBody {
@@ -406,7 +408,7 @@ interface GenerationConfig {
 export interface GeminiRequest {
   contents: ReadonlyArray<GeminiContent>;
   systemInstruction?: { readonly parts: ReadonlyArray<TextPart> };
-  tools?: ReadonlyArray<{ readonly functionDeclarations: ReadonlyArray<FunctionDeclaration> }>;
+  tools?: ReadonlyArray<{ readonly functionDeclarations: ReadonlyArray<FunctionDeclaration> } | { readonly google_search: Record<string, never> }>;
   generationConfig?: GenerationConfig;
 }
 
@@ -558,6 +560,9 @@ export function toGemini(input: ChatInput): GeminiRequest {
   if (declarations.length > 0) {
     request.tools = [{ functionDeclarations: declarations }];
   }
+  if (input.search === true) {
+    request.tools = [{ google_search: {} }];   // a search answer: Google Search instead of the page's own tools
+  }
   const { temperature, max_tokens: maxTokens, effort } = input;
   if (temperature !== undefined || maxTokens !== undefined || effort !== undefined) {
     const generationConfig: GenerationConfig = {};
@@ -595,6 +600,13 @@ const geminiReply = z.looseObject({
           })
           .optional(),
         finishReason: z.string().optional(),
+        groundingMetadata: z
+          .looseObject({
+            groundingChunks: z
+              .array(z.looseObject({ web: z.looseObject({ uri: z.string().optional(), title: z.string().optional() }).optional() }))
+              .optional(),
+          })
+          .optional(),
       }),
     )
     .optional(),
@@ -659,7 +671,15 @@ export function fromGemini(raw: string): CompletionBody | null {
   if (hasCalls) {
     finish = "tool_calls";
   }
-  const content = blocked ? "تعذّر الرد على هذا الطلب." : text;
+  const sources: Array<string> = [];
+  for (const chunk of candidate?.groundingMetadata?.groundingChunks ?? []) {
+    const uri = chunk.web?.uri ?? "";
+    if (uri !== "" && !sources.some((s) => s.endsWith(uri)) && sources.length < 8) {
+      sources.push(`- ${chunk.web?.title ?? "مصدر"}: ${uri}`);
+    }
+  }
+  const withSources = sources.length > 0 ? `${text}\n\nالمصادر:\n${sources.join("\n")}` : text;
+  const content = blocked ? "تعذّر الرد على هذا الطلب." : withSources;
   const message = hasCalls
     ? { role: "assistant", content: text === "" ? null : text, tool_calls: toolCalls }
     : { role: "assistant", content };

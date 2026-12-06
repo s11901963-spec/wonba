@@ -81,6 +81,9 @@ jobs:
                 -d "{\"model\":\"wonba-$lv\",\"messages\":[{\"role\":\"user\",\"content\":\"ردّ بكلمة واحدة فقط: تم\"}]}")
             echo "$lv: $(echo "$r" | jq -c '{reply: .choices[0].message.content, error: .error.message}')"
           done
+          r=$(curl -sS -m 120 -X POST "$URL/api/chat" -H "Content-Type: application/json" \
+              -d '{"model":"wonba-medium","messages":[{"role":"user","content":"ابحث في الإنترنت: ما هو رقم الهاتف الموحد لهيئة السوق المالية السعودية؟"}]}')
+          echo "search: $(echo "$r" | jq -c '{reply: .choices[0].message.content, error: .error.message}')"
       - name: Publish the address for the desktop app (site/server.json)
         if: steps.ready.outputs.ok == 'true'
         working-directory: .
