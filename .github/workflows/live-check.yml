@@ -14,5 +14,6 @@ jobs:
         run: |
           URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
           body=$(jq -n --arg m "wonba-$LEVEL" --arg q "$Q" '{model:$m, messages:[{role:"user", content:$q}]}')
-          curl -sS -m 150 -X POST "$URL/api/chat" -H "Content-Type: application/json" -d "$body" \
-            | jq -r '"REPLY: " + (.choices[0].message.content // ("ERROR: " + .error.message))'
+          curl -sS -m 150 -X POST "$URL/api/chat" -H "Content-Type: application/json" -d "$body" > reply.json
+          echo "RAW: $(head -c 3000 reply.json)"
+          jq -r '"REPLY: " + ((.choices[0].message.content // "") | tostring) + " | ERROR: " + ((.error.message // "") | tostring)' reply.json
