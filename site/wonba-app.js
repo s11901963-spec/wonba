@@ -474,7 +474,7 @@ const TASK_RX = new RegExp([
 "(تسوي|تسوّي|نسوي|تنشئ|ننشئ|تبني|نبني|تصمم|تضيف|نضيف|تعدل|تعدّل|تكتب)\\s+.{0,30}(ملف|ملفات|صفح|موقع|نظام|مشروع|تطبيق|مجلد|مهار)",
 "\\b(create|build|make|scaffold)\\b.{0,30}\\b(site|website|app|project|game|file|folder|page|store)\\b",
 "\\b(add|edit|change|fix|delete|remove|save|rename)\\b.{0,30}\\b(files?|folder|page|feature|section|button|code|site|project|app)\\b",
-"\\b(run|install|open|execute)\\b", "قالب|قوالب|\\bpdf\\b|بي دي اف|فاتورة|عرض سعر|template", "\\.(html|css|js|py|json|txt|md|ts|jsx|tsx)(\\s|$)"].join("|"), "iu");
+"\\b(run|install|open|execute)\\b", "قالب|قوالب|\\bpdf\\b|بي دي اف|فاتورة|عرض سعر|template", "صورة|صوره|صور |رسمة|ارسم|شعار|لوجو|بوستر|غلاف|\\b(image|draw|logo|poster|picture)\\b", "\\.(html|css|js|py|json|txt|md|ts|jsx|tsx)(\\s|$)"].join("|"), "iu");
 const isTask = text => TASK_RX.test(text) || (S.lastMode === "task" && text.trim().length < 50 && /^(نعم|اي|إي|أيوه|ايوه|تمام|ابدأ|ابدا|كمل|كمّل|استمر|يلا|موافق|اوكي|ok|yes|go|continue|مسودة سريعة|جودة عالية|احترافية كاملة بكل التفاصيل|ابدأ بما تراه الأفضل)/iu.test(text.trim()));
 function depthOf(text) {
 if (/(فكر|فكّر)\s*(بعمق|زين|كويس|عدل|بتمعن)|بعمق|بتعمق|تعمّق|تعمق|خذ وقتك|بالتفصيل|بالتفاصيل|مفصّل|مفصل|اشرح.{0,10}(كامل|زين)|حلل|حلّل|think\s+(hard|deep)|in\s+detail|step\s+by\s+step/iu.test(text)) return "deep";
@@ -919,6 +919,7 @@ if the user gave enough details or says to start, build directly. After the answ
 test it (check_website, run the code), fix problems, then show it with preview_html. Prefer a complete, polished, working result over speed.
 Appearance: when the user asks to change how WONBA itself looks (nicer UI, colors, logo, name, welcome text, layout), call look_get then look_update (it previews live and asks approval); ${isOwner() ? "owner mode is ON: approved looks publish to every visitor" : "owner mode is off: changes apply to this browser only"}. Make it elegant: one consistent palette, good contrast, RTL intact.
 ${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}ADDING A FEATURE TO WONBA ITSELF: when the user asks you to add a feature, ability or skill to you (not to their project), save it with skill_create (clear step-by-step instructions and good trigger words in Arabic and English). It is kept as the file skills/<name>/SKILL.md, shows in your brain, and loads automatically whenever its triggers appear; tell the user it is added and use it from now on.
+IMAGES: when the user asks for a picture, drawing, logo, poster, cover, card, illustration or diagram (even inside another request, e.g. pictures for a book or a feature), draw each one as a complete, detailed SVG and call make_image; never say you cannot make images.
 TEMPLATES AND PDF: the user can upload file templates (PDF, Word, HTML). When asked for a document "on a template" (عرض سعر، فاتورة، عقد، سيرة…): template_list, template_read, then write ONE complete HTML page (dir="rtl" for Arabic, inline CSS, A4 width ~190mm) that follows the template's sections, order, headings, wording and table columns with the user's details filled in, and call make_pdf. For any PDF the user wants, use make_pdf.
 WEBSITES: when the user wants a website, write it as real files (index.html with its css/js); the user gets a "🌐 انشره كموقع" button that publishes it at its own web address.
 FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
@@ -1013,21 +1014,29 @@ try { tpSave(); } catch (err) { bad.push(err.message); }
 tpRender(); audit("templates_upload", ok + " · " + bad.length + " failed");
 say(ok ? `✓ انضاف ${ok} قالب. قل مثلاً: «سوّ لي ملف PDF على قالب ${Object.keys(TP.list).slice(-1)[0]}».${bad.length ? "\nما انقرأ: " + bad.join("، ") : ""}` : "✗ " + bad.join("، "), ok ? "t ok" : "t bad"); };
 async function htmlToPdfData(html) {      // a real PDF, drawn in the browser from the page (Arabic kept as drawn)
-if (!window.html2pdf) await loadScript(CDN + "html2pdf.js/0.10.1/html2pdf.bundle.min.js");
-const outer = el("div"), host = el("div"); outer.style.cssText = "position:fixed;left:-10000px;top:0"; host.style.cssText = "width:794px;background:#fff;color:#000"; outer.append(host);
-host.innerHTML = /<html[\s>]/i.test(html) ? (html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] || html) + [...html.matchAll(/<style[^>]*>[\s\S]*?<\/style>/gi)].map(m => m[0]).join("") : html;
-host.dir = /dir=["']?rtl/i.test(html) || /[\u0600-\u06FF]/.test(html.replace(/<[^>]+>/g, "")) ? "rtl" : "ltr";
-document.body.append(outer);
+const rtl = /dir=["']?rtl/i.test(html) || /[؀-ۿ]/.test(html.replace(/<[^>]+>/g, ""));
+// the page is drawn inside a frame of its own, by a drawer loaded there (so no site styles touch it); the page's own scripts are
+// removed, and colour functions the drawer cannot read become plain colours
+const doc0 = /<html[\s>]/i.test(html) ? html : `<!doctype html><html><head><meta charset="utf-8"></head><body>${html}</body></html>`;
+const safe = doc0.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\b(?:color-mix|oklch|oklab|lab|lch|color)\((?:[^()]|\([^()]*\))*\)/gi, "#333");
+const fr = document.createElement("iframe"); fr.setAttribute("sandbox", "allow-same-origin allow-scripts");
+fr.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0"; document.body.append(fr);
+try {
+await new Promise(ok => { fr.onload = ok; fr.srcdoc = safe; });
+const d = fr.contentDocument, host = d.body; if (!d.documentElement.getAttribute("dir")) d.documentElement.dir = rtl ? "rtl" : "ltr";
+host.style.margin = "0"; host.style.width = "794px"; if (!host.style.background) host.style.background = "#fff";
+await new Promise((ok, no) => { const sc = d.createElement("script"); sc.src = CDN + "html2pdf.js/0.10.1/html2pdf.bundle.min.js"; sc.onload = ok; sc.onerror = () => no(new Error("تعذر تحميل أداة PDF")); d.head.append(sc); });
 // the PDF drawer loses the spaces between Arabic words: each word becomes its own box with a space after it
-const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
-for (const n of nodes) { if (!/[\u0600-\u06FF]/.test(n.data) || !/\s/.test(n.data.trim()) || n.parentElement?.closest("style,script,pre,code")) continue;
-const frag = document.createDocumentFragment(), words = n.data.split(/(\s+)/);
-for (const w of words) { if (!w) continue; if (/^\s+$/.test(w)) { frag.append(document.createTextNode(" ")); continue; }
-const runs = w.match(/[\u0600-\u06FF\w]+|[^\u0600-\u06FF\w]+/g) || [w];      // letters and punctuation in their own boxes, so ":" lands on the right side
-runs.forEach((r, i) => { const sp = document.createElement("span"); sp.textContent = r; sp.style.cssText = "display:inline-block" + (i === runs.length - 1 ? ";margin-inline-end:.28em" : ""); frag.append(sp); }); }
+const walker = d.createTreeWalker(host, NodeFilter.SHOW_TEXT), nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+for (const n of nodes) { if (!/[؀-ۿ]/.test(n.data) || !/\s/.test(n.data.trim()) || n.parentElement?.closest("style,script,pre,code")) continue;
+const frag = d.createDocumentFragment();
+for (const w of n.data.split(/(\s+)/)) { if (!w) continue; if (/^\s+$/.test(w)) { frag.append(d.createTextNode(" ")); continue; }
+const runs = w.match(/[؀-ۿ\w]+|[^؀-ۿ\w]+/g) || [w];      // letters and punctuation in their own boxes, so ":" lands on the right side
+runs.forEach((r, i) => { const sp = d.createElement("span"); sp.textContent = r; sp.style.cssText = "display:inline-block" + (i === runs.length - 1 ? ";margin-inline-end:.28em" : ""); frag.append(sp); }); }
 n.replaceWith(frag); }
-try { return await html2pdf().set({ margin: [10, 10, 10, 10], filename: "doc.pdf", image: { type: "jpeg", quality: 0.9 }, html2canvas: { scale: 1.6, useCORS: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"] } }).from(host).outputPdf("datauristring"); }
-finally { outer.remove(); }
+const w = fr.contentWindow, opts = w.JSON.parse(JSON.stringify({ margin: [10, 10, 10, 10], filename: "doc.pdf", image: { type: "jpeg", quality: 0.9 }, html2canvas: { scale: 1.6, useCORS: true, windowWidth: 794 }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"] } }));   // options made in the frame's own world, as its drawer expects
+return await w.html2pdf().set(opts).from(host).outputPdf("datauristring");
+} finally { fr.remove(); }
 }
 T.template_list = () => act("عرض القوالب", async () => Object.entries(TP.list).map(([n, t]) => ({ name: n, kind: t.kind, pages: t.pages, starts_with: t.text.slice(0, 160) })));
 T.template_read = ({ name }) => act(`قراءة القالب ${name}`, async () => { const t = TP.list[name] || TP.list[Object.keys(TP.list).find(k => k.includes(name) || name.includes(k))];
@@ -1037,7 +1046,22 @@ if (!String(html || "").trim()) throw new Error("محتوى الملف (html) م
 const file = (String(name || "document").replace(/[\\/:*?"<>|]+/g, "-").replace(/\.pdf$/i, "") || "document") + ".pdf";
 const data = await htmlToPdfData(String(html)); const r = await FS.write("documents/" + file, data); refreshFilesSoon();
 return { path: r.path, bytes: Math.round((data.length - data.indexOf(",") - 1) * 3 / 4), note: "the user gets a download button for it" }; });
-for (const [n, d, props, req] of [["template_list", "List the user's uploaded file templates (PDF/Word/HTML: quotes, invoices, contracts, CVs…)", {}, []],
+/* images: the AI draws an SVG; the browser turns it into a real PNG file */
+async function svgToPng(svg, width) {
+let t = String(svg).trim(); const m = t.match(/<svg[\s\S]*<\/svg>/i); if (!m) throw new Error("الرسم لازم يكون SVG كامل (<svg ...>...</svg>)"); t = m[0];
+if (!/xmlns=/.test(t)) t = t.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+const img = new Image(), url = URL.createObjectURL(new Blob([t], { type: "image/svg+xml;charset=utf-8" }));
+try { await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("الرسم فيه خطأ وما انقرأ")); img.src = url; });
+const vb = (t.match(/viewBox=["']\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i) || []).slice(1).map(Number);
+const ratio = vb.length === 2 && vb[0] > 0 ? vb[1] / vb[0] : (img.naturalHeight || 1) / (img.naturalWidth || 1);
+const w = Math.max(64, Math.min(2400, Number(width) || 1200)), h = Math.round(w * ratio), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+cv.getContext("2d").drawImage(img, 0, 0, w, h); return cv.toDataURL("image/png"); } finally { URL.revokeObjectURL(url); }
+}
+T.make_image = ({ name, svg, width }) => act(`رسم صورة ${name || ""}`, async () => {
+const data = await svgToPng(svg, width), file = (String(name || "image").replace(/[\\/:*?"<>|]+/g, "-").replace(/\.(png|svg)$/i, "") || "image") + ".png";
+const r = await FS.write("images/" + file, data); refreshFilesSoon(); return { path: r.path, note: "the user sees the picture with a download button" }; });
+for (const [n, d, props, req] of [["make_image", "Draw a picture as a complete SVG (viewBox, shapes, gradients, Arabic text with font-family Tahoma, direction rtl) and save it as a real PNG: illustrations, logos, posters, covers, cards, diagrams, social posts. Saved as images/<name>.png and shown to the user", { name: "string", svg: "string", width: "string" }, ["name", "svg"]],
+["template_list", "List the user's uploaded file templates (PDF/Word/HTML: quotes, invoices, contracts, CVs…)", {}, []],
 ["template_read", "Read an uploaded template: its text by page (PDF) or its HTML (Word/HTML), to copy its sections, wording and layout", { name: "string" }, ["name"]],
 ["make_pdf", "Make a real PDF file from a complete HTML page (A4, Arabic RTL works; inline CSS). Saved as documents/<name>.pdf with a download button", { name: "string", html: "string" }, ["name", "html"]]]) {
 SCHEMA[n] = [d, props, req]; TOOLS.push({ name: n, description: d, inputSchema: { type: "object", properties: Object.fromEntries(Object.entries(props).map(([k]) => [k, { type: "string" }])), required: req }, execute: i => T[n](i || {}) }); }
@@ -1050,7 +1074,8 @@ const box = el("div", "m fmade"), list = el("div", "fm-list"); box.append(el("b"
 for (const p of paths) { const row = el("div", "fm"), name = el("span", "fm-n", p); name.dir = "ltr";
 const dl = el("button", "", "تحميل"); dl.onclick = async () => { try { dlBlob(p.split("/").pop(), await FS.read(p)); } catch (e) { say("✗ " + e.message, "t bad"); } };
 row.append(name, dl);
-if (/\.pdf$/i.test(p)) { const ov = el("button", "", "فتح"); ov.onclick = async () => { try { window.open(URL.createObjectURL(dataBlob(await FS.read(p))), "_blank"); } catch (e) { say("✗ " + e.message, "t bad"); } }; row.append(ov); }
+if (/\.png$/i.test(p)) { FS.read(p).then(src => { const im = el("img"); im.src = src; im.alt = p; im.style.cssText = "display:block;max-width:100%;max-height:380px;border-radius:8px;margin:6px 0;cursor:zoom-in"; im.onclick = () => window.open(URL.createObjectURL(dataBlob(src)), "_blank"); row.after(im); }).catch(() => {}); }
+if (/\.(pdf|png)$/i.test(p)) { const ov = el("button", "", "فتح"); ov.onclick = async () => { try { window.open(URL.createObjectURL(dataBlob(await FS.read(p))), "_blank"); } catch (e) { say("✗ " + e.message, "t bad"); } }; row.append(ov); }
 if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say("✗ " + e.message, "t bad"));
 const pb = el("button", "yes", "🌐 انشره كموقع"); pb.onclick = async () => { pb.disabled = true; pb.textContent = "… ينشر";
 try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "🌐 انشر مرة ثانية"; } catch (e) { pb.textContent = "🌐 انشره كموقع"; say("✗ ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
@@ -1153,7 +1178,7 @@ const NB_GROUP = { files: ["الملفات", "#60a5fa"], exec: ["الأوامر 
 look: ["المظهر", "#e879f9"], net: ["الإنترنت (الخادم)", "#34d399"], levels: ["المستويات الخمسة", "#a78bfa"], other: ["أدوات أخرى", "#94a3b8"] };
 const NB_TOOL_GROUP = { list_files: "files", read_file: "files", write_file: "files", make_folder: "files", delete_path: "files", run_command: "exec",
 start_process: "exec", stop_processes: "exec", open_path: "exec", system_info: "exec", create_website: "web", check_website: "web", preview_html: "web",
-skill_create: "skills", skill_list: "skills", skills_add_many: "skills", skill_read: "skills", template_list: "files", template_read: "files", make_pdf: "files", look_get: "look", look_update: "look" };
+skill_create: "skills", skill_list: "skills", skills_add_many: "skills", skill_read: "skills", template_list: "files", template_read: "files", make_pdf: "files", make_image: "files", look_get: "look", look_update: "look" };
 const nbUses = () => { try { return JSON.parse(localStorage.getItem("wonba-tool-uses") || "{}") || {}; } catch { return {}; } };
 function nbCount(name) { const u = nbUses(); u[name] = (u[name] || 0) + 1; try { localStorage.setItem("wonba-tool-uses", JSON.stringify(u)); } catch {} return u[name]; }
 function nbBuild() {
