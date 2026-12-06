@@ -11,6 +11,7 @@
   const session = () => ls.get("wonba.session");
 
   async function api(path, opts = {}) {
+    if (!API) throw new Error("خادم WONBA لم يُشغَّل بعد؛ التسجيل والمحادثة يعملان بعد تفعيله.");
     const headers = { "Content-Type": "application/json" };
     if (session()) headers.Authorization = "Bearer " + session();
     let r;

@@ -180,7 +180,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 </section>
 </main>
 <script src="config.js"></script>
-<script>window.WONBA_SERVER_AI = { url: (window.WONBA_API || "") + "/api/chat", key: "" };</script>
+<script>window.WONBA_SERVER_AI = window.WONBA_API ? { url: window.WONBA_API.replace(/\/+$/, "") + "/api/chat", key: "" } : null;</script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
 <link rel="stylesheet" href="assets/app-theme.css">
