@@ -304,6 +304,14 @@ const chatBody = z.object({
 const SEARCH_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
 // "ابحث / دوّر / فتّش / search / find / look up" in the last message: answer from a live Google search
 const SEARCH_WORDS = /(بحث|ابحث|يبحث|دور|دوّر|دورلي|فتش|فتّش|قوقل|جوجل|google|search|look\s*up|find\s+(me|a|an|the))/iu;
+// asking for a link is a search too ("أبغى رابط تحميل ..."), unless it is the link of something the user made
+const LINK_WORDS = /(رابط|روابط|لينك|لنك|\blink\b|\burl\b|الموقع الرسمي|official\s+(site|website|page))/iu;
+const OWN_THING = /(اللي\s*(سويت|بنيت|عملت|انشأت|أنشأت|سويته|بنيته|عملته)|موقعي|مشروعي|ملفي|ملفاتي|تطبيقي)/iu;
+// the app on a computer has its own tools for local work: "search my files" or "open ... in the browser" is not a web search
+const LOCAL_WORDS = /(جهازي|كمبيوتري|حاسوبي|ملفاتي|ملفي|مجلد|الشاشة|سطح المكتب|الطرفية|افتح|شغّل|نفّذ|نفذ|my\s+(computer|pc|files?|folder|desktop)|\bopen\b|\bterminal\b)/iu;
+const WEB_WORDS = /(الإنترنت|الانترنت|النت(?![\u0600-\u06FF])|قوقل|جوجل|google|الويب|\bweb\b|\bonline\b)/iu;
+const wantsSearch = (text: string): boolean => WEB_WORDS.test(text)
+  || ((SEARCH_WORDS.test(text) || (LINK_WORDS.test(text) && !OWN_THING.test(text))) && !LOCAL_WORDS.test(text));
 function lastUserText(messages: ReadonlyArray<unknown>): string {
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const m = z.object({ role: z.string(), content: z.unknown() }).safeParse(messages[i]);
@@ -371,7 +379,7 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
     }
   }
   const want = parsed.data.search ?? "auto";
-  const search = want === true || (want === "auto" && SEARCH_WORDS.test(lastUserText(parsed.data.messages)));
+  const search = want === true || (want === "auto" && wantsSearch(lastUserText(parsed.data.messages)));
   // a search answer: earlier tool calls and their results are kept as text, then the model searches the web through
   // the server's own web_search / read_page tools (Google's built-in search is not free), at most 6 rounds
   const flat = parsed.data.messages.flatMap((raw) => {

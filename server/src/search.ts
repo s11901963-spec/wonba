@@ -17,6 +17,8 @@ export const SEARCH_SYSTEM = [
   "answer only from what you found. Keep searching with other words until you find it or are sure it is not public.",
   "Never invent a phone number, e-mail or fact: if it is not on a page you read, say so. Give only public business",
   "contact details, not private people's personal data. Answer in the user's language and list the page links you used.",
+  "When the user asks for a link, give the exact working address in full (https://...), the official one first, taken",
+  "from a search result or a page you read; never build or guess an address you did not see.",
 ].join(" ");
 
 function clean(s: string): string {

@@ -60,11 +60,22 @@ with sync_playwright() as p:
     pg.wait_for_timeout(800)
     pg.screenshot(path=str(OUT / f"{stamp}-2-phone-{LEVEL}.png"))
     codes = pg.locator("#msgs .md-code").count()
+    # the conversation history: after a reload the chat is still there, and it is listed under 💬
+    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.reload(wait_until="load")
+    pg.wait_for_timeout(2500)
+    restored = pg.locator("#msgs .m.u").count()
+    if pg.locator("#chatsBtn").count():
+        pg.click("#chatsBtn")
+        pg.wait_for_timeout(800)
+        pg.screenshot(path=str(OUT / f"{stamp}-3-history.png"))
+    listed = pg.locator("#chList .ch").count()
     b.close()
 
 print("QUESTION:", QUESTION)
 print("ANSWER:", answer[:2500])
 print("CODE BLOCKS:", codes, "| PREVIEWS:", previews)
+print("HISTORY: restored", restored, "message(s) after reload,", listed, "chat(s) listed")
 print("PAGE ERRORS:", errors or "none")
 for f in sorted(OUT.glob(stamp + "*.png")):
     print("PICTURE:", f.name, f.stat().st_size, "bytes")
