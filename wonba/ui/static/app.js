@@ -31,7 +31,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click
 function openTab(name) {
   document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === name));
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + name));
-  const loaders = { files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
+  const loaders = { brain: loadBrain, files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
     skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); } };
   if (loaders[name]) loaders[name]();
 }
@@ -267,6 +267,102 @@ async function refreshStatus() {
   return st;
 }
 
+/* ---------------- the brain: WONBA's real tools and skills as a 3D network that lights up when they run ---------------- */
+const BR = { nodes: [], byId: new Map(), links: [], rotY: 0, rotX: -0.25, zoom: 1, drag: null, pulses: [], hover: null, loaded: false, t0: performance.now() };
+const BR_COLOR = { files: "#60a5fa", desktop: "#f472b6", browser: "#34d399", dev: "#fbbf24", system: "#a78bfa", skills: "#f97316",
+  exec: "#22d3ee", project: "#e879f9", mcp: "#94a3b8", memory: "#facc15", control: "#f87171", core: "#c4b5fd", twin: "#2dd4bf" };
+function brainLayout(data) {
+  const groups = data.nodes.filter(n => n.kind === "group");
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  BR.nodes = []; BR.byId = new Map();
+  const add = (n, x, y, z) => { const o = { ...n, x, y, z, glow: 0 }; BR.nodes.push(o); BR.byId.set(n.id, o); return o; };
+  add(data.nodes[0], 0, 0, 0);
+  groups.forEach((g, i) => {                                // groups on a sphere around the core
+    const yv = 1 - (i / Math.max(1, groups.length - 1)) * 2, r = Math.sqrt(1 - yv * yv), th = golden * i;
+    const R = 170; const gx = Math.cos(th) * r * R, gy = yv * R * 0.8, gz = Math.sin(th) * r * R;
+    add(g, gx, gy, gz);
+    const kids = data.nodes.filter(n => n.kind !== "group" && n.kind !== "core" && n.group === g.group);
+    kids.forEach((k, j) => {                                 // each group's tools and skills cluster around it
+      const a = golden * (j + 1) * 7.3, s = 34 + 10 * Math.sqrt(j + 1), yy = ((j % 7) - 3) * 9;
+      add(k, gx * 1.35 + Math.cos(a) * s, gy * 1.25 + yy + Math.sin(a) * s * 0.35, gz * 1.35 + Math.sin(a) * s);
+    });
+  });
+  BR.links = data.links.map(([a, b2]) => [BR.byId.get(a), BR.byId.get(b2)]).filter(l => l[0] && l[1]);
+  const s = data.stats;
+  $("#brain-stats").innerHTML = `<b>${s.tools}</b> أداة حقيقية · <b>${s.groups}</b> مجموعة · <b>${s.skills}</b> مهارة<br><b>${s.memories}</b> ذكرى · <b>${s.tasks}</b> مهمة · <b>${s.actions}</b> إجراء نُفّذ فعلاً`;
+  BR.loaded = true;
+}
+async function loadBrain() { const r = await api("GET", "/api/brain"); if (r.ok) brainLayout(r); }
+function brainProject(n, w, h) {
+  const cy = Math.cos(BR.rotY), sy = Math.sin(BR.rotY), cx = Math.cos(BR.rotX), sx = Math.sin(BR.rotX);
+  const x1 = n.x * cy - n.z * sy, z1 = n.x * sy + n.z * cy;
+  const y1 = n.y * cx - z1 * sx, z2 = n.y * sx + z1 * cx;
+  const f = 620 / (620 + z2) * BR.zoom * Math.min(w, h) / 620;
+  return { x: w / 2 + x1 * f, y: h / 2 + y1 * f, s: f, z: z2 };
+}
+function brainFire(toolName, ok) {
+  const t = BR.byId.get("t:" + toolName); if (!t) return;
+  const g = BR.byId.get("g:" + t.group), c = BR.byId.get("core");
+  t.glow = 1; if (g) g.glow = Math.max(g.glow, 0.8); if (c) c.glow = Math.max(c.glow, 0.6);
+  if (g && c) BR.pulses.push({ path: [c, g, t], start: performance.now(), ok });
+  t.uses = (t.uses || 0) + 1;
+  liveItem("#brain-activity", `${new Date().toLocaleTimeString()} ⚡ ${toolName}`, "", 12);
+}
+function brainDraw() {
+  const cv = $("#brain");
+  if (!cv || !$("#tab-brain").classList.contains("active")) { requestAnimationFrame(brainDraw); return; }
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  if (!BR.drag) BR.rotY += 0.0022;
+  const now = performance.now();
+  const P = new Map(BR.nodes.map(n => [n, brainProject(n, w, h)]));
+  ctx.lineWidth = 1;
+  for (const [a, b2] of BR.links) {                          // synapses
+    const p = P.get(a), q = P.get(b2); const glow = Math.max(a.glow, b2.glow);
+    ctx.strokeStyle = glow > 0.05 ? `rgba(196,181,253,${0.25 + glow * 0.7})` : (a.kind === "core" ? "rgba(167,139,250,0.28)" : "rgba(96,165,250,0.12)");
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+  }
+  BR.pulses = BR.pulses.filter(pl => now - pl.start < 1400);  // signals travelling core → group → tool
+  for (const pl of BR.pulses) {
+    const k = (now - pl.start) / 1400, seg = k < 0.5 ? 0 : 1, u = (k % 0.5) * 2;
+    const p = P.get(pl.path[seg]), q = P.get(pl.path[seg + 1]);
+    const x = p.x + (q.x - p.x) * u, y = p.y + (q.y - p.y) * u;
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, 12); gr.addColorStop(0, pl.ok === false ? "#f87171" : "#fff"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
+  }
+  const order = [...BR.nodes].sort((a, b2) => P.get(b2).z - P.get(a).z);
+  BR.hover = null;
+  for (const n of order) {                                    // neurons, far ones first
+    const p = P.get(n); const col = BR_COLOR[n.group] || BR_COLOR.core;
+    const base = n.kind === "core" ? 16 : n.kind === "group" ? 8 + Math.min(6, Math.log2(1 + (n.tools || 0))) : 2.2 + Math.min(4, Math.log2(1 + (n.uses || 0)));
+    const r = base * p.s * (1 + n.glow * 0.9);
+    if (n.glow > 0.02 || n.kind !== "tool") {
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.2); g.addColorStop(0, col + "cc"); g.addColorStop(1, col + "00");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3.2, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = n.kind === "skill" && !n.ready ? "#64748b" : col; ctx.globalAlpha = Math.max(0.35, Math.min(1, 0.55 + p.s * 0.5));
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.2, r), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    if (n.kind !== "tool") { ctx.fillStyle = "#e6edf3"; ctx.font = `${n.kind === "core" ? 15 : 12}px system-ui`; ctx.textAlign = "center"; ctx.fillText(n.label, p.x, p.y - r - 6); }
+    if (BR.mouse && Math.hypot(BR.mouse.x - p.x, BR.mouse.y - p.y) < Math.max(6, r + 3)) BR.hover = n;
+    n.glow *= 0.965;
+  }
+  const hv = BR.hover;
+  $("#brain-hover").textContent = hv ? `${hv.kind === "tool" ? "🔧" : hv.kind === "skill" ? "🧩" : "🧠"} ${hv.label}${hv.kind === "tool" ? " — نُفّذت " + (hv.uses || 0) + " مرة" : ""}${hv.desc ? "\n" + hv.desc : ""}` : "";
+  requestAnimationFrame(brainDraw);
+}
+(function brainInput() {
+  const cv = $("#brain"); if (!cv) return;
+  cv.addEventListener("mousedown", e => { BR.drag = { x: e.clientX, y: e.clientY, ry: BR.rotY, rx: BR.rotX }; });
+  window.addEventListener("mouseup", () => { BR.drag = null; });
+  cv.addEventListener("mousemove", e => {
+    const r = cv.getBoundingClientRect(); BR.mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
+    if (BR.drag) { BR.rotY = BR.drag.ry + (e.clientX - BR.drag.x) * 0.008; BR.rotX = Math.max(-1.2, Math.min(1.2, BR.drag.rx + (e.clientY - BR.drag.y) * 0.006)); }
+  });
+  cv.addEventListener("wheel", e => { e.preventDefault(); BR.zoom = Math.max(0.5, Math.min(2.6, BR.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
+})();
+requestAnimationFrame(brainDraw);
+
 /* ---------------- live computer dashboard ---------------- */
 const INPUT_TOOLS = /^(mouse_|keyboard_|key_press|ui_click|ui_set_text|window_|browser_|app_launch|app_open|app_close)/;
 const LIVE = { steps: 0, done: 0, pending: new Map() };
@@ -280,6 +376,8 @@ function liveApprovals() {
 }
 function liveEvent(ev) {
   const t = fmtTime(ev.ts);
+  if (ev.type === "tool_start" && BR.loaded) brainFire(ev.tool, true);
+  if (ev.type === "tool_end" && BR.loaded && !ev.ok) brainFire(ev.tool, false);
   if (ev.type === "tool_start") {
     LIVE.steps += 1; $("#live-step").textContent = `${t} ▶ ${ev.tool}: ${ev.summary || ""}`;
     $("#live-prog").style.width = Math.min(95, LIVE.steps * 8) + "%";

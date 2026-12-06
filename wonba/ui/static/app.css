@@ -60,3 +60,8 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}td,th{bord
 .live-side .list{max-height:180px}.live-side .card{margin-bottom:8px}.warn-card{border-color:var(--warn)}
 #live-errors li{color:var(--bad)}#live-done li{color:var(--ok)}
 @media (max-width:900px){.live{grid-template-columns:1fr}}
+.brain-wrap{position:relative;height:calc(100vh - 140px);min-height:480px;background:radial-gradient(circle at 50% 45%,#1a1440 0%,#0b0d18 60%,#05060c 100%);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#brain{width:100%;height:100%;display:block;cursor:grab}#brain:active{cursor:grabbing}
+.brain-hud{position:absolute;top:12px;inset-inline-start:12px;width:min(300px,45%);background:#0d1117cc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px)}
+.brain-hud h3{margin:0 0 6px}#brain-stats b{color:#a78bfa}#brain-hover{min-height:36px;margin-top:6px;color:#e6edf3}
+#brain-activity{max-height:160px;margin-top:6px;border:none}#brain-activity li{border:none;padding:2px 0;color:#9ecbff}

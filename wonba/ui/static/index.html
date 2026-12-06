@@ -24,6 +24,7 @@
 <nav id="tabs">
   <button data-tab="chat" class="active">المحادثة <span id="appr-count" class="count hidden"></span></button>
   <button data-tab="live">🖥️ مراقبة حية</button>
+  <button data-tab="brain">🧠 العقل</button>
   <button data-tab="terminal">الطرفية</button>
   <button data-tab="files">الملفات</button>
   <button data-tab="monitor">المتابعة</button>
@@ -66,6 +67,19 @@
       <select id="level" class="level" title="مستوى النموذج"></select>
       <button type="submit" id="chat-send">إرسال</button>
     </form>
+  </section>
+
+  <section id="tab-brain" class="tab">
+    <div class="brain-wrap">
+      <canvas id="brain"></canvas>
+      <div class="brain-hud">
+        <h3>🧠 عقل WONBA</h3>
+        <div id="brain-stats" class="small"></div>
+        <div id="brain-legend" class="small muted">اسحب للتدوير · العجلة للتقريب · كل نقطة أداة أو مهارة حقيقية، وتضيء لما تشتغل</div>
+        <div id="brain-hover" class="small"></div>
+        <ul id="brain-activity" class="list small"></ul>
+      </div>
+    </div>
   </section>
 
   <section id="tab-live" class="tab">

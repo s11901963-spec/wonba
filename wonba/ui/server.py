@@ -796,6 +796,66 @@ def _projects(h, q, b):
     return {"ok": True, "projects": h.mod("projects").list()}
 
 
+GROUP_AR = {"files": "الملفات والمستندات", "desktop": "التحكم بالشاشة", "browser": "المتصفح والإنترنت", "dev": "البرمجة والمواقع",
+            "system": "النظام والبرامج", "skills": "المهارات", "exec": "الأوامر", "project": "إدارة المشاريع",
+            "mcp": "الأدوات الخارجية", "memory": "الذاكرة", "control": "التحكم والتراجع", "core": "النواة", "twin": "التوأم الرقمي"}
+
+
+@route("GET", r"/api/brain")
+def _brain(h, q, b):
+    """WONBA's brain as it really is: its tool groups, every tool, installed skills, memories, and how often each
+    tool has really run (from the audit log). Nothing here is decoration."""
+    app = h.app
+    uses: dict = {}
+    try:
+        for e in app.audit.tail(5000, "tool_call"):
+            t = e.get("tool")
+            if t:
+                uses[t] = uses.get(t, 0) + 1
+    except Exception:  # noqa: BLE001
+        pass
+    nodes = [{"id": "core", "kind": "core", "label": "WONBA"}]
+    links = []
+    groups = {}
+    for t in app.tools.list():
+        g = t.group or "core"
+        if g not in groups:
+            groups[g] = {"id": "g:" + g, "kind": "group", "label": GROUP_AR.get(g, g), "group": g, "tools": 0, "uses": 0}
+            links.append(["core", "g:" + g])
+        groups[g]["tools"] += 1
+        groups[g]["uses"] += uses.get(t.name, 0)
+        nodes.append({"id": "t:" + t.name, "kind": "tool", "label": t.name, "group": g, "uses": uses.get(t.name, 0),
+                      "desc": (t.description or "")[:140]})
+        links.append(["g:" + g, "t:" + t.name])
+    nodes[1:1] = list(groups.values())
+    skills = []
+    sk = getattr(app, "skills", None)
+    if sk is not None:
+        try:
+            skills = sk.list()
+        except Exception:  # noqa: BLE001
+            skills = []
+    if skills and "skills" not in groups:
+        nodes.append({"id": "g:skills", "kind": "group", "label": GROUP_AR["skills"], "group": "skills", "tools": 0, "uses": 0})
+        links.append(["core", "g:skills"])
+    for s in skills:
+        nodes.append({"id": "s:" + s["name"], "kind": "skill", "label": s.get("title") or s["name"], "group": "skills",
+                      "enabled": bool(s.get("enabled")), "ready": not s.get("missing_requirements") and not s.get("error"),
+                      "desc": (s.get("description") or "")[:140]})
+        links.append(["g:skills", "s:" + s["name"]])
+    try:
+        mem = app.db.one("SELECT count(*) AS n FROM memories") or {"n": 0}
+    except Exception:  # noqa: BLE001
+        mem = {"n": 0}
+    try:
+        tasks = app.db.one("SELECT count(*) AS n FROM tasks") or {"n": 0}
+    except Exception:  # noqa: BLE001
+        tasks = {"n": 0}
+    return {"ok": True, "nodes": nodes, "links": links,
+            "stats": {"tools": sum(1 for n in nodes if n["kind"] == "tool"), "groups": len(groups),
+                      "skills": len(skills), "memories": mem["n"], "tasks": tasks["n"], "actions": sum(uses.values())}}
+
+
 @route("GET", r"/api/live/screen")
 def _live_screen(h, q, b):
     """The real screen right now, as a small JPEG (kept in memory, never saved)."""
