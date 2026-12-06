@@ -471,7 +471,9 @@ if (S.halt) throw new Error("أُوقف بالإيقاف الطارئ"); checkLi
 let r; try { r = p.kind === "server" ? await serverJSON({ model: p.model, messages, ...(p.noTools ? {} : { tools: toolSpec }) }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.2, ...(p.noTools ? {} : { tools: toolSpec }) }, key); }
 catch (e) { if (!p.noTools && /tool|function/i.test(e.message)) { p.noTools = true; saveProv(); messages[0].content += textTools; step--; continue; } throw e; }
 meter(p, r.usage); const msg = r.choices?.[0]?.message || {}; const calls = msg.tool_calls?.length ? msg.tool_calls : textCalls(msg.content);
-if (!calls) return stripThink(msg.content) || "(لا رد)";
+if (!calls) { const fin = r.choices?.[0]?.finish_reason;
+return stripThink(msg.content) || (fin === "length" ? "✗ الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
+: fin === "content_filter" ? "✗ النموذج رفض هذا الطلب." : "✗ ما وصل رد من النموذج. جرّب مرة ثانية أو اختر مستوى آخر."); }
 messages.push(msg.tool_calls?.length ? { role: "assistant", content: msg.content || "", tool_calls: msg.tool_calls } : { role: "assistant", content: msg.content || "" });
 for (const c of calls) { const name = c.function?.name || c.name; let args = c.function?.arguments ?? c.arguments ?? {};
 if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { args = {}; } }

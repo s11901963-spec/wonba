@@ -753,6 +753,25 @@ function wasRefused(row: ModelRow, effort: Effort): boolean {
   return at !== undefined && Date.now() - at < REFUSED_TTL_MS;
 }
 
+const cutChoice = z.object({
+  finish_reason: z.literal("length"),
+  message: z.object({ content: z.string().nullable().optional(), tool_calls: z.array(z.unknown()).optional() }),
+});
+
+// True when an answer stopped at its length limit before any text or tool call came out, as happens
+// when a long file is written into a tool call: such a request is asked once more with room to finish.
+function cutBeforeAnything(out: ChatOutcome): boolean {
+  if (!out.ok || !("choices" in out.body)) {
+    return false;
+  }
+  const choice = cutChoice.safeParse(out.body.choices[0]);
+  if (!choice.success) {
+    return false;
+  }
+  const { content, tool_calls: calls } = choice.data.message;
+  return (content ?? "").trim() === "" && (calls ?? []).length === 0;
+}
+
 // One answer at the row's level: its thinking effort and answer length. When the provider refuses an
 // effort (HTTP 400/422) the next one is tried, then none; refusals are remembered only once a later
 // attempt has answered, so a request that is bad for another reason does not mark the option.
@@ -762,11 +781,19 @@ export async function callModel(row: ModelRow, key: string, input: ChatInput): P
   const efforts: Array<Effort | undefined> = [...profile.effort.filter((e) => !wasRefused(row, e)), undefined];
   const refused: Array<Effort> = [];
   let out: ChatOutcome | null = null;
+  const room = row.kind === "openai" ? 8_000 : 16_000;
   for (const effort of efforts) {
-    out = await callOnce(row, key, effort === undefined ? base : { ...base, effort });
+    const asked: ChatInput = effort === undefined ? base : { ...base, effort };
+    out = await callOnce(row, key, asked);
     if (out.ok) {
       for (const e of refused) {
         refusedEffort.set(effortKey(row, e), Date.now());
+      }
+      if (cutBeforeAnything(out) && (asked.max_tokens ?? 0) < room) {
+        const again = await callOnce(row, key, { ...asked, max_tokens: room });
+        if (again.ok) {
+          return again;
+        }
       }
       return out;
     }
