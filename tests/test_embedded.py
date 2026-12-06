@@ -74,6 +74,14 @@ class Stub(BaseHTTPRequestHandler):
     def do_GET(self):
         s = self.server
         s.hits.append(self.path)
+        if self.path == "/api/latest-no-binaries":            # llama.cpp's numbered release: no engines attached
+            return self._send(200, json.dumps({"tag_name": "v1.1.1", "assets": [
+                {"name": "llama-v1.1.1-source.tar.gz", "size": 1, "browser_download_url": s.url + "/dl/src"}]}).encode(),
+                "application/json")
+        if self.path == "/api/releases-list":                  # newest first: a build release with the engines
+            self.path = "/api/release"
+            return self._send(200, json.dumps([json.loads(self._release_body()), {"tag_name": "v1.1.1", "assets": []}]).encode(),
+                              "application/json")
         if self.path == "/api/release":
             asset = release_asset_name()
             data = s.zip
@@ -87,6 +95,12 @@ class Stub(BaseHTTPRequestHandler):
         if "/resolve/main/" in self.path:
             return self._serve_model()
         self.send_response(404); self.end_headers()
+
+    def _release_body(self) -> bytes:
+        s, asset = self.server, release_asset_name()
+        return json.dumps({"tag_name": "b1", "assets": [
+            {"name": asset, "size": len(s.zip), "browser_download_url": f"{s.url}/dl/{asset}",
+             "digest": "sha256:" + (s.zip_digest or hashlib.sha256(s.zip).hexdigest())}]}).encode()
 
     def _send(self, code, body, ctype):
         self.send_response(code); self.send_header("Content-Type", ctype)
@@ -210,6 +224,21 @@ class DownloadTests(unittest.TestCase):
             self.assertTrue(os.access(binp, os.X_OK))
         self.assertEqual(self.guard.calls[0][0], {"download", "install"})
         self.assertFalse(any(self.emb.root.joinpath("downloads").glob("*.zip")))     # archive cleaned after verification
+
+    def test_runtime_from_build_release_when_latest_has_no_engine(self):
+        # December 2026: llama.cpp's "latest" (v1.1.1) has no engines; the bNNNN build releases do
+        emb = EmbeddedModels(self.tmp / "b", guard=self.guard, hf_base=self.stub.url,
+                             github_api=self.stub.url + "/api/latest-no-binaries", github_releases=self.stub.url + "/api/releases-list")
+        try:
+            r = emb.install_runtime()
+            self.assertTrue(r["ok"], r)
+            self.assertEqual(r["tag"], "b1")
+            self.assertTrue(emb.runtime_binary())
+            self.assertIn("/api/releases-list", self.stub.hits)
+        finally:
+            emb.close()
+        self.assertEqual(EmbeddedModels(self.tmp / "c").github_releases,
+                         "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=40")
 
     def test_runtime_sha256_mismatch_refused(self):
         self.stub.zip_digest = "0" * 64

@@ -1,0 +1,26 @@
+# The app's "⬇ تحميل" button, for real: download the official llama.cpp engine and the smallest free model
+# on real Windows and Linux machines, start it and get an answer. Runs when the model code changes.
+name: live-local-model
+on:
+  push:
+    branches: [main]
+    paths: ["wonba/llm/**", "scripts/live_local_model.py", ".github/workflows/live-model.yml"]
+  workflow_dispatch:
+jobs:
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      WONBA_ALLOW_ADMIN: "1"
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -r requirements.txt
+      - name: Download the engine and the smallest model, then ask it
+        run: python scripts/live_local_model.py fast

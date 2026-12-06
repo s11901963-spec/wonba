@@ -154,7 +154,7 @@ class EmbeddedModels:
     """Files + runtime + process for the built-in model. `guard(categories, summary, details)` raises PermissionError when refused."""
 
     def __init__(self, data_dir, guard=None, offline=None, audit=None, hf_base: str | None = None,
-                 github_api: str | None = None, on_change=None, log=None):
+                 github_api: str | None = None, on_change=None, log=None, github_releases: str | None = None):
         self.root = Path(os.environ.get("WONBA_MODELS_DIR") or (Path(data_dir) / "models"))
         self.runtime_dir, self.weights_dir = self.root / "runtime", self.root / "weights"
         self.manifest_path = self.root / "manifest.json"
@@ -163,6 +163,9 @@ class EmbeddedModels:
         self.audit = audit
         self.hf_base = (hf_base or os.environ.get("WONBA_HF_BASE") or HF_BASE).rstrip("/")
         self.github_api = github_api or os.environ.get("WONBA_LLAMA_RELEASE_API") or GITHUB_API
+        # llama.cpp's numbered releases (v1.x) may carry no binaries; its prebuilt engines are on the bNNNN build
+        # releases, so when "latest" has none for this machine the newest release that has one is used
+        self.github_releases = github_releases or self.github_api.replace("/releases/latest", "/releases?per_page=40")
         self.on_change = on_change
         self.log = log or (lambda *a: None)
         self._lock = threading.RLock()
@@ -242,6 +245,13 @@ class EmbeddedModels:
         try:
             rel = self._http_json(self.github_api)
             asset = pick_asset(rel.get("assets") or [], key, gpu)
+            if not asset and self.github_releases != self.github_api:
+                listed = self._http_json(self.github_releases)
+                for r in listed if isinstance(listed, list) else []:
+                    a = None if r.get("draft") else pick_asset(r.get("assets") or [], key, gpu)
+                    if a:
+                        rel, asset = r, a
+                        break
             if not asset:
                 return {"ok": False, "error": f"no matching asset for {key} in release {rel.get('tag_name')}"}
             self._ask({"download", "install"}, f"تنزيل وتثبيت محرك llama.cpp الرسمي ({asset['name']}, {asset.get('size', 0) // 2**20} MB)",
