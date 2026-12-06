@@ -49,6 +49,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     answer = last_answer(pg)
     pg.screenshot(path=str(OUT / f"{stamp}-1-answer-{LEVEL}.png"))
+    previews = pg.locator("#msgs .md-prev").count()
+    if previews:  # an HTML answer: open its live preview inside the chat and picture it too
+        pg.locator("#msgs .md-prev").last.click()
+        pg.wait_for_timeout(2500)
+        pg.locator("#msgs iframe.md-frame").last.scroll_into_view_if_needed()
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / f"{stamp}-1b-preview-{LEVEL}.png"))
     pg.set_viewport_size({"width": 390, "height": 844})
     pg.wait_for_timeout(800)
     pg.screenshot(path=str(OUT / f"{stamp}-2-phone-{LEVEL}.png"))
@@ -57,7 +64,7 @@ with sync_playwright() as p:
 
 print("QUESTION:", QUESTION)
 print("ANSWER:", answer[:2500])
-print("CODE BLOCKS:", codes)
+print("CODE BLOCKS:", codes, "| PREVIEWS:", previews)
 print("PAGE ERRORS:", errors or "none")
 for f in sorted(OUT.glob(stamp + "*.png")):
     print("PICTURE:", f.name, f.stat().st_size, "bytes")
