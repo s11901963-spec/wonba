@@ -80,7 +80,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 </style>
 <div id="banner"></div>
 <nav id="tabs"><button id="langBtn" class="icon" title="Language / اللغة">EN</button><button id="themeBtn" class="icon" title="Theme / المظهر">◐</button>
-<button data-t="chats">💬 المحادثات</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
+<button data-t="chats">💬 المحادثات</button><button data-t="mind">🧠 العقل</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
 <button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button>
 </nav>
 <main>
@@ -188,6 +188,19 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 </style>
 <div class="bar"><button id="chNew" class="yes">＋ محادثة جديدة</button><input id="chQ" type="search" placeholder="ابحث في محادثاتك…"></div>
 <div id="chList"></div><p id="chEmpty" hidden>ما فيه محادثات محفوظة بعد. أي محادثة تبدأها تنحفظ هنا تلقائياً في هذا المتصفح.</p>
+</section>
+<section id="mind">
+<style>
+#mind{padding:0}#mind .back{position:absolute;z-index:3;top:10px;inset-inline-end:12px}
+.nb-wrap{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#1a1440 0%,#0b0d18 60%,#05060c 100%)}
+#nbCanvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}#nbCanvas:active{cursor:grabbing}
+.nb-hud{position:absolute;top:12px;inset-inline-start:12px;width:min(300px,62%);background:#0d1117cc;border:1px solid #30363d;border-radius:12px;padding:10px 12px;color:#e6edf3;backdrop-filter:blur(6px);font-size:13.5px;line-height:1.7}
+.nb-hud h3{margin:0 0 4px;font-size:16px}#nbStats b{color:#a78bfa}#nbHover{min-height:22px;margin-top:4px;white-space:pre-line}
+#nbAct{list-style:none;margin:4px 0 0;padding:0;max-height:120px;overflow:hidden;color:#9ecbff;font-size:12.5px}
+.nb-hint{color:#8b949e;font-size:12px}
+</style>
+<div class="nb-wrap"><canvas id="nbCanvas"></canvas>
+<div class="nb-hud"><h3>🧠 عقل WONBA</h3><div id="nbStats"></div><div class="nb-hint">اسحب للتدوير · العجلة أو إصبعين للتقريب · كل نقطة أداة أو مهارة حقيقية وتضيء لما تشتغل</div><div id="nbHover"></div><ul id="nbAct"></ul></div></div>
 </section>
 <section id="log">
 <div class="bar"><button id="verify" data-i18n="verify">تحقق من سلامة السجل</button><span id="vres"></span></div>

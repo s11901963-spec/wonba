@@ -69,7 +69,7 @@ $("#langBtn").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; try { localS
 /* ---------------- tabs ---------------- */
 const wide = () => false;
 const show = t => { if (t === "chat" && wide()) { $("#inp")?.focus(); return; } document.querySelectorAll("nav button").forEach(b => b.classList.toggle("sel", b.dataset.t === t));
-document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); if (t === "chats") chRender(); };
+document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); if (t === "chats") chRender(); if (t === "mind") nbOpen(); };
 $("#tabs").onclick = e => { const t = e.target.closest("button")?.dataset.t; if (t) { show(t); document.body.classList.remove("menu"); } };
 $("#menuBtn").onclick = e => { e.stopPropagation(); document.body.classList.toggle("menu"); };
 document.addEventListener("click", e => { if (!e.target.closest("nav") && e.target.id !== "menuBtn") document.body.classList.remove("menu"); });
@@ -79,6 +79,7 @@ const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", 
 async function audit(type, detail) {
 const rec = { seq: S.log.length + 1, ts: new Date().toLocaleString("ar"), type, detail: String(detail).slice(0, 2000), prev: S.last };
 rec.hash = await sha(JSON.stringify(rec)); S.last = rec.hash; S.log.push(rec);
+if (type === "tool") { const nm = String(detail).split(" ")[0]; try { nbFire(nm, !/ ✗/.test(String(detail))); } catch {} }
 const tr = el("tr"); tr.append(el("td", "", rec.ts), el("td", "", type), el("td", "mono", rec.detail.slice(0, 400))); $("#lrows").prepend(tr);
 if (S.full) S.desk.fs.appendFile(S.ws + "/.wonba/audit.jsonl", JSON.stringify(rec) + "\n").catch(() => {});
 }
@@ -325,7 +326,7 @@ switch (ev.type) {
 case "assistant_delta": { let b = engDeltas.get(ev.task_id); if (!b) { b = say(""); engDeltas.set(ev.task_id, b); } b.textContent = ev.text; break; }
 case "assistant_message": { const b = engDeltas.get(ev.task_id); if (b) { b.innerHTML = mdToHtml(ev.text); engDeltas.delete(ev.task_id); } else say(ev.text); if (ev.final !== false) chAdd("a", ev.text); break; }
 case "chat_image": enginePicture(ev); break;
-case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `🔧 ${ev.tool} — ${ev.summary || ""}`))); break;
+case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `🔧 ${ev.tool} — ${ev.summary || ""}`))); try { nbFire(ev.tool, true); } catch {} break;
 case "tool_end": { const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`; } break; }
 case "approval_request": engApproval(ev.request); break;
 case "approval_resolved": { const c = engCards.get("ap" + ev.request_id); c?.querySelector(".row")?.replaceWith(el("div", "", "القرار: " + ev.status)); break; }
@@ -470,7 +471,8 @@ for (let step = 0; step < maxSteps; step++) {
 if (S.halt) throw new Error("أُوقف بالإيقاف الطارئ"); checkLimit(p); bubble.textContent = `… يفكر (${p.kind === "server" ? tierName(tierOf(p)) : plabel(p.kind) + " · " + p.model}) — خطوة ${step + 1}`;
 let r; try { r = p.kind === "server" ? await serverJSON({ model: p.model, messages, ...(p.noTools ? {} : { tools: toolSpec }) }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.2, ...(p.noTools ? {} : { tools: toolSpec }) }, key); }
 catch (e) { if (!p.noTools && /tool|function/i.test(e.message)) { p.noTools = true; saveProv(); messages[0].content += textTools; step--; continue; } throw e; }
-meter(p, r.usage); const msg = r.choices?.[0]?.message || {}; const calls = msg.tool_calls?.length ? msg.tool_calls : textCalls(msg.content);
+meter(p, r.usage); for (const st of r.search_log || []) { audit("tool", (st.step === "read" ? "read_page " : "web_search ") + String(st.detail || "").slice(0, 300)); }
+const msg = r.choices?.[0]?.message || {}; const calls = msg.tool_calls?.length ? msg.tool_calls : textCalls(msg.content);
 if (!calls) { const fin = r.choices?.[0]?.finish_reason;
 return stripThink(msg.content) || (fin === "length" ? "✗ الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
 : fin === "content_filter" ? "✗ النموذج رفض هذا الطلب." : "✗ ما وصل رد من النموذج. جرّب مرة ثانية أو اختر مستوى آخر."); }
@@ -931,6 +933,82 @@ r.append(tt, del); r.onclick = () => chOpen(c.id); return r; }));
 $("#chEmpty").hidden = CH.list.length > 0;
 }
 $("#chNew").onclick = chNew; $("#chQ").oninput = chRender;
+/* ---------------- the brain: this site's real tools, skills and levels as a rotating 3D network that lights up when a tool runs ---------------- */
+const NB = { nodes: [], byId: new Map(), links: [], rotY: 0, rotX: -0.25, zoom: 1, drag: null, pulses: [], mouse: null, hover: null, built: false };
+const NB_GROUP = { files: ["الملفات", "#60a5fa"], exec: ["الأوامر والنظام", "#22d3ee"], web: ["المواقع والمعاينة", "#fbbf24"], skills: ["المهارات", "#f97316"],
+look: ["المظهر", "#e879f9"], net: ["الإنترنت (الخادم)", "#34d399"], levels: ["المستويات الخمسة", "#a78bfa"], other: ["أدوات أخرى", "#94a3b8"] };
+const NB_TOOL_GROUP = { list_files: "files", read_file: "files", write_file: "files", make_folder: "files", delete_path: "files", run_command: "exec",
+start_process: "exec", stop_processes: "exec", open_path: "exec", system_info: "exec", create_website: "web", check_website: "web", preview_html: "web",
+skill_create: "skills", skill_list: "skills", look_get: "look", look_update: "look" };
+const nbUses = () => { try { return JSON.parse(localStorage.getItem("wonba-tool-uses") || "{}") || {}; } catch { return {}; } };
+function nbCount(name) { const u = nbUses(); u[name] = (u[name] || 0) + 1; try { localStorage.setItem("wonba-tool-uses", JSON.stringify(u)); } catch {} return u[name]; }
+function nbBuild() {
+const uses = nbUses(), nodes = [{ id: "core", kind: "core", label: "WONBA", group: "core" }], links = [], groups = new Set();
+const add = (n, g) => { groups.add(g); nodes.push({ ...n, group: g }); links.push(["g:" + g, n.id]); };
+for (const name of Object.keys(SCHEMA)) add({ id: "t:" + name, kind: "tool", label: name, desc: SCHEMA[name][0], uses: uses[name] || 0 }, NB_TOOL_GROUP[name] || "other");
+for (const name of ["web_search", "read_page"]) add({ id: "t:" + name, kind: "tool", label: name, desc: name === "web_search" ? "بحث في الإنترنت عن طريق خادم WONBA" : "قراءة صفحة من الإنترنت عن طريق الخادم", uses: uses[name] || 0 }, "net");
+for (const [k, d] of Object.entries(DOMAINS)) add({ id: "s:" + k, kind: "skill", label: d.ti || k, desc: d.d || "", ready: true }, "skills");
+for (const [k, d] of Object.entries(S.skills || {})) if (!DOMAINS[k]) add({ id: "s:" + k, kind: "skill", label: d.title || k, desc: d.description || "", ready: !!d.enabled }, "skills");
+for (const [t, label] of Object.entries(TIERS)) add({ id: "l:" + t, kind: "level", label, desc: S.lv?.[t] ? `وزنه ${S.lv[t].weight} من الرصيد اليومي` : "" }, "levels");
+const order = Object.keys(NB_GROUP).filter(g => groups.has(g));
+for (const g of order) { nodes.splice(1 + order.indexOf(g), 0, { id: "g:" + g, kind: "group", label: NB_GROUP[g][0], group: g, tools: nodes.filter(n => n.group === g).length }); links.push(["core", "g:" + g]); }
+return { nodes, links, order };
+}
+function nbLayout() {
+const d = nbBuild(), golden = Math.PI * (3 - Math.sqrt(5)); NB.nodes = []; NB.byId = new Map();
+const put = (n, x, y, z) => { const o = { ...n, x, y, z, glow: 0 }; NB.nodes.push(o); NB.byId.set(n.id, o); return o; };
+put(d.nodes[0], 0, 0, 0);
+d.order.forEach((g, i) => { const yv = 1 - (i / Math.max(1, d.order.length - 1)) * 2, r = Math.sqrt(1 - yv * yv), th = golden * i, R = 170;
+const gx = Math.cos(th) * r * R, gy = yv * R * 0.8, gz = Math.sin(th) * r * R; put(d.nodes.find(n => n.id === "g:" + g), gx, gy, gz);
+d.nodes.filter(n => n.group === g && n.kind !== "group").forEach((k, j) => { const a = golden * (j + 1) * 7.3, s = 34 + 10 * Math.sqrt(j + 1), yy = ((j % 7) - 3) * 9;
+put(k, gx * 1.35 + Math.cos(a) * s, gy * 1.25 + yy + Math.sin(a) * s * 0.35, gz * 1.35 + Math.sin(a) * s); }); });
+NB.links = d.links.map(([a, b]) => [NB.byId.get(a), NB.byId.get(b)]).filter(l => l[0] && l[1]);
+const tools = NB.nodes.filter(n => n.kind === "tool"), acts = tools.reduce((s, n) => s + (n.uses || 0), 0);
+$("#nbStats").innerHTML = `<b>${tools.length}</b> أداة حقيقية · <b>${d.order.length}</b> مجموعة · <b>${NB.nodes.filter(n => n.kind === "skill").length}</b> مهارة<br><b>${CH.list.length}</b> محادثة محفوظة · <b>${acts}</b> إجراء نُفّذ فعلاً في هذا المتصفح`;
+NB.built = true;
+}
+function nbProject(n, w, h) { const cy = Math.cos(NB.rotY), sy = Math.sin(NB.rotY), cx = Math.cos(NB.rotX), sx = Math.sin(NB.rotX);
+const x1 = n.x * cy - n.z * sy, z1 = n.x * sy + n.z * cy, y1 = n.y * cx - z1 * sx, z2 = n.y * sx + z1 * cx, f = 620 / (620 + z2) * NB.zoom * Math.min(w, h) / 620;
+return { x: w / 2 + x1 * f, y: h / 2 + y1 * f, s: f, z: z2 }; }
+function nbFire(name, ok) {
+const t = NB.byId.get("t:" + name); const uses = typeof SCHEMA !== "undefined" && (SCHEMA[name] || name === "web_search" || name === "read_page") ? nbCount(name) : 0;
+if (!t) return; t.uses = uses || (t.uses || 0) + 1; t.glow = 1; const g = NB.byId.get("g:" + t.group), c = NB.byId.get("core");
+if (g) g.glow = Math.max(g.glow, 0.8); if (c) c.glow = Math.max(c.glow, 0.6); if (g && c) NB.pulses.push({ path: [c, g, t], start: performance.now(), ok });
+const li = el("li", "", `${new Date().toLocaleTimeString("ar")} ⚡ ${name}${ok === false ? " ✗" : ""}`); $("#nbAct").prepend(li); while ($("#nbAct").children.length > 8) $("#nbAct").lastChild.remove();
+}
+function nbDraw() {
+const cv = $("#nbCanvas"); if (!cv || !$("#mind").classList.contains("sel")) { NB.raf = 0; return; }
+const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); if (!NB.drag) NB.rotY += 0.0022;
+const now = performance.now(), P = new Map(NB.nodes.map(n => [n, nbProject(n, w, h)])); ctx.lineWidth = 1;
+for (const [a, b] of NB.links) { const p = P.get(a), q = P.get(b), glow = Math.max(a.glow, b.glow);
+ctx.strokeStyle = glow > 0.05 ? `rgba(196,181,253,${0.25 + glow * 0.7})` : (a.kind === "core" ? "rgba(167,139,250,0.28)" : "rgba(96,165,250,0.12)"); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+NB.pulses = NB.pulses.filter(pl => now - pl.start < 1400);
+for (const pl of NB.pulses) { const k = (now - pl.start) / 1400, seg = k < 0.5 ? 0 : 1, u = (k % 0.5) * 2, p = P.get(pl.path[seg]), q = P.get(pl.path[seg + 1]);
+const x = p.x + (q.x - p.x) * u, y = p.y + (q.y - p.y) * u, gr = ctx.createRadialGradient(x, y, 0, x, y, 12);
+gr.addColorStop(0, pl.ok === false ? "#f87171" : "#fff"); gr.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); }
+NB.hover = null;
+for (const n of [...NB.nodes].sort((a, b) => P.get(b).z - P.get(a).z)) { const p = P.get(n), col = (NB_GROUP[n.group] || ["", "#c4b5fd"])[1];
+const base = n.kind === "core" ? 16 : n.kind === "group" ? 8 + Math.min(6, Math.log2(1 + (n.tools || 0))) : n.kind === "level" ? 4 : 2.2 + Math.min(4, Math.log2(1 + (n.uses || 0)));
+const r = base * p.s * (1 + n.glow * 0.9);
+if (n.glow > 0.02 || n.kind !== "tool") { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.2); g.addColorStop(0, col + "cc"); g.addColorStop(1, col + "00"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3.2, 0, 7); ctx.fill(); }
+ctx.fillStyle = n.kind === "skill" && !n.ready ? "#64748b" : col; ctx.globalAlpha = Math.max(0.35, Math.min(1, 0.55 + p.s * 0.5)); ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.2, r), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+if (n.kind === "core" || n.kind === "group") { ctx.fillStyle = "#e6edf3"; ctx.font = `${n.kind === "core" ? 15 : 12}px system-ui`; ctx.textAlign = "center"; ctx.fillText(n.label, p.x, p.y - r - 6); }
+if (NB.mouse && Math.hypot(NB.mouse.x - p.x, NB.mouse.y - p.y) < Math.max(6, r + 3)) NB.hover = n; n.glow *= 0.965; }
+const hv = NB.hover; $("#nbHover").textContent = hv ? `${{ tool: "🔧", skill: "🧩", level: "🎚️" }[hv.kind] || "🧠"} ${hv.label}${hv.kind === "tool" ? " — نُفّذت " + (hv.uses || 0) + " مرة" : ""}${hv.desc ? "\n" + String(hv.desc).slice(0, 140) : ""}` : "";
+NB.raf = requestAnimationFrame(nbDraw);
+}
+function nbOpen() { nbLayout(); if (!NB.raf) NB.raf = requestAnimationFrame(nbDraw); }
+(function nbInput() { const cv = $("#nbCanvas"); if (!cv) return; let pinch = 0;
+const at = (x, y) => { const r = cv.getBoundingClientRect(); NB.mouse = { x: x - r.left, y: y - r.top }; };
+const drag = (x, y) => { if (NB.drag) { NB.rotY = NB.drag.ry + (x - NB.drag.x) * 0.008; NB.rotX = Math.max(-1.2, Math.min(1.2, NB.drag.rx + (y - NB.drag.y) * 0.006)); } };
+cv.addEventListener("mousedown", e => { NB.drag = { x: e.clientX, y: e.clientY, ry: NB.rotY, rx: NB.rotX }; }); window.addEventListener("mouseup", () => { NB.drag = null; });
+cv.addEventListener("mousemove", e => { at(e.clientX, e.clientY); drag(e.clientX, e.clientY); });
+cv.addEventListener("wheel", e => { e.preventDefault(); NB.zoom = Math.max(0.5, Math.min(2.6, NB.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
+cv.addEventListener("touchstart", e => { const t = e.touches; if (t.length === 2) pinch = Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); else { NB.drag = { x: t[0].clientX, y: t[0].clientY, ry: NB.rotY, rx: NB.rotX }; at(t[0].clientX, t[0].clientY); } }, { passive: true });
+cv.addEventListener("touchmove", e => { const t = e.touches; if (t.length === 2 && pinch) { const d = Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); NB.zoom = Math.max(0.5, Math.min(2.6, NB.zoom * d / pinch)); pinch = d; } else drag(t[0].clientX, t[0].clientY); }, { passive: true });
+cv.addEventListener("touchend", () => { NB.drag = null; pinch = 0; });
+})();
 /* ---------------- startup ---------------- */
 function brain() { const c = $("#brainChip"), p = curProv(); c.textContent = S.eng ? tr("brainEng") : p ? `🧠 ${plabel(p.kind)}${p.model ? " · " + p.model : ""}` : tr("brainNone"); c.classList.toggle("on", !!(p || S.eng)); }
 function modeChip() { const c = $("#modeChip"); c.textContent = tr(S.eng ? "modeEng" : S.full ? "modeDesk" : "modeBrowser"); c.classList.toggle("on", !!(S.full || S.eng)); }
