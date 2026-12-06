@@ -232,34 +232,55 @@ const replyShape = z.object({ choices: z.array(z.object({ message: z.object({ co
 async function searchChat(env: Env, tier: Tier, input: ChatInput, history: ReadonlyArray<{ role: string; content: string }>): Promise<ChatOutcome | null> {
   const messages: Array<unknown> = [{ role: "system", content: SEARCH_SYSTEM }, ...history];
   const used: Array<string> = [];
+  const found: Array<string> = [];            // what the searches and pages returned, for the final answer
+  const log: Array<{ step: string; detail: string; results: number }> = [];
   let last: ChatOutcome | null = null;
-  for (let round = 0; round < 6; round += 1) {
-    last = await routeChat(env, tier, { ...input, messages, tools: round < 5 ? SEARCH_TOOLS : undefined, search: false });
+  for (let round = 0; round < 4; round += 1) {
+    last = await routeChat(env, tier, { ...input, messages, tools: SEARCH_TOOLS, search: false });
     if (last === null || !last.ok) return last;
     const r = replyShape.safeParse(last.body);
     const msg = r.success ? r.data.choices[0]?.message : undefined;
     const calls = msg?.tool_calls ?? [];
     if (msg === undefined || calls.length === 0) {
-      const text = msg?.content ?? "";
-      const links = used.filter((u, i) => used.indexOf(u) === i).slice(0, 8);
-      const tail = links.length > 0 && !links.some((u) => text.includes(u)) ? `\n\nالمصادر:\n${links.map((u) => "- " + u).join("\n")}` : "";
-      const body = { ...last.body, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: text + tail } }] };
-      return { ...last, body };
+      return withSources(last, msg?.content ?? "", used, log);
     }
     messages.push(msg);
     for (const c of calls.slice(0, 4)) {
       const args = z.object({ query: z.string().optional(), url: z.string().optional() }).safeParse(JSON.parse(c.function.arguments ?? "{}"));
       let result: unknown = "bad arguments";
       if (args.success && c.function.name === "web_search" && args.data.query !== undefined) {
-        result = await webSearch(args.data.query);
+        const s = await webSearch(args.data.query);
+        log.push({ step: "search", detail: `${args.data.query} (${s.engine})`, results: s.results.length });
+        result = s.results.length > 0 ? s : { results: [], note: "no results for these words: try different, shorter words" };
+        for (const h of s.results) found.push(`${h.title} — ${h.url}\n${h.snippet}`);
       } else if (args.success && c.function.name === "read_page" && args.data.url !== undefined) {
         used.push(args.data.url);
-        result = await readPage(args.data.url);
+        const text = await readPage(args.data.url);
+        log.push({ step: "read", detail: args.data.url, results: text.length });
+        result = text;
+        found.push(`PAGE ${args.data.url}:\n${text.slice(0, 2500)}`);
       }
       messages.push({ role: "tool", tool_call_id: c.id, name: c.function.name, content: JSON.stringify(result).slice(0, 9000) });
     }
   }
-  return last;
+  // enough searching: answer now from what was found (plain text in, plain text out: no more tool calls)
+  const notes = found.length > 0 ? found.join("\n\n").slice(0, 24_000) : "(the searches found nothing)";
+  const final: Array<unknown> = [
+    { role: "system", content: SEARCH_SYSTEM },
+    ...history,
+    { role: "user", content: `Search results and pages read so far:\n${notes}\n\nAnswer my request now from these only. If the answer is not in them, say clearly that you did not find it and suggest where to look. Include the links.` },
+  ];
+  last = await routeChat(env, tier, { ...input, messages: final, tools: undefined, search: false });
+  if (last === null || !last.ok) return last;
+  const r = replyShape.safeParse(last.body);
+  return withSources(last, r.success ? (r.data.choices[0]?.message.content ?? "") : "", used, log);
+}
+
+function withSources(out: ChatOutcome, text: string, used: ReadonlyArray<string>, log: ReadonlyArray<unknown>): ChatOutcome {
+  const links = used.filter((u, i) => used.indexOf(u) === i).slice(0, 8);
+  const tail = links.length > 0 && !links.some((u) => text.includes(u)) ? `\n\nالمصادر:\n${links.map((u) => "- " + u).join("\n")}` : "";
+  const body = { ...out.body, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: text + tail } }], search_log: log };
+  return { ...out, body };
 }
 
 /* ---------------- request schemas ---------------- */
