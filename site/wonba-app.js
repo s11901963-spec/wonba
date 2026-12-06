@@ -140,6 +140,7 @@ async exists(p) { p = R(p); return S.full ? S.desk.fs.exists(p) : (p in S.vfs ||
 async write(p, c) { const full = R(p), prev = await FS.exists(p) ? await FS.read(p).catch(() => null) : null; S.undo.push({ p, prev });
 if (S.full) { const dir = full.replace(/[\\/][^\\/]+$/, ""); if (dir && dir !== full) await S.desk.fs.mkdir(dir, { recursive: true }); await S.desk.fs.writeFile(full, c, "utf8"); }
 else { S.vfs[full] = c; let d = full; while (d.includes("/")) { d = d.replace(/\/[^/]+$/, ""); S.vdirs.add(d); } saveVfs(); }
+if (S.made) S.made.add(full);
 return { path: full, bytes: new TextEncoder().encode(c).length, action: prev === null ? "created" : "modified" }; },
 async mkdir(p) { const full = R(p); if (S.full) await S.desk.fs.mkdir(full, { recursive: true }); else { let d = full; S.vdirs.add(d); while (d.includes("/")) { d = d.replace(/\/[^/]+$/, ""); S.vdirs.add(d); } saveVfs(); } return { path: full }; },
 async trash(p) { const full = R(p); if (S.full) { await S.desk.shell.trashItem(full); return { path: full, where: "سلة المحذوفات" }; }
@@ -246,7 +247,11 @@ const n = String(name || "").toLowerCase().trim().replace(/[^a-z0-9\u0600-\u06FF
 if (!n) throw new Error("اسم المهارة مطلوب"); if (!String(instructions).trim()) throw new Error("تعليمات المهارة مطلوبة");
 const trig = (Array.isArray(triggers) ? triggers : String(triggers).split(/[,،]/)).map(x => String(x).trim()).filter(Boolean).slice(0, 20);
 S.skills[n] = { title: title || n, description, instructions: String(instructions).slice(0, 8000), triggers: trig.length ? trig : [n], enabled: true, by: "model", created: new Date().toLocaleString("ar") };
-await saveSkills(); audit("skill_create", n + " (model)"); return { created: n, enabled: true, note: "instructions-only skill; code skills are not supported in this app" }; }),
+await saveSkills(); audit("skill_create", n + " (model)");
+const md = `---\nname: ${n}\ndescription: ${String(description || title || n).replace(/\n/g, " ")}\ntriggers: ${S.skills[n].triggers.join(", ")}\n---\n${S.skills[n].instructions}\n`;
+let file = ""; try { file = (await FS.write(`skills/${n}/SKILL.md`, md)).path; refreshFilesSoon(); } catch {}
+try { if ($("#mind").classList.contains("sel")) nbLayout(); } catch {}
+return { created: n, enabled: true, file, in_brain: true, note: "saved as a skill file; it loads automatically when its triggers appear" }; }),
 skill_list: () => act("عرض المهارات", async () => Object.entries(S.skills).map(([n, k]) => ({ name: n, title: k.title, enabled: k.enabled, triggers: k.triggers }))),
 };
 const SCHEMA = {
@@ -908,7 +913,9 @@ QUALITY FIRST: only for a big brand-new build (a whole game, app or website) who
 if the user gave enough details or says to start, build directly. After the answers: build carefully in steps (structure, features, polish), keep everything in real files,
 test it (check_website, run the code), fix problems, then show it with preview_html. Prefer a complete, polished, working result over speed.
 Appearance: when the user asks to change how WONBA itself looks (nicer UI, colors, logo, name, welcome text, layout), call look_get then look_update (it previews live and asks approval); ${isOwner() ? "owner mode is ON: approved looks publish to every visitor" : "owner mode is off: changes apply to this browser only"}. Make it elegant: one consistent palette, good contrast, RTL intact.
-${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
+${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}ADDING A FEATURE TO WONBA ITSELF: when the user asks you to add a feature, ability or skill to you (not to their project), save it with skill_create (clear step-by-step instructions and good trigger words in Arabic and English). It is kept as the file skills/<name>/SKILL.md, shows in your brain, and loads automatically whenever its triggers appear; tell the user it is added and use it from now on.
+FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
+If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
 async function handle(text) {
 if (!text.trim()) return; document.body.classList.add("started");
 if (S.eng) { say(text, "u"); chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say("✗ " + e.message, "t bad")); return; }
@@ -917,9 +924,9 @@ try {
 const p = parse(text); let prov = curProv(); S.halt = false;
 if (p && (p.slash || !prov)) { const r = await offline(p); if (r != null) { say(r); chAdd("a", String(r)); S.hist.push({ role: "user", content: text }, { role: "assistant", content: String(r).slice(0, 2000) }); return; } }
 if (!prov) { const t = p ? tr("notUnderstood") : tr("noModel") + help(); say(t); chAdd("a", t); return; }
-const task = isTask(text); if (task) await ensureSkills(text);
+const task = isTask(text); if (task) await ensureSkills(text); S.made = new Set();
 const bubble = say("…"); S.abort = new AbortController();
-const out = task ? await runProvider(text, prov, bubble) : await chatOnce(text, prov, bubble); bubble.innerHTML = mdToHtml(out); if (task) replies(bubble); chAdd("a", out); S.lastMode = task ? "task" : "chat";
+const out = task ? await runProvider(text, prov, bubble) : await chatOnce(text, prov, bubble); bubble.innerHTML = mdToHtml(out); if (task) replies(bubble); chAdd("a", out); S.lastMode = task ? "task" : "chat"; if (S.made.size) filesCard([...S.made]); S.made = null;
 S.hist.push({ role: "user", content: text }, { role: "assistant", content: out.slice(0, 3000) }); audit("assistant", `[${prov.kind}:${prov.model}] ` + out.slice(0, 400));
 } catch (e) {
 say("✗ " + (e?.message || e), "t bad"); chAdd("a", "✗ " + (e?.message || e));
@@ -928,6 +935,25 @@ say("✗ " + (e?.message || e), "t bad"); chAdd("a", "✗ " + (e?.message || e))
 $("#composer").onsubmit = e => { e.preventDefault(); const v = $("#inp").value; $("#inp").value = ""; handle(v); };
 $("#inp").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#composer").requestSubmit(); } };
 $("#quick").onclick = e => { const q = e.target.closest("button")?.dataset.q; if (q) handle(q); };
+/* ---------------- the files a task made: download each one, preview pages, or take them all as a ZIP ---------------- */
+function dlBlob(name, data) { const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: "text/plain;charset=utf-8" }));
+a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+function filesCard(paths) {
+const box = el("div", "m fmade"), list = el("div", "fm-list"); box.append(el("b", "", `📁 الملفات اللي سويتها (${paths.length})`));
+for (const p of paths) { const row = el("div", "fm"), name = el("span", "fm-n", p); name.dir = "ltr";
+const dl = el("button", "", "تحميل"); dl.onclick = async () => { try { dlBlob(p.split("/").pop(), await FS.read(p)); } catch (e) { say("✗ " + e.message, "t bad"); } };
+row.append(name, dl);
+if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say("✗ " + e.message, "t bad")); row.append(pv); }
+list.append(row); }
+box.append(list);
+if (paths.length > 1) { const z = el("button", "yes", "⬇ تحميل الكل ZIP"); z.onclick = async () => { try {
+if (!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+const zip = new JSZip(); for (const p of paths) zip.file(p.replace(/^\/+/, ""), await FS.read(p)); dlBlob("wonba-files.zip", await zip.generateAsync({ type: "blob" }));
+} catch (e) { say("✗ " + e.message, "t bad"); } }; box.append(z); }
+const st = document.getElementById("fmStyle") || document.head.appendChild(Object.assign(el("style"), { id: "fmStyle",
+textContent: ".fmade .fm-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}.fmade .fm{display:flex;gap:8px;align-items:center}.fmade .fm-n{flex:1;font:13px ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fmade button{min-height:32px;padding:2px 12px;font-size:13px}" }));
+addMsg(box);
+}
 /* ---------------- stop / undo ---------------- */
 function stopAll(why = "زر الإيقاف الطارئ") {
 let n = 0; for (const p of S.procs) { p.kill("SIGKILL").catch(() => {}); n++; } for (const t of S.ptys) { t.kill().catch(() => {}); n++; }
