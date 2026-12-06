@@ -39,7 +39,7 @@ def main() -> int:
         for level in ("medium", "max"):                       # the app's default level, then the deepest one
             cl = m.client("chat", level=level)
             t1 = time.time()
-            res = cl.chat([{"role": "user", "content": "ردّ بكلمة واحدة فقط: تم"}], max_tokens=600)
+            res = cl.chat([{"role": "user", "content": "ردّ بكلمة واحدة فقط: تم"}])     # the level's own answer length
             print(f"answer at {level}:", repr(res.content[:200]), "| thinking chars:", len(res.reasoning or ""),
                   "| model:", res.model, f"| {time.time() - t1:.0f}s", flush=True)
             ok = ok and bool(res.content.strip())
