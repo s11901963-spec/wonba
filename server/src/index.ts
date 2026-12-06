@@ -5,6 +5,7 @@ import { z } from "zod";
 import { callModel, listGeminiModels, listOpenAIModels, DEFAULT_GEMINI_BASE, failure, tierFromName, TIERS } from "./models";
 import type { ChatBody, ChatInput, ChatOutcome, ModelKind, ModelRow, Tier } from "./models";
 import { Db, Store } from "./store";
+import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
 import type { Stmt } from "./store";
 
 interface Raw {
@@ -223,6 +224,44 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
   return last;
 }
 
+/* ---------------- web search: the model uses the server's search tools ---------------- */
+const toolCallShape = z.object({ id: z.string(), function: z.object({ name: z.string(), arguments: z.string().optional() }) }).loose();
+const replyShape = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string().nullable().optional(),
+  tool_calls: z.array(toolCallShape).optional() }).loose() })) });
+
+async function searchChat(env: Env, tier: Tier, input: ChatInput, history: ReadonlyArray<{ role: string; content: string }>): Promise<ChatOutcome | null> {
+  const messages: Array<unknown> = [{ role: "system", content: SEARCH_SYSTEM }, ...history];
+  const used: Array<string> = [];
+  let last: ChatOutcome | null = null;
+  for (let round = 0; round < 6; round += 1) {
+    last = await routeChat(env, tier, { ...input, messages, tools: round < 5 ? SEARCH_TOOLS : undefined, search: false });
+    if (last === null || !last.ok) return last;
+    const r = replyShape.safeParse(last.body);
+    const msg = r.success ? r.data.choices[0]?.message : undefined;
+    const calls = msg?.tool_calls ?? [];
+    if (msg === undefined || calls.length === 0) {
+      const text = msg?.content ?? "";
+      const links = used.filter((u, i) => used.indexOf(u) === i).slice(0, 8);
+      const tail = links.length > 0 && !links.some((u) => text.includes(u)) ? `\n\nالمصادر:\n${links.map((u) => "- " + u).join("\n")}` : "";
+      const body = { ...last.body, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: text + tail } }] };
+      return { ...last, body };
+    }
+    messages.push(msg);
+    for (const c of calls.slice(0, 4)) {
+      const args = z.object({ query: z.string().optional(), url: z.string().optional() }).safeParse(JSON.parse(c.function.arguments ?? "{}"));
+      let result: unknown = "bad arguments";
+      if (args.success && c.function.name === "web_search" && args.data.query !== undefined) {
+        result = await webSearch(args.data.query);
+      } else if (args.success && c.function.name === "read_page" && args.data.url !== undefined) {
+        used.push(args.data.url);
+        result = await readPage(args.data.url);
+      }
+      messages.push({ role: "tool", tool_call_id: c.id, name: c.function.name, content: JSON.stringify(result).slice(0, 9000) });
+    }
+  }
+  return last;
+}
+
 /* ---------------- request schemas ---------------- */
 
 const chatBody = z.object({
@@ -305,17 +344,23 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
   }
   const want = parsed.data.search ?? "auto";
   const search = want === true || (want === "auto" && SEARCH_WORDS.test(lastUserText(parsed.data.messages)));
-  // a search answer is plain text: earlier tool calls and their results are kept as text, not as calls
-  const messages = search
-    ? parsed.data.messages.flatMap((raw) => {
-        const m = z.object({ role: z.string(), content: z.unknown() }).safeParse(raw);
-        if (!m.success || m.data.role === "tool") return [];
-        const c = m.data.content;
-        const text = typeof c === "string" ? c : c === null || c === undefined ? "" : JSON.stringify(c);
-        return text === "" ? [] : [{ role: m.data.role, content: text }];
-      })
-    : parsed.data.messages;
-  const out = await routeChat(env, tier, { ...parsed.data, messages, search, tools: search ? undefined : parsed.data.tools });
+  // a search answer: earlier tool calls and their results are kept as text, then the model searches the web through
+  // the server's own web_search / read_page tools (Google's built-in search is not free), at most 6 rounds
+  const flat = parsed.data.messages.flatMap((raw) => {
+    const m = z.object({ role: z.string(), content: z.unknown() }).safeParse(raw);
+    if (!m.success || m.data.role === "tool") return [];
+    const c = m.data.content;
+    const text = typeof c === "string" ? c : c === null || c === undefined ? "" : JSON.stringify(c);
+    return text === "" ? [] : [{ role: m.data.role === "system" ? "system" : m.data.role, content: text }];
+  });
+  let out: ChatOutcome | null;
+  const input: ChatInput = { messages: parsed.data.messages, tools: parsed.data.tools, temperature: parsed.data.temperature,
+    max_tokens: parsed.data.max_tokens, search: false };
+  if (search) {
+    out = await searchChat(env, tier, input, flat);
+  } else {
+    out = await routeChat(env, tier, input);
+  }
   if (cost > 0 && (out === null || !out.ok)) await refund(env, caller, cost);   // no answer, no charge
   if (out === null) return fail(req, env, 503, "لا يوجد نموذج مفعّل لهذا المستوى بعد.");
   return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);
