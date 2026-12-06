@@ -33,7 +33,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={"width": 1280, "height": 900}, locale="ar")
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto(SITE + PAGE, wait_until="networkidle")
+    pg.goto(SITE + PAGE, wait_until="load", timeout=60000)
     pg.wait_for_timeout(2000)
     pg.screenshot(path=str(OUT / f"{stamp}-0-open.png"))
     try:
