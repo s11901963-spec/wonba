@@ -558,6 +558,10 @@ async function loadSetup() {
 }
 $("#btn-link").onclick = async () => {        // the website drives this app with this link (it stays on this computer)
   const link = location.origin + "/?token=" + encodeURIComponent(TOKEN);
+  // one click: the site opens already linked (the link travels after "#", so it never leaves this computer's browser)
+  window.open("https://s11901963-spec.github.io/wonba/app.html#engine=" + encodeURIComponent(link), "_blank", "noopener");
+  addMsg("sys", "🌐 فتحت موقع WONBA مربوطاً بجهازك: السوالف السريعة والصور وPDF والقوالب ونشر المواقع من الموقع، والأوامر على جهازك تنفّذ هنا مع موافقتك.");
+  return;
   try { await navigator.clipboard.writeText(link); addMsg("sys", "✓ نسخت رابط الربط. افتح موقع WONBA، واضغط «🔌 ربط بجهازي»، والصقه هناك. لا تعطه لأحد: من معه الرابط يتحكم بجهازك."); }
   catch { addMsg("sys", "انسخ هذا الرابط والصقه في موقع WONBA عند «🔌 ربط بجهازي» (لا تعطه لأحد):\n" + link); }
 };

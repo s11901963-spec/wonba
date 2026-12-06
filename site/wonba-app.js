@@ -134,7 +134,7 @@ p = R(p); if (S.full) return (await S.desk.fs.readdir(p)).map(e => ({ name: e.na
 const pre = p === "." ? "" : p + "/", out = new Map();
 for (const k of [...Object.keys(S.vfs), ...S.vdirs]) if (k !== p && k.startsWith(pre)) { const rest = k.slice(pre.length), n = rest.split("/")[0]; if (n) out.set(n, rest.includes("/") || S.vdirs.has(pre + n)); }
 return [...out].map(([name, dir]) => ({ name, dir })); },
-async read(p) { if (S.eng) { const j = await eng("/api/files/read?path=" + encodeURIComponent(engP(p))); return j.text ?? "(ملف ثنائي)"; }
+async read(p) { if (S.eng && !(R(p) in S.vfs)) { const j = await eng("/api/files/read?path=" + encodeURIComponent(engP(p))); return j.text ?? "(ملف ثنائي)"; }
 p = R(p); if (S.full) return S.desk.fs.readFile(p, "utf8"); if (!(p in S.vfs)) throw new Error("ENOENT: الملف غير موجود " + p); return S.vfs[p]; },
 async exists(p) { p = R(p); return S.full ? S.desk.fs.exists(p) : (p in S.vfs || S.vdirs.has(p)); },
 async write(p, c) { const full = R(p), prev = await FS.exists(p) ? await FS.read(p).catch(() => null) : null; S.undo.push({ p, prev });
@@ -926,7 +926,9 @@ FILES: when asked for files, really write them with write_file (several files ar
 If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
 async function handle(text) {
 if (!text.trim()) return; document.body.classList.add("started");
-if (S.eng) { say(text, "u"); chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say("✗ " + e.message, "t bad")); return; }
+const SITE_TOOLS = /قالب|قوالب|\bpdf\b|بي دي اف|صورة|صوره|ارسم|رسمة|شعار|لوجو|بوستر|غلاف|حوّله لموقع|انشر/iu;
+if (S.eng && curProv() && (!isTask(text) || SITE_TOOLS.test(text))) { S.engLocal = true; } else S.engLocal = false;
+if (S.eng && !S.engLocal) { say(text, "u"); chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say("✗ " + e.message, "t bad")); return; }
 if (S.busy) return; S.busy = true; $("#send").disabled = true; say(text, "u"); chAdd("u", text); audit("user", text);
 try {
 const p = parse(text); let prov = curProv(); S.halt = false;
@@ -1272,6 +1274,7 @@ hero(); chLoad(); if (chCur()?.msgs.length) chOpen(CH.cur, true);
 if (lsGet("wonba.ownerKey")) lookApi({ action: "check" }).then(() => { S.ownerOk = true; ownerChip(); }).catch(() => {});
 for (const [t, f] of [["🎨 تخصيص المظهر", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["👑 وضع المالك", ownerUI]]) { const b = el("button", "", t); b.onclick = f; $("#tabs").append(b); }
 let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catch {}
+{ const h = /^#engine=(.+)$/.exec(location.hash); if (h) { saved = decodeURIComponent(h[1]); history.replaceState(null, "", location.pathname); } }   // opened from the app: link at once
 const cb = el("button", "", "🔌 ربط بجهازي"); cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
 if (saved) connectEngine(saved).catch(() => {});
 }
