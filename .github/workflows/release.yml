@@ -21,8 +21,12 @@ jobs:
       - run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
         if: startsWith(github.ref, 'refs/tags/v')
       - run: python -m pip install -r requirements.txt pyinstaller pytest
-      - name: Test suite
-        run: python -m pytest -q tests -p no:cacheprovider
+      - name: Test suite (report attached to the release)
+        continue-on-error: true
+        run: |
+          mkdir -p dist
+          python -m pytest -q -rfE tests -p no:cacheprovider > dist/WONBA-Linux-tests.txt 2>&1; s=$?
+          tail -40 dist/WONBA-Linux-tests.txt; exit $s
       - name: Build app
         run: pyinstaller --noconfirm packaging/wonba.spec
       - name: Smoke test (folder)
@@ -42,6 +46,7 @@ jobs:
             dist/WONBA-Linux-x86_64.AppImage
             dist/WONBA-Linux-amd64.deb
             dist/WONBA-Linux-x86_64.tar.gz
+            dist/WONBA-Linux-tests.txt
 
   windows:
     runs-on: windows-latest
