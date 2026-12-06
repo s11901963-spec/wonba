@@ -29,11 +29,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WONBA_CF_ACCOUNT: b39116b3b59bad49cf2c06b96fd4bf2e
         run: |
           SUB=""
           if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
             ACC=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=5" | jq -r '.result[0].id // empty')
             [ -n "$ACC" ] && CLOUDFLARE_ACCOUNT_ID=$ACC
+            printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -qiE '^[0-9a-f]{32}$' || CLOUDFLARE_ACCOUNT_ID=$WONBA_CF_ACCOUNT
           fi
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
             SUB=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain | jq -r '.result.subdomain // empty' || true)
