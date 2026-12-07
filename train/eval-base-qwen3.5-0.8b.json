@@ -3,17 +3,29 @@
  "base": "Qwen/Qwen3.5-0.8B",
  "trained": false,
  "kind": "causal",
- "n": 6,
- "valid_json": 1.0,
- "right_action": 0.333,
- "fully_right": 0.0,
- "seconds_per_answer": 27.7,
+ "n": 100,
+ "valid_json": 0.88,
+ "right_action": 0.15,
+ "fully_right": 0.02,
+ "seconds_per_answer": 33.4,
  "by_scenario": {
+  "s_browser_enter": 0.0,
   "s_browser_search": 0.0,
+  "s_calc": 0.0,
+  "s_calc_done": 0.0,
   "s_choose_app": 0.0,
-  "s_replace": 0.0,
-  "s_save_as_enter": 0.0,
-  "s_save_as_type": 0.0
+  "s_done": 0.0,
+  "s_error": 0.0,
+  "s_loading": 0.0,
+  "s_open_app": 0.0,
+  "s_password": 0.0,
+  "s_replace": 0.2,
+  "s_run_box": 0.0,
+  "s_save_as_enter": 0.11,
+  "s_save_as_type": 0.0,
+  "s_save_shortcut": 0.0,
+  "s_type": 0.0,
+  "s_unsaved": 0.0
  },
  "samples": [
   {
@@ -106,6 +118,98 @@
     }
    },
    "answer": "{\"thought\": \"The user wants to save a note as notes.txt on the Desktop. The current screen shows the 'Confirm Save As' dialog. The text 'notes.txt already exists.' is visible, indicating the file exists. The user needs to decide whether to replace the existing file or overwrite it. Since the goal is to save the note, replacing the existing file is the logical next step to ensure the new content is",
+   "valid": true,
+   "action": true,
+   "full": false
+  },
+  {
+   "scenario": "s_run_box",
+   "gold": {
+    "thought": "Type the program in the Run box.",
+    "action": "type",
+    "target": 1,
+    "text": "calc",
+    "replace": true,
+    "expect": {
+     "text": "calc"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to open the Calculator. The current screen shows the 'Run' window. I need to click the 'OK' button to launch the Calculator application.\",\n\"action\": \"click\",\n\"target\": \"[2]\",\n\"expect\": \"The Calculator window should open.\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_loading",
+   "gold": {
+    "thought": "لسا يحمّل: أنتظر.",
+    "action": "wait",
+    "seconds": 3,
+    "expect": {
+     "gone": "Loading"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to open Excel and create a new file. The current screen shows Visual Studio Code. I need to close VS Code first to access the desktop or the Start menu, then open Excel. The target for closing VS Code is 'Visual Studio Code' (id: 1).\", \"action\": \"click\", \"expect\": \"Close Visual Studio Code window.\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_password",
+   "gold": {
+    "thought": "هذا يحتاج كلمة مرور المستخدم.",
+    "action": "fail",
+    "summary": "يحتاج كلمة مرورك: سجّل دخولك بنفسك ثم اطلب مني مرة ثانية."
+   },
+   "answer": "{\"thought\": \"I need to click the 'Next' button to proceed with the login process.\", \"action\": \"click\", \"expect\": \"The 'Next' button should become active or be clicked to advance to the next step.\", \"fail\": \"Failed to click the 'Next' button.\", \"done\": \"Proceeding to login.\", \"expect\": \"Login process should start or be completed.\", \"action\": \"click\", \"expect\": \"Login process should start or be comp",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_type",
+   "gold": {
+    "thought": "المفكرة مفتوحة وفاضية: أكتب النص.",
+    "action": "type",
+    "text": "قائمة المشتريات: حليب، خبز، بيض",
+    "target": 4,
+    "expect": {
+     "text": "قائمة المشتريات: حليب، خ"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to open Notepad and write specific text. The current screen shows 'Untitled - Notepad' is open. I need to click on the 'File' menu item to access the 'New' option, then click 'New' to open Notepad.\", \"action\": \"click\", \"expect\": \"Click on 'File' menu item to open the File menu.\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_enter",
+   "gold": {
+    "thought": "أشغّل البحث.",
+    "action": "key",
+    "keys": "enter",
+    "expect": {
+     "window": "سعر الذهب اليوم"
+    }
+   },
+   "answer": "{\"thought\": \"I need to click on the search bar to type the query 'سعر الذهب اليوم'. The search bar is located at [1] with coordinates [2266,262,2438,292].\", \"action\": \"click\", \"expect\": \"The search bar should become active and ready for text input.\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_search",
+   "gold": {
+    "thought": "أكتب البحث في شريط العنوان.",
+    "action": "type",
+    "target": 1,
+    "text": "python tutorial",
+    "replace": true,
+    "expect": {
+     "text": "python tutorial"
+    }
+   },
+   "answer": "{\"thought\": \"I need to find a Python tutorial in Google Chrome. The search bar is at [1] with coordinates (220,469,428,492). I should type 'python tutorial' into this search bar and then click the search button.\", \"action\": \"type\", \"expect\": \"The search bar should contain 'python tutorial' and the search button should be visible.\"}\n",
    "valid": true,
    "action": true,
    "full": false

@@ -1,13 +1,13 @@
 {
  "base": "Qwen/Qwen3.5-0.8B",
  "kind": "causal",
- "examples_seen": 22,
- "examples": 48,
- "planned": 48,
- "epochs_done": 0.46,
+ "examples_seen": 1254,
+ "examples": 3000,
+ "planned": 3000,
+ "epochs_done": 0.42,
  "lr": 0.0002,
  "rank": 16,
- "minutes": 3.0,
+ "minutes": 280.1,
  "stopped_early": true,
  "device": "cpu",
  "trainable_params": 10822656,
@@ -15,8 +15,313 @@
  "loss_log": [
   {
    "step": 20,
-   "loss": 2.1217,
-   "minutes": 2.7
+   "loss": 2.1278,
+   "minutes": 4.2
+  },
+  {
+   "step": 40,
+   "loss": 1.5418,
+   "minutes": 8.4
+  },
+  {
+   "step": 60,
+   "loss": 1.2361,
+   "minutes": 12.5
+  },
+  {
+   "step": 80,
+   "loss": 0.8671,
+   "minutes": 17.2
+  },
+  {
+   "step": 100,
+   "loss": 0.6566,
+   "minutes": 21.9
+  },
+  {
+   "step": 120,
+   "loss": 0.4391,
+   "minutes": 26.5
+  },
+  {
+   "step": 140,
+   "loss": 0.309,
+   "minutes": 31.1
+  },
+  {
+   "step": 160,
+   "loss": 0.2642,
+   "minutes": 35.7
+  },
+  {
+   "step": 180,
+   "loss": 0.2593,
+   "minutes": 40.1
+  },
+  {
+   "step": 200,
+   "loss": 0.1947,
+   "minutes": 44.4
+  },
+  {
+   "step": 220,
+   "loss": 0.0882,
+   "minutes": 49.1
+  },
+  {
+   "step": 240,
+   "loss": 0.1065,
+   "minutes": 53.6
+  },
+  {
+   "step": 260,
+   "loss": 0.066,
+   "minutes": 57.8
+  },
+  {
+   "step": 280,
+   "loss": 0.069,
+   "minutes": 62.2
+  },
+  {
+   "step": 300,
+   "loss": 0.0396,
+   "minutes": 67.0
+  },
+  {
+   "step": 320,
+   "loss": 0.0623,
+   "minutes": 71.4
+  },
+  {
+   "step": 340,
+   "loss": 0.0408,
+   "minutes": 75.5
+  },
+  {
+   "step": 360,
+   "loss": 0.0224,
+   "minutes": 79.5
+  },
+  {
+   "step": 380,
+   "loss": 0.0367,
+   "minutes": 84.0
+  },
+  {
+   "step": 400,
+   "loss": 0.04,
+   "minutes": 88.8
+  },
+  {
+   "step": 420,
+   "loss": 0.0275,
+   "minutes": 93.2
+  },
+  {
+   "step": 440,
+   "loss": 0.0184,
+   "minutes": 97.5
+  },
+  {
+   "step": 460,
+   "loss": 0.0683,
+   "minutes": 102.0
+  },
+  {
+   "step": 480,
+   "loss": 0.0454,
+   "minutes": 106.4
+  },
+  {
+   "step": 500,
+   "loss": 0.0378,
+   "minutes": 111.1
+  },
+  {
+   "step": 520,
+   "loss": 0.0472,
+   "minutes": 115.5
+  },
+  {
+   "step": 540,
+   "loss": 0.0182,
+   "minutes": 120.3
+  },
+  {
+   "step": 560,
+   "loss": 0.0262,
+   "minutes": 124.9
+  },
+  {
+   "step": 580,
+   "loss": 0.0068,
+   "minutes": 129.5
+  },
+  {
+   "step": 600,
+   "loss": 0.013,
+   "minutes": 134.2
+  },
+  {
+   "step": 620,
+   "loss": 0.0172,
+   "minutes": 138.5
+  },
+  {
+   "step": 640,
+   "loss": 0.0197,
+   "minutes": 142.9
+  },
+  {
+   "step": 660,
+   "loss": 0.004,
+   "minutes": 147.6
+  },
+  {
+   "step": 680,
+   "loss": 0.0184,
+   "minutes": 151.9
+  },
+  {
+   "step": 700,
+   "loss": 0.0142,
+   "minutes": 156.1
+  },
+  {
+   "step": 720,
+   "loss": 0.0174,
+   "minutes": 160.5
+  },
+  {
+   "step": 740,
+   "loss": 0.01,
+   "minutes": 165.0
+  },
+  {
+   "step": 760,
+   "loss": 0.0052,
+   "minutes": 169.1
+  },
+  {
+   "step": 780,
+   "loss": 0.01,
+   "minutes": 173.7
+  },
+  {
+   "step": 800,
+   "loss": 0.0171,
+   "minutes": 178.1
+  },
+  {
+   "step": 820,
+   "loss": 0.0114,
+   "minutes": 182.3
+  },
+  {
+   "step": 840,
+   "loss": 0.0093,
+   "minutes": 186.6
+  },
+  {
+   "step": 860,
+   "loss": 0.0103,
+   "minutes": 191.3
+  },
+  {
+   "step": 880,
+   "loss": 0.0068,
+   "minutes": 195.7
+  },
+  {
+   "step": 900,
+   "loss": 0.0082,
+   "minutes": 200.1
+  },
+  {
+   "step": 920,
+   "loss": 0.0063,
+   "minutes": 204.3
+  },
+  {
+   "step": 940,
+   "loss": 0.0078,
+   "minutes": 209.1
+  },
+  {
+   "step": 960,
+   "loss": 0.0098,
+   "minutes": 213.9
+  },
+  {
+   "step": 980,
+   "loss": 0.0055,
+   "minutes": 218.6
+  },
+  {
+   "step": 1000,
+   "loss": 0.0015,
+   "minutes": 222.8
+  },
+  {
+   "step": 1020,
+   "loss": 0.0032,
+   "minutes": 227.2
+  },
+  {
+   "step": 1040,
+   "loss": 0.0024,
+   "minutes": 231.4
+  },
+  {
+   "step": 1060,
+   "loss": 0.0017,
+   "minutes": 235.4
+  },
+  {
+   "step": 1080,
+   "loss": 0.0068,
+   "minutes": 240.0
+  },
+  {
+   "step": 1100,
+   "loss": 0.0092,
+   "minutes": 244.6
+  },
+  {
+   "step": 1120,
+   "loss": 0.0097,
+   "minutes": 249.2
+  },
+  {
+   "step": 1140,
+   "loss": 0.0021,
+   "minutes": 253.7
+  },
+  {
+   "step": 1160,
+   "loss": 0.0019,
+   "minutes": 258.4
+  },
+  {
+   "step": 1180,
+   "loss": 0.0076,
+   "minutes": 263.5
+  },
+  {
+   "step": 1200,
+   "loss": 0.007,
+   "minutes": 268.1
+  },
+  {
+   "step": 1220,
+   "loss": 0.0032,
+   "minutes": 272.4
+  },
+  {
+   "step": 1240,
+   "loss": 0.0074,
+   "minutes": 276.8
   }
  ]
 }

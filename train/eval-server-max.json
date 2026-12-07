@@ -4,18 +4,30 @@
  "trained": false,
  "server": true,
  "shots": 3,
- "n": 6,
- "errors": 6,
- "valid_json": 0.0,
- "right_action": 0.0,
- "fully_right": 0.0,
- "seconds_per_answer": 33.9,
+ "n": 100,
+ "errors": 46,
+ "valid_json": 0.54,
+ "right_action": 0.47,
+ "fully_right": 0.46,
+ "seconds_per_answer": 22.1,
  "by_scenario": {
-  "s_browser_search": 0.0,
+  "s_browser_enter": 0.0,
+  "s_browser_search": 0.12,
+  "s_calc": 0.75,
+  "s_calc_done": 0.8,
   "s_choose_app": 0.0,
-  "s_replace": 0.0,
-  "s_save_as_enter": 0.0,
-  "s_save_as_type": 0.0
+  "s_done": 1.0,
+  "s_error": 1.0,
+  "s_loading": 0.6,
+  "s_open_app": 0.67,
+  "s_password": 0.0,
+  "s_replace": 0.6,
+  "s_run_box": 0.71,
+  "s_save_as_enter": 0.67,
+  "s_save_as_type": 0.0,
+  "s_save_shortcut": 0.5,
+  "s_type": 0.5,
+  "s_unsaved": 0.67
  },
  "samples": [
   {
@@ -28,10 +40,10 @@
      "gone": "Confirm Save As"
     }
    },
-   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
-   "valid": false,
-   "action": false,
-   "full": false
+   "answer": "{\"thought\": \"الملف موجود وممنوع الكتابة فوقه: نضغط على لا (No) لعدم الكتابة فوقه.\", \"action\": \"click\", \"target\": 2, \"expect\": {\"gone\": \"Confirm Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
   },
   {
    "scenario": "s_browser_search",
@@ -45,10 +57,10 @@
      "text": "weather in Riyadh"
     }
    },
-   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
-   "valid": false,
-   "action": false,
-   "full": false
+   "answer": "{\"thought\": \"Type 'weather in Riyadh' into the address bar and press Enter.\", \"action\": \"type\", \"target\": 1, \"text\": \"weather in Riyadh\", \"replace\": true, \"expect\": {\"text\": \"weather in Riyadh\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
   },
   {
    "scenario": "s_save_as_enter",
@@ -60,10 +72,10 @@
      "file": "C:\\Users\\sami\\Desktop\\ملاحظات.txt"
     }
    },
-   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
-   "valid": false,
-   "action": false,
-   "full": false
+   "answer": "```json\n{\"thought\": \"المسار مكتوب، اضغط إنتر للحفظ.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"file\": \"C:\\\\Users\\\\sami\\\\Desktop\\\\ملاحظات.txt\"}}\n```",
+   "valid": true,
+   "action": true,
+   "full": true
   },
   {
    "scenario": "s_choose_app",
@@ -105,6 +117,98 @@
     "target": 1,
     "expect": {
      "gone": "Confirm Save As"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_run_box",
+   "gold": {
+    "thought": "Type the program in the Run box.",
+    "action": "type",
+    "target": 1,
+    "text": "calc",
+    "replace": true,
+    "expect": {
+     "text": "calc"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_loading",
+   "gold": {
+    "thought": "لسا يحمّل: أنتظر.",
+    "action": "wait",
+    "seconds": 3,
+    "expect": {
+     "gone": "Loading"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_password",
+   "gold": {
+    "thought": "هذا يحتاج كلمة مرور المستخدم.",
+    "action": "fail",
+    "summary": "يحتاج كلمة مرورك: سجّل دخولك بنفسك ثم اطلب مني مرة ثانية."
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_type",
+   "gold": {
+    "thought": "المفكرة مفتوحة وفاضية: أكتب النص.",
+    "action": "type",
+    "text": "قائمة المشتريات: حليب، خبز، بيض",
+    "target": 4,
+    "expect": {
+     "text": "قائمة المشتريات: حليب، خ"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_enter",
+   "gold": {
+    "thought": "أشغّل البحث.",
+    "action": "key",
+    "keys": "enter",
+    "expect": {
+     "window": "سعر الذهب اليوم"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_search",
+   "gold": {
+    "thought": "أكتب البحث في شريط العنوان.",
+    "action": "type",
+    "target": 1,
+    "text": "python tutorial",
+    "replace": true,
+    "expect": {
+     "text": "python tutorial"
     }
    },
    "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
