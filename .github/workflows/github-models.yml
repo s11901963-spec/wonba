@@ -1,0 +1,38 @@
+# Which models GitHub Models offers this repository's token right now, and do the Kimi / DeepSeek ones answer.
+name: github-models
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  models: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Catalog and tiny chats
+        env:
+          T: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, time, urllib.request, urllib.error
+          H = {"Authorization": "Bearer " + os.environ["T"], "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "WONBA-check"}
+          try:
+              d = json.loads(urllib.request.urlopen(urllib.request.Request("https://models.github.ai/catalog/models", headers=H), timeout=40).read())
+          except Exception as e:
+              print("CATALOG", type(e).__name__, str(e)[:200]); raise SystemExit
+          print("CATALOG total", len(d))
+          pick = [m for m in d if re.search(r"kimi|moonshot|deepseek|gpt-oss|qwen|glm|llama-4|grok|gpt-5|gpt-4\.1|mistral-(large|medium)", m.get("id", ""), re.I)]
+          print("CATALOG picked", [(m["id"], m.get("rate_limit_tier")) for m in pick][:40])
+          for m in pick[:10]:
+              body = {"model": m["id"], "messages": [{"role": "user", "content": "Reply with one word: OK"}], "max_tokens": 16}
+              t = time.time()
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request("https://models.github.ai/inference/chat/completions", json.dumps(body).encode(), {**H, "Content-Type": "application/json"}), timeout=90)
+                  x = json.loads(r.read())
+                  print("CHAT", m["id"], r.status, f"{time.time()-t:.1f}s", repr(x["choices"][0]["message"]["content"])[:40])
+              except urllib.error.HTTPError as e:
+                  print("CHAT", m["id"], e.code, e.read()[:120])
+              except Exception as e:
+                  print("CHAT", m["id"], type(e).__name__)
+          PY
