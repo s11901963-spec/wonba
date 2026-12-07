@@ -1,0 +1,76 @@
+# Trains an open model on WONBA's screen-control steps (by hand), on GitHub's free CPU machine: scores it before and
+# after on unseen steps, exports it for the app's local engine (GGUF, llama.cpp) and checks it runs there.
+# The model files are kept as this run's artifact; the report and chart go to the "shots" branch.
+name: train-model
+on:
+  workflow_dispatch:
+    inputs:
+      base: { description: "open model on Hugging Face", default: "Qwen/Qwen3-0.6B" }
+      train: { description: "training steps (examples)", default: "360" }
+      test: { description: "unseen test steps", default: "80" }
+      epochs: { description: "passes over the data", default: "1" }
+      budget: { description: "minutes of training at most", default: "150" }
+permissions:
+  contents: write
+concurrency: { group: train-model, cancel-in-progress: false }
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env: { PYTHONUTF8: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1", TOKENIZERS_PARALLELISM: "false" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install (CPU)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt transformers peft accelerate matplotlib
+          python -c "import torch, transformers, peft; print('torch', torch.__version__, 'transformers', transformers.__version__, 'peft', peft.__version__, 'cpus', torch.get_num_threads())"
+      - name: Training data
+        run: python scripts/train/make_dataset.py --out data/train --train ${{ inputs.train }} --test ${{ inputs.test }}
+      - name: Score before training
+        run: python scripts/train/evaluate.py --model "${{ inputs.base }}" --data data/train/test.jsonl --out shots/train-eval-base.json
+      - name: Train (LoRA)
+        run: python scripts/train/train_lora.py --base "${{ inputs.base }}" --data data/train/train.jsonl --out out/model --epochs ${{ inputs.epochs }} --budget ${{ inputs.budget }}
+      - name: Score after training
+        run: python scripts/train/evaluate.py --model out/model/merged --data data/train/test.jsonl --out shots/train-eval-tuned.json
+      - name: Export for the app (GGUF) and run it in llama.cpp
+        continue-on-error: true
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
+          pip install -q -e /tmp/llama.cpp/gguf-py sentencepiece protobuf
+          NAME=wonba-tuned-$(echo "${{ inputs.base }}" | tr '/A-Z' '-a-z')-q8_0.gguf
+          python /tmp/llama.cpp/convert_hf_to_gguf.py out/model/merged --outtype q8_0 --outfile out/$NAME
+          ls -la out/*.gguf
+          ASSET=$(gh release view -R ggml-org/llama.cpp --json assets --jq '[.assets[].name | select(test("bin-ubuntu-x64.zip$"))][0]')
+          gh release download -R ggml-org/llama.cpp -p "$ASSET" -D /tmp/lc && unzip -q /tmp/lc/*.zip -d /tmp/lc
+          SRV=$(find /tmp/lc -name llama-server -type f | head -1); chmod +x "$SRV"
+          (cd "$(dirname "$SRV")" && LD_LIBRARY_PATH=. ./llama-server -m "$GITHUB_WORKSPACE/out/$NAME" --port 8080 -c 4096 > /tmp/srv.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/health >/dev/null && break; sleep 2; done
+          python scripts/train/test_gguf.py http://127.0.0.1:8080 data/train/test.jsonl shots/train-gguf.json || tail -20 /tmp/srv.log
+      - name: Report
+        if: always()
+        run: python scripts/train/report.py shots/train-eval-base.json shots/train-eval-tuned.json out/model/train-info.json shots/train-gguf.json shots || true
+      - name: Keep the model files (artifact of this run)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wonba-tuned-model
+          path: |
+            out/*.gguf
+            out/model/adapter
+            out/model/train-info.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Keep the report on the shots branch
+        if: always()
+        run: |
+          ls shots/train-* >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp shots/train-* /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+          rm -f train-*; cp /tmp/out/* .
+          git add -A . && git commit -qm "Training report" && git push -q origin shots

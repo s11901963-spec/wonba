@@ -100,6 +100,21 @@ Rules:
 - Say done only when the screen or a file check proves the goal is complete. Write summaries in the user's language."""
 
 
+# The short form for models trained on WONBA's own steps (they already know the format).
+SYSTEM_COMPACT = """You operate a real computer one step at a time. Reply with ONE JSON object: {"thought", "action", ...,
+"expect"}. Actions: click/double_click/right_click/move (target), drag (target, to), scroll (amount), type (text,
+target?, replace?), key (keys), focus_window/close_window (window), open_app (app), wait (seconds), done (summary,
+expect), fail (summary). Targets are element ids (numbers). Never type passwords."""
+
+
+def planner_text(goal: str, mode: str, step: int, max_steps: int, history: str, note: str, screen: str) -> str:
+    """The text the model reads for one step (the same function builds the training examples)."""
+    text = f"Goal: {goal}\nMode: {mode}. Step {step} of at most {max_steps}.\nSteps so far:\n{history}\n"
+    if note:
+        text += f"Note: {note}\n"
+    return text + "\nCurrent screen:\n" + screen
+
+
 def _jpeg(img, width: int = 1280, quality: int = 70) -> bytes:
     im = img.convert("RGB")
     if im.width > width:
@@ -628,15 +643,14 @@ class ComputerUse:
         llm = self._llm(run)
         if llm is None:
             raise RuntimeError("no model is connected")
-        text = (f"Goal: {run['goal']}\nMode: {run['mode']}. Step {len(run['steps']) + 1} of at most {run['max_steps']}.\n"
-                f"Steps so far:\n{self._history(run)}\n")
-        if run.get("note"):
-            text += f"Note: {run.pop('note')}\n"
-        text += "\nCurrent screen:\n" + self.describe(obs)
+        text = planner_text(run["goal"], run["mode"], len(run["steps"]) + 1, run["max_steps"], self._history(run),
+                            run.pop("note", ""), self.describe(obs))
         key = getattr(llm, "model", "") or "default"
+        compact = "wonba-tuned" in key.lower() or bool(self._cfg("compact_prompt", False))
         vmode = run.get("vision", "auto")
-        use_img = vmode == "on" or (vmode == "auto" and key not in self._no_vision and self._vision_ok(llm, key))
-        msgs = [{"role": "system", "content": SYSTEM}]
+        use_img = not compact and (vmode == "on" or (vmode == "auto" and key not in self._no_vision and self._vision_ok(llm, key)))
+        run["_prompt"] = text
+        msgs = [{"role": "system", "content": SYSTEM_COMPACT if compact else SYSTEM}]
         if use_img:
             url = "data:image/jpeg;base64," + base64.b64encode(self.annotated(obs)).decode()
             msgs.append({"role": "user", "content": [{"type": "text", "text": text},
@@ -933,9 +947,25 @@ class ComputerUse:
                 "say": self._say(act), "result": res, "verify": ver, "recovery": how, "outcome": outcome,
                 "alerts": (after or before or {}).get("alerts", []), "shot": shot, "think_s": run.pop("_think_s", None)}
         run["steps"].append(step)
+        prompt = run.pop("_prompt", None)
+        if prompt and ver is not None and ver.get("ok") is True and self._cfg("keep_examples", True):
+            self._keep_example(prompt, act)
         self.app.audit.record("computer_step", run=run["id"], n=n, action=step["action"], outcome=outcome)
         self.app.events.emit("computer_step", run_id=run["id"], step=step)
         self._save(run)
+
+    def _keep_example(self, prompt: str, act: dict):
+        """A step that the screen proved right becomes a training example (stays on this computer; the training
+        tools read data/computer/examples.jsonl only when the user hands it over)."""
+        clean = {k: v for k, v in act.items() if not k.startswith("_")}
+        line = json.dumps({"messages": [{"role": "system", "content": SYSTEM_COMPACT}, {"role": "user", "content": prompt},
+                                        {"role": "assistant", "content": json.dumps(clean, ensure_ascii=False)}],
+                           "source": "real", "t": time.time()}, ensure_ascii=False)
+        try:
+            with open(self.dir / "examples.jsonl", "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        except Exception:  # noqa: BLE001
+            pass
 
     def _end(self, run, status, text):
         run["status"], run["result"], run["finished"] = status, text, time.time()
