@@ -17,6 +17,7 @@ import urllib.request
 import uuid
 from dataclasses import dataclass, field
 
+from .. import __version__ as _VERSION
 from . import gemini_native
 
 
@@ -62,9 +63,14 @@ _NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 _DEFAULT = urllib.request.build_opener()
 
 
+# Cloudflare refuses Python's default "Python-urllib" signature (error 1010), so the app names itself.
+USER_AGENT = f"WONBA/{_VERSION} (desktop app; +https://s11901963-spec.github.io/wonba/)"
+
+
 def http_json(method: str, url: str, body=None, headers=None, timeout: float = 30, stream: bool = False):
     data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
-    hdrs = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", **(headers or {})}
+    hdrs = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
+            "User-Agent": USER_AGENT, **(headers or {})}
     req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
     try:
         resp = (_NOPROXY if is_loopback(url) else _DEFAULT).open(req, timeout=timeout)

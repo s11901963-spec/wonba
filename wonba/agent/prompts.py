@@ -18,6 +18,8 @@ Rules:
 6. Use paths inside the workspace unless the user names another location.
 7. Answer in the user's language (Arabic if the user writes Arabic). Be brief.
 8. When the task is finished call task_done with a short summary of what was really done and how it was verified.
+9. Work inside desktop programs (open an app, click through menus and dialogs, type, save) goes to computer_task with
+   the whole goal: it looks at the real screen after every step and proves the result. Spreadsheets: excel_build.
 {extra}"""
 
 VERIFY_NUDGE = ("Before finishing: you changed files/projects but no real verification ran after the last change. "

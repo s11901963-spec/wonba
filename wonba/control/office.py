@@ -91,7 +91,7 @@ class OfficeApps:
             return {"ok": True, "kind": "pptx", "slides": len(pr.slides), "bytes": path.stat().st_size}
         return {"ok": path.is_file(), "kind": ext.lstrip("."), "bytes": path.stat().st_size if path.is_file() else 0}
 
-    def _window_for(self, path: Path, wait: float = 12.0) -> str | None:
+    def _window_for(self, path: Path, wait: float = 30.0) -> str | None:
         desk = getattr(self.app, "desktop", None)
         if desk is None:
             return None
