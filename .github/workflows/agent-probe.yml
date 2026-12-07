@@ -1,0 +1,21 @@
+# One agent step against the live server, exactly as the desktop app sends it (real system prompt and tools).
+name: agent-probe
+on:
+  workflow_dispatch:
+    inputs:
+      goal: { description: "the request", default: "سوّ لي موقع بسيط لمطعم فيه قائمة الطعام" }
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - name: Ask
+        env: { GOAL: "${{ inputs.goal }}" }
+        run: WONBA_API=$(jq -r .api site/server.json) python scripts/agent_probe.py "$GOAL"
