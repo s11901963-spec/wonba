@@ -551,6 +551,13 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
     await refund(env, caller, cost - 1);                     // the free backup answered: it costs like the lightest level
   }
   if (out === null) return fail(req, env, 503, "لا يوجد نموذج مفعّل لهذا المستوى بعد.");
+  if (!out.ok && env.AI !== undefined) {
+    // nothing answered and the free backup's allocation for today is used up: say that, not "key missing" or "busy"
+    const used = (await env.DB.prepare("SELECT neurons FROM ai_usage WHERE day = ?").bind(today()).first<{ neurons: number }>())?.neurons ?? 0;
+    if (used >= aiCap(env.AI_DAILY_NEURONS)) {
+      return fail(req, env, 503, "النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوقيت السعودية (منتصف الليل UTC).");
+    }
+  }
   return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);
 }
 
