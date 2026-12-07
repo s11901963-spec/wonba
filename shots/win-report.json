@@ -1,0 +1,95 @@
+{
+ "platform": "windows",
+ "live": "",
+ "goal": "افتح المفكرة Notepad واكتب فيها: WONBA test 123 مرحبا من وونبا\nثم احفظ الملف على سطح المكتب باسم wonba_e2e.txt (المسار الكامل C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt) وتأكد أنه انحفظ، ثم أغلق المفكرة.",
+ "status": "done",
+ "result": "saved, then closed without saving the extra text",
+ "seconds": 12.7,
+ "file": "C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt",
+ "file_exists": true,
+ "file_text": "WONBA test 123 مرحبا من وونبا",
+ "approvals_asked": [],
+ "vision_error": null,
+ "steps": [
+  {
+   "n": 1,
+   "say": "open notepad",
+   "outcome": "ok, verified (window 'Notepad' open)",
+   "alerts": [
+    "new window appeared: 'Untitled - Notepad'",
+    "active window is now 'Untitled - Notepad'"
+   ],
+   "thought": ""
+  },
+  {
+   "n": 2,
+   "say": "type 'WONBA test 123 مرحبا من وونبا'",
+   "outcome": "ran but NOT verified (text 'WONBA test 123' visible) [recovery: looked again after a pause: still no effect]",
+   "alerts": [
+    "active window is now '*Untitled - Notepad'"
+   ],
+   "thought": ""
+  },
+  {
+   "n": 3,
+   "say": "press ctrl+s",
+   "outcome": "ok, verified (window 'Save' open)",
+   "alerts": [
+    "active window is now 'Save As'"
+   ],
+   "thought": ""
+  },
+  {
+   "n": 4,
+   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_e2e.txt'",
+   "outcome": "ok, verified (the screen changed)",
+   "alerts": [],
+   "thought": ""
+  },
+  {
+   "n": 5,
+   "say": "press enter",
+   "outcome": "ok, verified (file C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt exists; file contains 'WONBA test 123')",
+   "alerts": [
+    "active window is now 'wonba_e2e - Notepad'"
+   ],
+   "thought": ""
+  },
+  {
+   "n": 6,
+   "say": "type ' and more'",
+   "outcome": "ok, verified (text 'and more' visible; typed text visible)",
+   "alerts": [
+    "active window is now '*wonba_e2e - Notepad'"
+   ],
+   "thought": ""
+  },
+  {
+   "n": 7,
+   "say": "press alt+f4",
+   "outcome": "ok, verified (text 'save' visible)",
+   "alerts": [
+    "active window is now 'Notepad'"
+   ],
+   "thought": ""
+  },
+  {
+   "n": 8,
+   "say": "click \"Don't Save\"",
+   "outcome": "ok, verified ('wonba_e2e.txt' gone)",
+   "alerts": [
+    "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
+   ],
+   "thought": ""
+  },
+  {
+   "n": 9,
+   "say": "done: saved, then closed without saving the extra text",
+   "outcome": "ok, verified ('wonba_e2e.txt' gone; file C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt exists; file contains 'WONBA test 123')",
+   "alerts": [
+    "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
+   ],
+   "thought": ""
+  }
+ ]
+}
