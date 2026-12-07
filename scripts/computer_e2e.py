@@ -124,6 +124,8 @@ def main():
     ap.add_argument("--mode", default="autonomous")
     ap.add_argument("--goal", default="")
     ap.add_argument("--tag", default="computer", help="prefix of the picture and report files in shots/")
+    ap.add_argument("--budget", default="12", help="minutes before the run is stopped")
+    ap.add_argument("--max-steps", default="")
     args = ap.parse_args()
     SHOTS.mkdir(exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="wonba-e2e-"))
@@ -159,21 +161,41 @@ def main():
     level = args.live
     if args.live:
         c = app.models.connect_cloud()
-        print("cloud:", json.dumps(c, ensure_ascii=False))
+        print("cloud:", json.dumps(c, ensure_ascii=False), flush=True)
+        if not c.get("ok"):
+            sys.exit(2)
     t0 = time.time()
-    r = app.computer.start(goal, args.mode, level=level, planner=plan, approved=True, wait=True, timeout=1500,
-                           max_steps=24 if args.live else 14)
+    r = app.computer.start(goal, args.mode, level=level, planner=plan, approved=True,
+                           max_steps=int(args.max_steps) if args.max_steps else (20 if args.live else 14))
+    print("start:", json.dumps(r, ensure_ascii=False), flush=True)
     run = app.computer.runs[r["id"]]
-    for s in run["steps"]:
-        got = app.pictures.get(s["shot"]) if s.get("shot") else None
-        if got:
-            (SHOTS / f"{args.tag}-{s['n']:02d}.jpg").write_bytes(got[0])
+    seen = 0
+    while True:                       # live progress: every step printed and its picture kept as soon as it happens
+        steps = run.get("steps", [])
+        for s in steps[seen:]:
+            got = app.pictures.get(s["shot"]) if s.get("shot") else None
+            if got:
+                (SHOTS / f"{args.tag}-{s['n']:02d}.jpg").write_bytes(got[0])
+            print(f"[{time.time() - t0:6.1f}s] step {s['n']} (model {s.get('think_s')}s): {s['say']} -> {s['outcome']}"
+                  + (f" | alerts: {s['alerts']}" if s.get("alerts") else "") + (f" | {s['thought']}" if s.get("thought") else ""),
+                  flush=True)
+        seen = len(steps)
+        if run.get("status") not in ("running", "starting", "paused"):
+            break
+        if time.time() - t0 > float(args.budget) * 60:
+            print(f"budget of {args.budget} min used up: stopping", flush=True)
+            app.computer.stop(run["id"])
+            th = run.get("_thread")
+            if th is not None:
+                th.join(60)
+            break
+        time.sleep(2)
     report = {"platform": app.platform, "live": args.live, "goal": goal, "status": run["status"], "result": run["result"],
               "seconds": round(time.time() - t0, 1), "file": str(path), "file_exists": path.exists(),
               "file_text": path.read_text(encoding="utf-8-sig", errors="replace")[:300] if path.exists() else None,
               "approvals_asked": asked, "vision_error": run.get("vision_error"),
               "steps": [{"n": s["n"], "say": s["say"], "outcome": s["outcome"], "alerts": s["alerts"],
-                         "thought": s.get("thought", "")} for s in run["steps"]]}
+                         "thought": s.get("thought", ""), "think_s": s.get("think_s")} for s in run["steps"]]}
     (SHOTS / f"{args.tag}-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=1))
     for p in procs:

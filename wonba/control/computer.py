@@ -500,9 +500,12 @@ class ComputerUse:
                 if not fresh or time.time() - obs["t"] > 4:
                     obs = self.observe(obs)
                 fresh = False
+                t_plan = time.time()
                 try:
                     act = self._plan(run, obs)
+                    run["_think_s"] = round(time.time() - t_plan, 1)
                 except Exception as e:  # noqa: BLE001
+                    run["_think_s"] = round(time.time() - t_plan, 1)
                     run["fails"] += 1
                     self._record(run, {"action": "think"}, obs, None, {"ok": False, "error": f"model: {e}"}, None, "")
                     if run["fails"] >= MAX_FAILS:
@@ -560,6 +563,10 @@ class ComputerUse:
             try:
                 cl = models.client("chat", level=lv)
                 if cl is not None:
+                    try:                                   # a fresh client per run: one step never waits > 150 s
+                        cl.timeout = min(float(getattr(cl, "timeout", 150) or 150), 150.0)
+                    except Exception:  # noqa: BLE001
+                        pass
                     return cl
             except Exception:  # noqa: BLE001
                 pass
@@ -891,7 +898,7 @@ class ComputerUse:
         step = {"n": n, "t": time.time(), "thought": str(act.get("thought", ""))[:300], "action": {k: v for k, v in act.items()
                                                                                                    if k != "thought"},
                 "say": self._say(act), "result": res, "verify": ver, "recovery": how, "outcome": outcome,
-                "alerts": (after or before or {}).get("alerts", []), "shot": shot}
+                "alerts": (after or before or {}).get("alerts", []), "shot": shot, "think_s": run.pop("_think_s", None)}
         run["steps"].append(step)
         self.app.audit.record("computer_step", run=run["id"], n=n, action=step["action"], outcome=outcome)
         self.app.events.emit("computer_step", run_id=run["id"], step=step)

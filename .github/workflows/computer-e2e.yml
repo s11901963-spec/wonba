@@ -31,7 +31,8 @@ jobs:
       - name: Live run (the server model chooses every step)
         if: ${{ inputs.live != '' }}
         continue-on-error: true
-        run: python scripts/computer_e2e.py --live ${{ inputs.live }} --tag winlive
+        timeout-minutes: 16
+        run: python scripts/computer_e2e.py --live ${{ inputs.live }} --tag winlive --budget 12
       - name: Keep the pictures on the shots branch
         if: always()
         shell: bash
