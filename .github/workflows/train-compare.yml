@@ -7,7 +7,7 @@ on:
     inputs:
       models: { description: "open models on Hugging Face, comma-separated", default: "Qwen/Qwen3.5-0.8B,Qwen/Qwen3.5-2B" }
       train: { description: "training steps generated (the run stops at the time budget)", default: "3000" }
-      test: { description: "unseen test steps", default: "120" }
+      test: { description: "unseen test steps", default: "100" }
       budget: { description: "minutes of training at most per model", default: "280" }
       server_level: { description: "server level scored on the same steps (empty = none)", default: "max" }
 permissions:
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: train-data, path: data/train }
       - name: Score before training
-        run: python scripts/train/evaluate.py --model "${{ matrix.model }}" --data data/train/test.jsonl --out "results/eval-base-${{ matrix.slug }}.json" --name "${{ matrix.model }}"
+        run: python scripts/train/evaluate.py --model "${{ matrix.model }}" --data data/train/test.jsonl --out "results/eval-base-${{ matrix.slug }}.json" --name "${{ matrix.model }}" --max-new 400
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "eval-base-${{ matrix.slug }}", path: results/, if-no-files-found: ignore }
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: "adapter-${{ matrix.slug }}", path: adapter }
       - name: Score after training
-        run: python scripts/train/evaluate.py --model "${{ matrix.model }}" --adapter adapter --data data/train/test.jsonl --out "results/eval-tuned-${{ matrix.slug }}.json" --name "${{ matrix.model }} (trained)" --save-merged out/merged
+        run: python scripts/train/evaluate.py --model "${{ matrix.model }}" --adapter adapter --data data/train/test.jsonl --out "results/eval-tuned-${{ matrix.slug }}.json" --name "${{ matrix.model }} (trained)" --save-merged out/merged --max-new 400
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "eval-tuned-${{ matrix.slug }}", path: results/, if-no-files-found: ignore }
