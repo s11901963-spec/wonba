@@ -175,7 +175,7 @@ const SPACE = { tasks: {}, codeRoot: "", codeFile: "", designFile: "" };
 const SPACE_HINT = {
   code: () => `[مساحة البرمجة — المجلد: ${SPACE.codeRoot || "مساحة العمل"}] اشتغل داخل هذا المجلد: اكتب الكود الحقيقي، شغّله واختبره، وصلّح الأخطاء قبل ما تقول خلصت.\n`,
   work: () => "[مساحة العمل] احفظ الملفات على سطح المكتب ما لم أحدد مكاناً، استخدم excel_build وأدوات المستندات، واقرأ الملف بعد حفظه للتأكد.\n",
-  design: () => "[مساحة التصميم] احفظ التصميم صفحة HTML واحدة (CSS داخلي، بدون مكتبات خارجية) في designs/<اسم-قصير-بالإنجليزي>/index.html داخل مساحة العمل، بتصميم احترافي متناسق، ثم اقرأ الملف للتأكد.\n",
+  design: () => `[مساحة التصميم — المقاس: ${$("#design-format").selectedOptions[0].textContent} (format=${$("#design-format").value})] اتبع مهارة design-pro: صفحة HTML واحدة في designs/<اسم-قصير-بالإنجليزي>/index.html داخل مساحة العمل بتصميم احترافي، ثم design_check بنفس المقاس وصلّح كل ملاحظة حتى ينجح.${SPACE.designFile ? " التصميم المفتوح الحين: " + SPACE.designFile + " (عدّل عليه إذا طلبت تعديلاً)." : ""}\n`,
 };
 function spaceLine(log, text, cls) { const d = el("div", "sl " + (cls || "")); d.dir = "auto"; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
 function spaceEvent(sp, ev) {
@@ -284,6 +284,24 @@ async function designOpen(dir, name) {
   SPACE.designFile = dir; $("#design-name").textContent = name; $("#design-frame").src = r.url;
 }
 $("#design-refresh").onclick = () => designLoad(false);
+$("#design-check").onclick = async () => {
+  if (!SPACE.designFile) return;
+  $("#design-out").textContent = "… أرسمه بمقاسه وأفحصه";
+  const r = await tool("design_check", { path: SPACE.designFile, format: $("#design-format").value });
+  const d = r.data || {};
+  $("#design-out").textContent = !r.ok ? "✗ " + (r.error || d.error || r.status) : d.passed ? "✅ نجح الفحص: جاهز للنشر" :
+    `⚠ ${d.summary_ar}\n` + (d.issues || []).slice(0, 8).map(i => "• " + i.kind + ": " + (i.text || "")).join("\n") + "\n(اطلب من المصمم: «صلّح ملاحظات الفحص»)";
+};
+async function publishPath(path, outSel) {
+  $(outSel).textContent = "… أنشر (وافق على طلب النشر)";
+  const r = await tool("publish_page", { path });
+  const d = r.data || {};
+  if (!r.ok) { $(outSel).textContent = "✗ " + (r.error || d.error || r.status); return; }
+  $(outSel).innerHTML = ""; const a = el("a", "", d.url); a.href = d.url; a.target = "_blank"; a.rel = "noopener";
+  $(outSel).append((d.updated ? "✓ تحدّث الرابط: " : "✓ انتشر: "), a);
+}
+$("#design-publish").onclick = () => SPACE.designFile && publishPath(SPACE.designFile, "#design-out");
+$("#code-publish").onclick = () => publishPath(SPACE.codeFile && /\.html?$/i.test(SPACE.codeFile) ? SPACE.codeFile : SPACE.codeRoot, "#code-out");
 $("#design-folder").onclick = () => { if (SPACE.designFile) { openTab("files"); loadFiles(SPACE.designFile); } };
 $("#design-png").onclick = async () => {
   if (!SPACE.designFile) return;

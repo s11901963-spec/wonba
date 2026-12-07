@@ -1,0 +1,8 @@
+{
+  "name": "design-pro",
+  "title": "Professional design",
+  "description": "Posters, social posts, stories, landing pages, cards and slides at a professional level, Arabic first, checked in a real browser before delivery.",
+  "version": "1.0",
+  "triggers": ["تصميم", "صمم", "صمّم", "بوستر", "ملصق", "اعلان", "إعلان", "منشور", "ستوري", "بانر", "شعار", "هوية", "بطاقة", "دزاين", "ديزاين", "design", "poster", "flyer", "banner", "social post", "landing page", "brand"],
+  "enabled_by_default": true
+}

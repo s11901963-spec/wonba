@@ -102,7 +102,7 @@
       </aside>
       <main class="space-main">
         <div class="toolbar"><span id="code-file" class="muted small" dir="ltr">لا يوجد ملف مفتوح</span><span class="spacer"></span>
-          <button id="code-save">💾 حفظ</button><button id="code-run">▶ تشغيل</button><button id="code-test">🧪 اختبار</button><button id="code-preview">👁 معاينة</button></div>
+          <button id="code-save">💾 حفظ</button><button id="code-run">▶ تشغيل</button><button id="code-test">🧪 اختبار</button><button id="code-preview">👁 معاينة</button><button id="code-publish">🌐 نشر برابط</button></div>
         <textarea id="code-editor" class="editor" spellcheck="false" dir="ltr" placeholder="افتح ملفاً من القائمة، أو اطلب من المهندس يبني مشروعاً"></textarea>
         <iframe id="code-frame" class="space-frame hidden" title="معاينة المشروع"></iframe>
         <pre id="code-out" class="small out" dir="auto"></pre>
@@ -148,7 +148,12 @@
       </aside>
       <main class="space-main">
         <div class="toolbar"><span id="design-name" class="muted small" dir="auto">لا يوجد تصميم مفتوح</span><span class="spacer"></span>
-          <button id="design-png">📸 حفظ كصورة</button><button id="design-folder">📂 الملف</button></div>
+          <select id="design-format" title="مقاس التصميم">
+            <option value="poster">بوستر A4</option><option value="square">منشور مربع 1080</option><option value="story">ستوري 1080×1920</option>
+            <option value="landing">صفحة هبوط</option><option value="card">بطاقة عمل</option><option value="banner">بانر</option>
+            <option value="slide">شريحة عرض</option><option value="mobile">شاشة جوال</option></select>
+          <button id="design-check">✅ فحص الجودة</button><button id="design-png">📸 صورة</button>
+          <button id="design-publish">🌐 نشر برابط</button><button id="design-folder">📂 الملف</button></div>
         <iframe id="design-frame" class="space-frame" title="التصميم"></iframe>
         <pre id="design-out" class="small out" dir="auto"></pre>
       </main>

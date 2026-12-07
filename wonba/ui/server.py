@@ -1093,7 +1093,7 @@ def _preview_root(h, q, b):
 
 WORKSPACE_TOOLS = {"fs_write", "fs_read", "fs_list", "fs_mkdir", "project_analyze", "project_test", "project_start",
                    "project_stop", "project_list", "office_open", "show_image", "excel_build", "doc_read", "http_check",
-                   "app_open"}
+                   "app_open", "design_check", "publish_page"}
 
 
 @route("POST", r"/api/tool")
