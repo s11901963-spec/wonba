@@ -1,0 +1,30 @@
+# Sends one generated picture to every level of the live server and prints what each model says it sees (by hand).
+name: vision-check
+on: workflow_dispatch
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Ask every level about one picture
+        run: |
+          pip install -q pillow requests
+          python - <<'PY'
+          import base64, io, json, requests
+          from PIL import Image, ImageDraw, ImageFont
+          img = Image.new("RGB", (640, 360), "white"); d = ImageDraw.Draw(img)
+          d.rectangle([40, 40, 300, 120], outline="black", width=3); d.text((60, 70), "Save file 4821", fill="black", font=ImageFont.load_default(28))
+          d.ellipse([420, 160, 560, 300], fill="red")
+          buf = io.BytesIO(); img.save(buf, "PNG"); url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+          api = requests.get("https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json").json()["api"]
+          for lv in ("max", "strong", "medium", "light", "fast"):
+              body = {"model": "wonba-" + lv, "messages": [{"role": "user", "content": [
+                  {"type": "text", "text": "In one line: what text is written in the box, and what shape and colour is on the right?"},
+                  {"type": "image_url", "image_url": {"url": url}}]}]}
+              try:
+                  r = requests.post(api + "/api/chat", json=body, timeout=150); j = r.json()
+                  print(lv.upper(), r.status_code, "|", ((j.get("choices") or [{}])[0].get("message") or {}).get("content") or json.dumps(j)[:300])
+              except Exception as e:
+                  print(lv.upper(), "ERROR", e)
+          PY
