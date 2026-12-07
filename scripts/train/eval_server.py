@@ -26,7 +26,8 @@ UA = "WONBA-eval/1.0 (+https://s11901963-spec.github.io/wonba/)"
 
 def ask(api: str, token: str, level: str, messages: list) -> tuple[str, float]:
     body = json.dumps({"model": f"wonba-{level}", "messages": messages, "temperature": 0.1, "max_tokens": 600}).encode()
-    headers = {"Content-Type": "application/json", "User-Agent": UA}
+    headers = {"Content-Type": "application/json", "User-Agent": UA,
+               "x-wonba-purpose": "test"}   # tests never spend the visitors' free backup
     if token:
         headers["Authorization"] = f"Bearer {token}"
     t0 = time.time()

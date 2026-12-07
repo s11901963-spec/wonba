@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
 import threading
 import time
@@ -305,11 +306,13 @@ class LLMClient:
 
     @property
     def headers(self) -> dict:
+        # evaluation runs (WONBA_TEST_TRAFFIC=1) say so, and the WONBA server then never spends its visitors' free backup
+        extra = {"x-wonba-purpose": "test"} if os.environ.get("WONBA_TEST_TRAFFIC") == "1" else {}
         if not self.api_key:
-            return {}
+            return extra
         if getattr(self, "gemini", False):
-            return {"x-goog-api-key": self.api_key}
-        return {"Authorization": f"Bearer {self.api_key}"}
+            return {"x-goog-api-key": self.api_key, **extra}
+        return {"Authorization": f"Bearer {self.api_key}", **extra}
 
     def _get(self, url, timeout=None):
         return http_json("GET", url, headers=self.headers, timeout=timeout or 10)

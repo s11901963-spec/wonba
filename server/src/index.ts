@@ -17,6 +17,11 @@ interface Raw {
   OWNER_EMAILS_SHA256?: string;
   ORCAROUTER_API_KEY?: string;
   GOOGLE_API_KEY?: string;
+  OPENROUTER_API_KEY?: string;    // more providers: each one its own quota, so one running out does not stop a level
+  NVIDIA_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  CEREBRAS_API_KEY?: string;
+  MOONSHOT_API_KEY?: string;
   KEY_SECRET?: string;
   AI?: AiBinding;              // Workers AI in this account: the last-resort model (free allocation only)
   AI_DAILY_NEURONS?: string;
@@ -193,10 +198,14 @@ async function openKey(env: Env, sealed: string): Promise<string | null> {
     return null;
   }
 }
+const ENV_KEYS = ["ORCAROUTER_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY", "GROQ_API_KEY",
+  "CEREBRAS_API_KEY", "MOONSHOT_API_KEY"] as const;
+type EnvKey = (typeof ENV_KEYS)[number];
+const isEnvKey = (name: string): name is EnvKey => (ENV_KEYS as ReadonlyArray<string>).includes(name);
 async function keyOf(env: Env, m: StoredModel): Promise<string | null> {
   if (m.key_ref.startsWith("env:")) {
     const name = m.key_ref.slice(4);
-    const value = name === "ORCAROUTER_API_KEY" ? env.ORCAROUTER_API_KEY : name === "GOOGLE_API_KEY" ? env.GOOGLE_API_KEY : undefined;
+    const value = isEnvKey(name) ? env[name] : undefined;
     return value !== undefined && value !== "" ? value : null;
   }
   return m.key_enc === "" ? null : openKey(env, m.key_enc);
@@ -214,11 +223,37 @@ async function runModel(env: Env, m: StoredModel, input: ChatInput): Promise<Cha
     .bind(m.tier, m.id, out.ok ? 1 : 0, out.status, out.ms, out.resolvedModel.slice(0, 120), out.error.slice(0, 120)).run();
   return out;
 }
-// A provider said "too many requests" or did not answer in time: worth another try elsewhere.
-function busy(o: ChatOutcome): boolean {
-  return !o.ok && (o.status === 429 || o.status === 504 || o.status === 502 || o.status === 503);
+// Health: a model that just failed is skipped for a while (longer each time it fails again), so a visitor does not
+// wait for every dead or rate-limited provider before a working one answers. One success clears it.
+function rawStatus(o: ChatOutcome): number {
+  const m = /^(?:http|models)_(\d+)$/u.exec(o.error);
+  return m?.[1] !== undefined ? Number(m[1]) : o.status;
 }
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+export function coolMs(o: ChatOutcome, fails: number): number {
+  const step = (list: ReadonlyArray<number>): number => list[Math.min(Math.max(fails, 1), list.length) - 1] ?? 0;
+  if (o.error === "missing_key") return 15 * 60_000;                       // no key: until one is added (and deployed)
+  const s = rawStatus(o);
+  if (s === 401 || s === 403 || s === 402 || s === 404) return 60 * 60_000;  // bad key, no credit, unknown model
+  if (s === 429) return step([30_000, 120_000, 480_000, 1_800_000]);       // rate limit, then the day's quota
+  if (s === 400) return 60_000;
+  return step([30_000, 60_000, 120_000, 300_000]);                         // 5xx, timeout, network, bad answer
+}
+async function cooling(env: Env): Promise<Map<number, number>> {
+  const rows = (await env.DB.prepare("SELECT model_id, cool_until FROM model_health WHERE cool_until > ?").bind(Date.now())
+    .all<{ model_id: number; cool_until: number }>()).results;
+  return new Map(rows.map((r) => [r.model_id, r.cool_until]));
+}
+async function noteHealth(env: Env, m: StoredModel, o: ChatOutcome): Promise<void> {
+  if (o.ok) {
+    await env.DB.prepare("DELETE FROM model_health WHERE model_id = ?").bind(m.id).run();
+    return;
+  }
+  const fails = ((await env.DB.prepare("SELECT fails FROM model_health WHERE model_id = ?").bind(m.id).first<{ fails: number }>())?.fails ?? 0) + 1;
+  await env.DB.prepare("INSERT INTO model_health (model_id, fails, cool_until, last_status, last_error, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now')) " +
+    "ON CONFLICT (model_id) DO UPDATE SET fails = excluded.fails, cool_until = excluded.cool_until, last_status = excluded.last_status, " +
+    "last_error = excluded.last_error, updated_at = excluded.updated_at")
+    .bind(m.id, fails, Date.now() + coolMs(o, fails), rawStatus(o), o.error.slice(0, 120)).run();
+}
 
 // The tier's enabled models in priority order until one answers (the owner's own backups). When they are all busy,
 // the free Google backups of the other levels are tried too (never a paid model of another level), and once more
@@ -246,19 +281,24 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
     rows = first === undefined ? [] : [...SEARCH_MODELS.map((model) => ({ ...first, model })), ...base];
   }
   let last: ChatOutcome | null = null;
-  for (let round = 0; round < 2; round += 1) {
-    let anyBusy = false;
-    for (const m of rows) {
-      last = await runModel(env, m, input);
-      if (last.ok) return last;
-      if (busy(last)) anyBusy = true;
-    }
-    if (!anyBusy) break;
-    await sleep(2500);                       // something was only busy: one more round after a short pause
+  const cool = await cooling(env);
+  for (const m of rows.filter((r) => !cool.has(r.id))) {
+    last = await runModel(env, m, input);
+    await noteHealth(env, m, last);
+    if (last.ok) return last;
   }
-  if (input.search !== true && (input.tools === undefined || input.tools.length === 0)) {
-    const spare = await lastResort(env, tier, input);   // rather an answer from a free open model than "busy"
+  if (input.search !== true && input.test !== true) {
+    // rather an answer from a free open model than "busy" (a test run never spends the visitors' allocation)
+    const spare = await lastResort(env, tier, input);
     if (spare !== null) return spare;
+  }
+  if (last === null && rows.length > 0) {
+    // everything is resting after recent failures and there is no backup left: try the one that rests the shortest
+    const m = [...rows].sort((a, b) => (cool.get(a.id) ?? 0) - (cool.get(b.id) ?? 0))[0];
+    if (m !== undefined) {
+      last = await runModel(env, m, input);
+      await noteHealth(env, m, last);
+    }
   }
   return last;
 }
@@ -269,8 +309,13 @@ async function lastResort(env: Env, tier: Tier, input: ChatInput): Promise<ChatO
   const day = today();
   const used = (await env.DB.prepare("SELECT neurons FROM ai_usage WHERE day = ?").bind(day).first<{ neurons: number }>())?.neurons ?? 0;
   if (used >= aiCap(env.AI_DAILY_NEURONS)) return null;
-  const messages = plainMessages(input.messages);
-  if (messages.length === 0) return null;
+  const plain = plainMessages(input.messages);
+  if (plain.length === 0) return null;
+  // this backup has no tools: in a task it says so plainly instead of pretending a step was done
+  const messages = input.tools !== undefined && input.tools.length > 0
+    ? [{ role: "system" as const, content: "The main models are busy, so no tools can run right now. Do not claim that any action was done. " +
+        "Help with what can be done in words (explain the steps the user can take), and say briefly that the task can continue when the main models are back. Answer in the user's language." }, ...plain]
+    : plain;
   const promptChars = messages.reduce((n, m) => n + m.content.length, 0);
   for (const m of AI_MODELS) {
     const started = Date.now();
@@ -462,10 +507,13 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
     return text === "" ? [] : [{ role: m.data.role === "system" ? "system" : m.data.role, content: text }];
   });
   let out: ChatOutcome | null;
+  const test = (req.headers.get("x-wonba-purpose") ?? "").toLowerCase() === "test";
   const input: ChatInput = { messages: parsed.data.messages, tools: parsed.data.tools, temperature: parsed.data.temperature,
-    max_tokens: parsed.data.max_tokens, search: false };
+    max_tokens: parsed.data.max_tokens, search: false, test };
   if (search) {
     out = await searchChat(env, tier, input, flat);
+    // no searching model answered: a plain answer (the free backup included) beats "busy"
+    if (out === null || !out.ok) out = (await routeChat(env, tier, input)) ?? out;
   } else {
     out = await routeChat(env, tier, input);
   }

@@ -44,7 +44,8 @@ PROMPTS = [
 def ask(api, token, level, system, text):
     body = json.dumps({"model": f"wonba-{level}", "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
                        "temperature": 0.3, "max_tokens": 4000}).encode()
-    h = {"Content-Type": "application/json", "User-Agent": UA}
+    h = {"Content-Type": "application/json", "User-Agent": UA,
+         "x-wonba-purpose": "test"}   # tests never spend the visitors' free backup
     if token:
         h["Authorization"] = f"Bearer {token}"
     for attempt in range(3):

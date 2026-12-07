@@ -13,6 +13,8 @@ on:
 permissions:
   contents: write
 concurrency: { group: evolution-eval, cancel-in-progress: false }
+env:
+  WONBA_TEST_TRAFFIC: "1"     # evaluation traffic: never spends the visitors' free backup
 jobs:
   evolve:
     runs-on: ubuntu-latest

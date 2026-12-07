@@ -49,6 +49,8 @@ export interface ChatInput {
   readonly effort?: Effort | undefined;
   // answer from a live Google search (Gemini models only); the reply lists its sources
   readonly search?: boolean | undefined;
+  // a test or evaluation run (header x-wonba-purpose: test): never spends the visitors' free backup allocation
+  readonly test?: boolean | undefined;
 }
 
 export interface ErrorBody {
