@@ -60,7 +60,8 @@
   /* ---------------- downloads ---------------- */
   const PLATFORMS = [
     { os: "windows", title: "ويندوز", needs: "ويندوز 10 أو 11 (64-بت). يُثبَّت لحسابك فقط بدون صلاحيات مدير.",
-      files: [["WONBA-Windows-x64-Setup.exe", "تحميل لويندوز", "مثبّت"], ["WONBA-Windows-x64.zip", "نسخة محمولة (zip)", "بدون تثبيت"]],
+      files: [["WONBA-Windows-x64-Setup.exe", "تحميل لويندوز", "مثبّت"], ["WONBA-Windows-x64.msi", "مثبّت MSI", "إذا فشل المثبّت العادي"],
+              ["WONBA-Windows-x64.zip", "نسخة محمولة (zip)", "بدون تثبيت"]],
       tip: "البرنامج غير موقّع رقمياً بعد، فقد يظهر تنبيه Windows SmartScreen: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال».",
       help: `<details class="note"><summary>إذا منع ويندوز التحميل أو التشغيل</summary>
         <p><b>متصفح Edge قال «لا يتم تنزيله عادةً»:</b> اضغط «…» بجانب الملف ← «الاحتفاظ» ← «إظهار المزيد» ← «الاحتفاظ على أي حال». هذا تنبيه سمعة لأن الملف جديد، وليس اكتشاف فيروس.</p>
@@ -103,7 +104,7 @@
         return a
           ? `<a class="btn ${i === 0 ? "primary" : ""}" href="${a.browser_download_url}">${label} · ${note} · ${mb(a.size)}</a>` +
             (sums[file] ? `<code class="sum" dir="ltr" title="SHA-256">${sums[file]}</code>` : "")
-          : `<span class="btn off" aria-disabled="true">${label} · قيد البناء</span>`;
+          : assets.length ? "" : `<span class="btn off" aria-disabled="true">${label} · قيد البناء</span>`;   // a file this release does not have is not shown
       }).join("");
       return `<div class="card ${p.os === os ? "mine" : ""}"><div style="display:flex;justify-content:space-between;align-items:center">
         <h3>${p.title}</h3>${p.os === os ? '<span class="badge">جهازك</span>' : ""}</div>

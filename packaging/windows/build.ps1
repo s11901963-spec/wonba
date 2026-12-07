@@ -48,18 +48,30 @@ if ($env:WONBA_SIGN_PFX) {
 & $iscc.FullName @isccArgs packaging\windows\wonba.iss
 if ($LASTEXITCODE) { throw "Inno Setup failed" }
 
+# ---- 3b. the same app as a Windows Installer package: msiexec copies the files, nothing runs from the Temp folder
+$wixVersion = "5.0.2"
+if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
+  dotnet tool install --global wix --version $wixVersion | Out-Host
+  $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+}
+$appDir = (Resolve-Path dist\WONBA).Path
+$icon = (Resolve-Path packaging\assets\wonba.ico).Path
+wix build packaging\windows\wonba.wxs -arch x64 -d "Version=$Version" -d "AppDir=$appDir" -d "Icon=$icon" -o dist\WONBA-Windows-x64.msi
+if ($LASTEXITCODE) { throw "WiX (MSI) build failed" }
+& "$PSScriptRoot\sign.ps1" dist\WONBA-Windows-x64.msi
+
 # ---- 4. build facts
 $py = (python --version).Trim()
 $lines = @(
   "WONBA $Version for Windows x64",
   "built (UTC): $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm'))  on $((Get-CimInstance Win32_OperatingSystem).Caption)",
   "source commit: $env:GITHUB_SHA",
-  "$py, PyInstaller $PyInstallerVersion (hooks $HooksVersion), bootloader compiled on the build machine, sha256 $bootHash",
+  "$py, PyInstaller $PyInstallerVersion (hooks $HooksVersion), bootloader compiled on the build machine, sha256 $bootHash; WiX $wixVersion",
   "code signing: $(if ($env:WONBA_SIGN_PFX) { 'yes' } else { 'not configured (unsigned)' })",
   "",
   "SHA-256 of the published files:"
 )
-foreach ($f in "dist\WONBA-Windows-x64-Setup.exe", "dist\WONBA-Windows-x64.zip", "dist\WONBA\WONBA.exe") {
+foreach ($f in "dist\WONBA-Windows-x64-Setup.exe", "dist\WONBA-Windows-x64.msi", "dist\WONBA-Windows-x64.zip", "dist\WONBA\WONBA.exe") {
   $lines += "  $((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower())  $($f -replace '^dist\\', '')"
 }
 $lines += "", "Python packages in the app:"

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WONBA as a Windows Installer package (.msi), per user, no administrator rights.
+  Windows' own installer (msiexec, signed by Microsoft) copies the files: nothing is unpacked into the Temp folder and
+  run from there, which some antivirus rules and Smart App Control block (the Inno Setup installer does that).
+  Build (WiX 5):  wix build packaging\windows\wonba.wxs -arch x64 -d Version=1.6.1 -d AppDir=dist\WONBA
+                  -d Icon=packaging\assets\wonba.ico -o dist\WONBA-Windows-x64.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="WONBA" Manufacturer="WONBA" Version="$(var.Version)" Language="1033" Scope="perUser"
+           UpgradeCode="5E7B2C64-9A1D-4F3B-8C2E-1D6A0F4B9E21" Compressed="yes">
+    <SummaryInformation Description="WONBA desktop assistant" Manufacturer="WONBA" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of WONBA is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="wonba.ico" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="wonba.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://s11901963-spec.github.io/wonba/" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/s11901963-spec/wonba/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/s11901963-spec/wonba/releases" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="WONBA" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuDir" Name="WONBA" />
+    </StandardDirectory>
+
+    <!-- every file of the PyInstaller one-folder app, its sub-folders included -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.AppDir)\**" />
+    </ComponentGroup>
+
+    <!-- Start menu entry; nothing starts with Windows -->
+    <Component Id="StartMenu" Directory="MenuDir" Guid="3C1A9E52-7B4D-4F86-A0D2-6E5B8C7F1A93">
+      <Shortcut Id="WonbaShortcut" Name="WONBA" Description="WONBA desktop assistant"
+                Target="[INSTALLFOLDER]WONBA.exe" WorkingDirectory="INSTALLFOLDER" Icon="wonba.ico" />
+      <RemoveFolder Id="RemoveMenuDir" On="uninstall" />
+      <RemoveFolder Id="RemoveInstallDir" Directory="INSTALLFOLDER" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\WONBA\Installer" Name="msi" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="WONBA">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+  </Package>
+</Wix>

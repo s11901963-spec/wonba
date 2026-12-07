@@ -77,6 +77,9 @@ jobs:
         run: |
           Start-Process -FilePath dist\WONBA-Windows-x64-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
           python packaging/smoke.py "$env:LOCALAPPDATA\Programs\WONBA\WONBA.exe"
+      - name: Smoke test (MSI - install, run, uninstall)
+        shell: pwsh
+        run: packaging\windows\msi_smoke.ps1 dist\WONBA-Windows-x64.msi
       - run: Move-Item dist-tests.txt dist/WONBA-Windows-tests.txt
         shell: pwsh
       - uses: actions/upload-artifact@v4
@@ -84,6 +87,7 @@ jobs:
           name: windows
           path: |
             dist/WONBA-Windows-x64-Setup.exe
+            dist/WONBA-Windows-x64.msi
             dist/WONBA-Windows-x64.zip
             dist/WONBA-Windows-tests.txt
             dist/WONBA-Windows-build-info.txt
@@ -100,7 +104,7 @@ jobs:
           cd out && sha256sum WONBA-* > SHA256SUMS.txt && cat SHA256SUMS.txt
           {
             echo "WONBA ${GITHUB_REF_NAME}"
-            echo "- Windows: WONBA-Windows-x64-Setup.exe (installer, no administrator rights) or WONBA-Windows-x64.zip (portable)."
+            echo "- Windows: WONBA-Windows-x64-Setup.exe (installer, no administrator rights), WONBA-Windows-x64.msi (Windows Installer, for PCs that block installers running from the Temp folder) or WONBA-Windows-x64.zip (portable)."
             echo "- Linux: WONBA-Linux-x86_64.AppImage (any distribution), WONBA-Linux-amd64.deb (Ubuntu/Debian) or the .tar.gz."
             echo "Every package was started and answered on a real machine before this release (smoke test)."
             echo "Build facts (toolchain, package versions): WONBA-Windows-build-info.txt."

@@ -28,7 +28,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force files | Out-Null
           $tag = @(); if ($env:TAG) { $tag = @($env:TAG) }
-          gh release download @tag -D files -p 'WONBA-Windows-x64-Setup.exe' -p 'WONBA-Windows-x64.zip'
+          gh release download @tag -D files -p 'WONBA-Windows-x64-Setup.exe' -p 'WONBA-Windows-x64.zip' -p 'WONBA-Windows-x64.msi'
           if (-not $env:TAG) { $env:TAG = (gh release view --json tagName -q .tagName) }
           "LABEL=$env:TAG" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           Get-ChildItem files | Format-Table Name, Length
@@ -39,7 +39,7 @@ jobs:
           python -m pip install -r requirements-windows.txt
           packaging\windows\build.ps1
           New-Item -ItemType Directory -Force files | Out-Null
-          Move-Item dist/WONBA-Windows-x64-Setup.exe, dist/WONBA-Windows-x64.zip files/
+          Move-Item dist/WONBA-Windows-x64-Setup.exe, dist/WONBA-Windows-x64.zip, dist/WONBA-Windows-x64.msi files/
           Copy-Item dist/WONBA-Windows-build-info.txt report-build-info.txt
           "LABEL=build-$($env:GITHUB_SHA.Substring(0,7))" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Defender scan, install, run, uninstall
@@ -47,6 +47,10 @@ jobs:
         run: |
           & "$env:GITHUB_WORKSPACE\packaging\windows\defender_scan.ps1" -Files files -Out report -Label $env:LABEL -Install
           if (Test-Path report-build-info.txt) { Copy-Item report-build-info.txt report\build-info.txt }
+      - name: MSI with Defender on - install, run, uninstall
+        if: hashFiles('files/WONBA-Windows-x64.msi') != ''
+        shell: pwsh
+        run: packaging\windows\msi_smoke.ps1 files\WONBA-Windows-x64.msi
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: defender-report, path: report }
