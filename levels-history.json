@@ -6,42 +6,42 @@
    "max": {
     "fully_right": 66.7,
     "right_action": 66.7,
-    "valid": 93.3,
-    "errors": 0,
-    "avg_seconds": 5.5,
+    "valid": 73.3,
+    "errors": 4,
+    "avg_seconds": 9.0,
     "working": true
    },
    "strong": {
-    "fully_right": 73.3,
-    "right_action": 73.3,
-    "valid": 100.0,
-    "errors": 0,
-    "avg_seconds": 5.0,
-    "working": true
+    "fully_right": 0.0,
+    "right_action": 0.0,
+    "valid": 0.0,
+    "errors": 15,
+    "avg_seconds": 17.1,
+    "working": false
    },
    "medium": {
-    "fully_right": 53.3,
-    "right_action": 53.3,
-    "valid": 93.3,
-    "errors": 0,
-    "avg_seconds": 1.8,
-    "working": true
+    "fully_right": 0.0,
+    "right_action": 0.0,
+    "valid": 0.0,
+    "errors": 15,
+    "avg_seconds": 14.7,
+    "working": false
    },
    "light": {
-    "fully_right": 66.7,
-    "right_action": 66.7,
-    "valid": 100.0,
-    "errors": 0,
-    "avg_seconds": 3.5,
-    "working": true
+    "fully_right": 0.0,
+    "right_action": 0.0,
+    "valid": 0.0,
+    "errors": 15,
+    "avg_seconds": 0.1,
+    "working": false
    },
    "fast": {
-    "fully_right": 73.3,
-    "right_action": 73.3,
-    "valid": 100.0,
-    "errors": 0,
-    "avg_seconds": 5.8,
-    "working": true
+    "fully_right": 0.0,
+    "right_action": 0.0,
+    "valid": 0.0,
+    "errors": 15,
+    "avg_seconds": 0.1,
+    "working": false
    }
   }
  }
