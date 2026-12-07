@@ -1,0 +1,17 @@
+{
+  "name": "os-spec-driven-development",
+  "title": "Spec Driven Development",
+  "description": "Creates specs before coding. Use when starting a new project, feature, or significant change and no specification exists yet. Use when drafting a PRD or requirements document with objectives and scope, or when requirements are unclear, ambiguous, or only exist as a vague idea. Use when a single requ",
+  "version": "1.0",
+  "triggers": [
+    "spec driven development",
+    "spec",
+    "driven",
+    "development",
+    "مواصفات"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

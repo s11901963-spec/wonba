@@ -1,0 +1,16 @@
+{
+  "name": "os-accessibility-engineering",
+  "title": "Accessibility Engineering",
+  "description": "Audits existing interfaces for WCAG 2.2 AA conformance and remediates the violations found. Use when auditing a page or component for accessibility, running axe-core or pa11y, triaging a11y violations, or checking screen reader and contrast issues before shipping.",
+  "version": "1.0",
+  "triggers": [
+    "accessibility engineering",
+    "accessibility",
+    "engineering",
+    "إمكانية الوصول"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

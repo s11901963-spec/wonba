@@ -1,0 +1,16 @@
+{
+  "name": "os-observability-and-instrumentation",
+  "title": "Observability And Instrumentation",
+  "description": "Instruments code so production behavior is visible and diagnosable. Use when adding logging, metrics, tracing, or alerting. Use when shipping any feature that runs in production and you need evidence it works. Use when production issues are reported but you can't tell what happened from the availabl",
+  "version": "1.0",
+  "triggers": [
+    "observability and instrumentation",
+    "observability",
+    "instrumentation",
+    "مراقبة"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

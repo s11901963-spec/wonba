@@ -1,0 +1,18 @@
+{
+  "name": "os-browser-testing-with-devtools",
+  "title": "Browser Testing With Devtools",
+  "description": "Tests in real browsers via Chrome DevTools MCP. Use when building or debugging anything that runs in a browser. Use when you need to inspect the DOM, capture console errors, analyze network requests, profile performance, or verify visual output with real runtime data. Requires the chrome-devtools MC",
+  "version": "1.0",
+  "triggers": [
+    "browser testing with devtools",
+    "browser",
+    "testing",
+    "devtools",
+    "اختبار",
+    "متصفح"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

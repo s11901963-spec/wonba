@@ -1,0 +1,17 @@
+{
+  "name": "os-debugging-and-error-recovery",
+  "title": "Debugging And Error Recovery",
+  "description": "Guides systematic root-cause debugging. Use when tests fail, builds break, something that worked yesterday broke, behavior doesn't match expectations, or you encounter any unexpected error. Use when you need to figure out what broke and why — a systematic approach to finding and fixing the root caus",
+  "version": "1.0",
+  "triggers": [
+    "debugging and error recovery",
+    "debugging",
+    "error",
+    "recovery",
+    "تصحيح أخطاء"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

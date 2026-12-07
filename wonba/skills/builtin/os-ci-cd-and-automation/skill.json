@@ -1,0 +1,17 @@
+{
+  "name": "os-ci-cd-and-automation",
+  "title": "Ci Cd And Automation",
+  "description": "Automates CI/CD pipeline setup. Use when setting up or modifying build and deployment pipelines. Use when you need to automate quality gates, configure test runners in CI, or establish deployment strategies.",
+  "version": "1.0",
+  "triggers": [
+    "ci cd and automation",
+    "ci",
+    "cd",
+    "automation",
+    "تكامل مستمر"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

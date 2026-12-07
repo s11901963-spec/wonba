@@ -1,0 +1,17 @@
+{
+  "name": "os-git-workflow-and-versioning",
+  "title": "Git Workflow And Versioning",
+  "description": "Structures git workflow practices. Use when making any code change. Use when committing, branching, resolving conflicts, splitting uncommitted work in a messy working tree into clean atomic commits, opening or reviewing a pull request (PR), pushing to a remote, or when you need to organize work acro",
+  "version": "1.0",
+  "triggers": [
+    "git workflow and versioning",
+    "git",
+    "workflow",
+    "versioning",
+    "جيت"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

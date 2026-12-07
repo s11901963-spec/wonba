@@ -1,0 +1,16 @@
+{
+  "name": "os-performance-optimization",
+  "title": "Performance Optimization",
+  "description": "Optimizes application performance across frontend, backend, queries, and databases. Use when performance requirements exist, when you suspect performance regressions, when Core Web Vitals or load times need improvement, when N+1 query patterns need fixing, or when profiling reveals bottlenecks. Use ",
+  "version": "1.0",
+  "triggers": [
+    "performance optimization",
+    "performance",
+    "optimization",
+    "أداء"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

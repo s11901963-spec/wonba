@@ -1,0 +1,16 @@
+{
+  "name": "os-doubt-driven-development",
+  "title": "Doubt Driven Development",
+  "description": "Subjects every non-trivial decision to a fresh-context adversarial review before it stands. Use when you want every assumption cross-examined before proceeding, when stress-testing a plan for hidden failure modes, when correctness matters more than speed, when working in unfamiliar code, when stakes",
+  "version": "1.0",
+  "triggers": [
+    "doubt driven development",
+    "doubt",
+    "driven",
+    "development"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

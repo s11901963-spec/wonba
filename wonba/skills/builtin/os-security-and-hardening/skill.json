@@ -1,0 +1,16 @@
+{
+  "name": "os-security-and-hardening",
+  "title": "Security And Hardening",
+  "description": "Hardens code against vulnerabilities. Use when auditing an input handler for vulnerabilities, when handling user input, authentication, data storage, or external integrations, or when checking a login flow is safe against the OWASP Top Ten. Use when building any feature that accepts untrusted data, ",
+  "version": "1.0",
+  "triggers": [
+    "security and hardening",
+    "security",
+    "hardening",
+    "أمان"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

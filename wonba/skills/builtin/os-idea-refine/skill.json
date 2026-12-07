@@ -1,0 +1,15 @@
+{
+  "name": "os-idea-refine",
+  "title": "Idea Refine",
+  "description": "Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use when an idea is still vague, when you need to stress-test assumptions before committing to a plan, or when you want to expand options before converging on one. Triggers on \"ideate\", \"refine th",
+  "version": "1.0",
+  "triggers": [
+    "idea refine",
+    "idea",
+    "refine"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

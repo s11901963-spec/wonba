@@ -1,0 +1,16 @@
+{
+  "name": "os-documentation-and-adrs",
+  "title": "Documentation And Adrs",
+  "description": "Records decisions and documentation, and detects when documentation has drifted from the code it describes. Use when you need to document an architecture decision (ADR) or the reasoning behind a design choice, when changing public APIs, shipping features, when docs may be stale or out of sync with t",
+  "version": "1.0",
+  "triggers": [
+    "documentation and adrs",
+    "documentation",
+    "adrs",
+    "توثيق"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "os-frontend-ui-engineering",
+  "title": "Frontend Ui Engineering",
+  "description": "Builds production-quality, accessible, responsive user-facing UIs. Use when building or modifying interfaces and pages, creating components, implementing layouts, meeting WCAG accessibility requirements, managing state, or when the output needs to look and feel production-quality rather than AI-gene",
+  "version": "1.0",
+  "triggers": [
+    "frontend ui engineering",
+    "frontend",
+    "ui",
+    "engineering",
+    "واجهة أمامية"
+  ],
+  "requires": [],
+  "enabled_by_default": true,
+  "license": "MIT",
+  "source": "https://github.com/addyosmani/agent-skills"
+}
