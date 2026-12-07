@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--data", default="", help="score these steps (the same file the trained models are scored on) once, "
                                                "the way the app asks the server (with --shots similar examples)")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--pace", type=float, default=3.0, help="seconds between requests (keeps the shared server responsive)")
     args = ap.parse_args()
     api = args.api or json.loads(urllib.request.urlopen(
         "https://raw.githubusercontent.com/s11901963-spec/wonba/main/site/server.json", timeout=20).read())["api"]
@@ -127,7 +128,7 @@ def score_file(api: str, token: str, args):
             print(f"answer {i}: {text[:300]!r}", flush=True)
         if i % 10 == 0:
             print(f"{i}/{len(rows)} full={total['full'] / total['n']:.2f} errors={total['errors']}", flush=True)
-        time.sleep(1.1)
+        time.sleep(args.pace)
     n = max(1, total["n"])
     res = {"model": f"WONBA server: level {args.level}", "base": f"wonba-{args.level}", "trained": False, "server": True,
            "shots": args.shots, "n": total["n"], "errors": total["errors"], "valid_json": round(total["valid"] / n, 3),

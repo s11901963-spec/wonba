@@ -47,9 +47,14 @@ def main():
         rows.append(r)
     srv = [load(p) for p in sorted(src.rglob("eval-server-*.json"))]
     srv = [s for s in srv if s]
+    for s_ in srv:                     # the server's "busy" refusals are not wrong answers: score what it answered
+        n, err = s_.get("n") or 0, s_.get("errors") or 0
+        s_["answered"] = n - err
+        for k in ("fully_right", "right_action", "valid_json"):
+            s_[k] = round(s_[k] * n / (n - err), 3) if n - err > 0 else None
     best = max((r for r in rows if r.get("after") is not None), key=lambda r: r["after"], default=None)
     res = {"day": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "models": rows, "server": [
-        {k: s.get(k) for k in ("model", "n", "errors", "fully_right", "right_action", "valid_json", "seconds_per_answer", "shots")}
+        {k: s.get(k) for k in ("model", "n", "errors", "answered", "fully_right", "right_action", "valid_json", "seconds_per_answer", "shots")}
         for s in srv], "best": best and best["slug"]}
     (out / "train-compare.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -61,7 +66,9 @@ def main():
         lines.append(f"| {r['model']} | {pct(r['before'])} | **{pct(r['after'])}** | {r.get('times_more_right') if r.get('times_more_right') is not None else ('من صفر' if r['before'] == 0 else '—')} | "
                      f"{r.get('times_fewer_errors') or '—'} | {r['trained_examples'] or '—'} | {r['train_minutes'] or '—'} |")
     for s in srv:
-        lines.append(f"| {s['model']} (بدون تدريب، مع {s.get('shots', 0)} أمثلة) | {pct(s['fully_right'])} | — | — | — | — | — |")
+        note = (f"، جاوب على {s['answered']} من {s['n']}" if s.get("errors") else "")
+        lines.append(f"| {s['model']} (بدون تدريب، مع {s.get('shots', 0)} أمثلة{note}) | "
+                     f"{pct(s['fully_right']) if s['fully_right'] is not None else 'تعذّر: الخادم كان مشغولاً'} | — | — | — | — | — |")
     lines += ["", "**ملاحظة صادقة:** هذا تدريب أوزان حقيقي (LoRA). القياس على خطوات تحكم بالشاشة من نفس نوع بيانات التدريب "
               "(مولّدة، غير مكررة)؛ القوة هنا في هذه المهمة فقط، وليست قوة عامة في كل شيء."]
     if best:
@@ -78,8 +85,10 @@ def main():
             before.append(100 * (r["before"] or 0))
             after.append(100 * (r["after"] or 0))
         for s in srv:
+            if s["fully_right"] is None:
+                continue                                   # no answers to show
             names.append("server " + s["model"].split()[-1])
-            before.append(100 * (s["fully_right"] or 0))
+            before.append(100 * s["fully_right"])
             after.append(0)
         fig, ax = plt.subplots(figsize=(9, 4.5), dpi=120)
         x = range(len(names))
