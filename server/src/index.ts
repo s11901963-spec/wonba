@@ -3,6 +3,7 @@
 // adds one from the site, encrypted (AES-GCM) in D1. Nothing here ever returns a key to a browser.
 import { z } from "zod";
 import { callModel, listGeminiModels, listOpenAIModels, DEFAULT_GEMINI_BASE, failure, tierFromName, TIERS } from "./models";
+import { AI_MODELS, type AiBinding, aiCap, aiRequest, answerText, asCompletion, neuronsUsed, plainMessages, usageOf } from "./fallback";
 import type { ChatBody, ChatInput, ChatOutcome, ModelKind, ModelRow, Tier } from "./models";
 import { Db, Store } from "./store";
 import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
@@ -17,6 +18,8 @@ interface Raw {
   ORCAROUTER_API_KEY?: string;
   GOOGLE_API_KEY?: string;
   KEY_SECRET?: string;
+  AI?: AiBinding;              // Workers AI in this account: the last-resort model (free allocation only)
+  AI_DAILY_NEURONS?: string;
 }
 export interface Env extends Raw {
   DB: Db;
@@ -253,7 +256,44 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
     if (!anyBusy) break;
     await sleep(2500);                       // something was only busy: one more round after a short pause
   }
+  if (input.search !== true && (input.tools === undefined || input.tools.length === 0)) {
+    const spare = await lastResort(env, tier, input);   // rather an answer from a free open model than "busy"
+    if (spare !== null) return spare;
+  }
   return last;
+}
+
+// Workers AI on Cloudflare's GPUs in this account, only while today's use stays inside the free allocation.
+async function lastResort(env: Env, tier: Tier, input: ChatInput): Promise<ChatOutcome | null> {
+  if (env.AI === undefined) return null;
+  const day = today();
+  const used = (await env.DB.prepare("SELECT neurons FROM ai_usage WHERE day = ?").bind(day).first<{ neurons: number }>())?.neurons ?? 0;
+  if (used >= aiCap(env.AI_DAILY_NEURONS)) return null;
+  const messages = plainMessages(input.messages);
+  if (messages.length === 0) return null;
+  const promptChars = messages.reduce((n, m) => n + m.content.length, 0);
+  for (const m of AI_MODELS) {
+    const started = Date.now();
+    let text = "";
+    let error = "";
+    let usage = null;
+    try {
+      const r = await env.AI.run(m.id, aiRequest(input, messages));
+      text = answerText(r);
+      usage = usageOf(r);
+    } catch (e) {
+      error = String(e instanceof Error ? e.message : e).slice(0, 120);
+    }
+    const spent = error === "" ? neuronsUsed(m, usage, promptChars, text.length) : 0;
+    await env.DB.prepare("INSERT INTO ai_usage (day, neurons, calls) VALUES (?, ?, 1) ON CONFLICT (day) DO UPDATE SET " +
+      "neurons = ai_usage.neurons + excluded.neurons, calls = ai_usage.calls + 1").bind(day, spent).run();
+    await env.DB.prepare("INSERT INTO model_log (tier, model_id, ok, status, ms, resolved_model, error) VALUES (?, NULL, ?, ?, ?, ?, ?)")
+      .bind(tier, text !== "" ? 1 : 0, text !== "" ? 200 : 502, Date.now() - started, m.id, error || (text === "" ? "empty" : "")).run();
+    if (text !== "") {
+      return { ok: true, status: 200, body: asCompletion(m.id, text, usage), resolvedModel: m.id, ms: Date.now() - started, error: "" };
+    }
+  }
+  return null;
 }
 
 /* ---------------- web search: the model uses the server's search tools ---------------- */
@@ -430,6 +470,9 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
     out = await routeChat(env, tier, input);
   }
   if (cost > 0 && (out === null || !out.ok)) await refund(env, caller, cost);   // no answer, no charge
+  else if (cost > 1 && out !== null && out.resolvedModel.startsWith("@cf/")) {
+    await refund(env, caller, cost - 1);                     // the free backup answered: it costs like the lightest level
+  }
   if (out === null) return fail(req, env, 503, "لا يوجد نموذج مفعّل لهذا المستوى بعد.");
   return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);
 }
@@ -554,6 +597,8 @@ async function handleStats(req: Request, env: Env): Promise<Response> {
     answers_today: await n("SELECT count(*) AS n FROM model_log WHERE ok = 1 AND created_at >= ?", `${day} 00:00:00`),
     busy_today: await n("SELECT count(*) AS n FROM model_log WHERE status = 429 AND created_at >= ?", `${day} 00:00:00`),
     failed_today: await n("SELECT count(*) AS n FROM model_log WHERE ok = 0 AND created_at >= ?", `${day} 00:00:00`),
+    backup_answers_today: await n("SELECT count(*) AS n FROM model_log WHERE model_id IS NULL AND ok = 1 AND created_at >= ?", `${day} 00:00:00`),
+    backup_neurons_today: Math.round(await n("SELECT neurons AS n FROM ai_usage WHERE day = ?", day)),
     since: "presence counting started with this update",
   });
 }
@@ -574,7 +619,30 @@ async function handleModelsCheck(req: Request, env: Env): Promise<Response> {
   results.sort((a, b) => (order[a.level] ?? 9) - (order[b.level] ?? 9) || b.priority - a.priority);
   const levels = TIERS.map((t) => ({ level: t, answers: results.some((r) => r.level === t && r.ok === true),
     primary_ok: results.find((r) => r.level === t)?.ok === true }));
-  return reply(req, env, 200, { checked: results.length, working: results.filter((r) => r.ok).length, levels, results });
+  const backup = await checkBackup(env);
+  return reply(req, env, 200, { checked: results.length, working: results.filter((r) => r.ok).length, levels, results, backup });
+}
+
+// The last-resort model, asked one tiny real question (counted in today's free allocation like any backup answer).
+async function checkBackup(env: Env): Promise<Record<string, unknown>> {
+  if (env.AI === undefined) return { available: false, note: "Workers AI is not bound to this server" };
+  const day = today();
+  const used = (await env.DB.prepare("SELECT neurons FROM ai_usage WHERE day = ?").bind(day).first<{ neurons: number }>())?.neurons ?? 0;
+  const m = AI_MODELS[0];
+  if (m === undefined) return { available: false };
+  const started = Date.now();
+  try {
+    const messages = plainMessages([{ role: "user", content: "قل كلمة: تمام" }]);
+    const r = await env.AI.run(m.id, aiRequest({ messages, max_tokens: 256 }, messages));
+    const text = answerText(r);
+    const spent = neuronsUsed(m, usageOf(r), 20, text.length);
+    await env.DB.prepare("INSERT INTO ai_usage (day, neurons, calls) VALUES (?, ?, 1) ON CONFLICT (day) DO UPDATE SET " +
+      "neurons = ai_usage.neurons + excluded.neurons, calls = ai_usage.calls + 1").bind(day, spent).run();
+    return { available: true, ok: text !== "", model: m.id, ms: Date.now() - started, answer: text.slice(0, 80),
+      neurons_today: Math.round(used + spent), cap: aiCap(env.AI_DAILY_NEURONS) };
+  } catch (e) {
+    return { available: true, ok: false, model: m.id, ms: Date.now() - started, error: String(e instanceof Error ? e.message : e).slice(0, 200) };
+  }
 }
 
 async function handleOwner(req: Request, env: Env, path: string): Promise<Response> {

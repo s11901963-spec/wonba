@@ -127,7 +127,8 @@
       el.innerHTML = `<b style="font-size:1.4em">👥 ${s.online_now}</b> داخل الموقع الآن${pages ? ` <span style="direction:ltr;display:inline-block">(${pages})</span>` : ""}<br>
         زوار اليوم: <b>${s.visitors_today}</b> · آخر 7 أيام: <b>${s.visitors_7d}</b><br>
         الحسابات: <b>${s.accounts}</b> (جديد اليوم ${s.new_accounts_today}) · رسائل اليوم: <b>${s.messages_today}</b> من ${s.chatting_today} شخص<br>
-        ردود ناجحة اليوم: <b>${s.answers_today}</b> · ازدحام من المزوّد: <b>${s.busy_today}</b> · أخطاء أخرى: ${Math.max(0, s.failed_today - s.busy_today)}`;
+        ردود ناجحة اليوم: <b>${s.answers_today}</b> · ازدحام من المزوّد: <b>${s.busy_today}</b> · أخطاء أخرى: ${Math.max(0, s.failed_today - s.busy_today)}` +
+        (s.backup_answers_today !== undefined ? `<br>ردود من الاحتياطي المجاني (Cloudflare) اليوم: <b>${s.backup_answers_today}</b> · استهلاك ${s.backup_neurons_today || 0} من 10,000 وحدة مجانية` : "");
     } catch (e) { el.textContent = "تعذّر جلب الأرقام: " + e.message; }
     setTimeout(ownerStats, 30000);
   }
@@ -155,7 +156,8 @@
             const r = await api("/api/models/check", { body: {} });
             const ar = { max: "ماكس", strong: "قوي", medium: "متوسط", light: "خفيف", fast: "سريع" };
             out.innerHTML = `<b>${r.working} من ${r.checked} نماذج تشتغل</b><br>` + r.levels.map((l) => `${l.answers ? "✅" : "❌"} ${ar[l.level]}${l.answers && !l.primary_ok ? " (يرد من الاحتياطي)" : ""}`).join(" · ") +
-              "<br>" + r.results.map((x) => `${x.ok ? "✅" : "❌"} ${ar[x.level]} · ${x.note || x.model} · ${x.ms}ms${x.ok ? "" : " · " + (x.error || x.status)}`).join("<br>");
+              "<br>" + r.results.map((x) => `${x.ok ? "✅" : "❌"} ${ar[x.level]} · ${x.note || x.model} · ${x.ms}ms${x.ok ? "" : " · " + (x.error || x.status)}`).join("<br>") +
+              (r.backup ? `<br>${r.backup.ok ? "✅" : r.backup.available ? "❌" : "➖"} الاحتياطي الأخير (مجاني، Cloudflare) · ${r.backup.model || ""}${r.backup.ms ? " · " + r.backup.ms + "ms" : ""}${r.backup.ok ? "" : " · " + (r.backup.error || r.backup.note || "")}` : "");
           } catch (e) { out.textContent = "تعذّر: " + e.message; }
         };
       }
