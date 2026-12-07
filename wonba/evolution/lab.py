@@ -431,23 +431,25 @@ class EvolutionLab:
         prod = self.production()
         base = json.loads(json.dumps(prod["config"]))
         w = self.weaknesses(run_id)
-        ideas = []
+        prompts, settings = [], []
         weakest = [x for x in w["weakest"] if x["score"] < 95]
         for x in weakest[:2]:
             if x["suite"] == "memory":
                 cfg = json.loads(json.dumps(base))
                 cfg["memory_k"] = int(base.get("memory_k") or 4) + 3
-                ideas.append(("agent", cfg, f"استرجاع أوسع من الذاكرة (أعلى {cfg['memory_k']} بدل {base.get('memory_k', 4)}) لتحسين {x['suite_ar']}"))
-            elif x["suite"] == "screen":
+                settings.append(("agent", cfg, f"استرجاع أوسع من الذاكرة (أعلى {cfg['memory_k']} بدل {base.get('memory_k', 4)}) لتحسين {x['suite_ar']}"))
+                continue                                   # retrieval does not use the model: instructions cannot help it
+            if x["suite"] == "screen":
                 cfg = json.loads(json.dumps(base))
                 cfg["screen_examples"] = 0 if int(base.get("screen_examples") or 0) else 3
-                ideas.append(("agent", cfg, f"التحكم بالشاشة {'بدون' if cfg['screen_examples'] == 0 else 'مع'} أمثلة مشابهة"))
+                settings.append(("agent", cfg, f"التحكم بالشاشة {'بدون' if cfg['screen_examples'] == 0 else 'مع'} أمثلة مشابهة"))
             add = self._optimise_prompt(run_id, x["suite"])
             if add:
                 cfg = json.loads(json.dumps(base))
                 key = "screen" if x["suite"] == "screen" else "agent"
                 cfg["prompt"][key] = (cfg["prompt"].get(key, "") + "\n" + add).strip()
-                ideas.append(("agent", cfg, f"تعليمات محسّنة لـ {x['suite_ar']} (مولّدة من أخطاء قسم التطوير فقط)"))
+                prompts.append(("agent", cfg, f"تعليمات محسّنة لـ {x['suite_ar']} (مولّدة من أخطاء قسم التطوير فقط)"))
+        ideas = prompts + settings
         models = getattr(self.app, "models", None)
         if models is not None and models.level_map():
             cur = (base.get("model") or {}).get("level") or "medium"
@@ -514,16 +516,24 @@ class EvolutionLab:
             out["verdict"] = "not_better"
         return out
 
-    def experiment(self, candidate: str, suites=None, limit: int = 0, job: dict | None = None, baseline: str = "") -> dict:
-        """Production (or any baseline version) vs candidate on the same test items; the result and its report are kept."""
+    def experiment(self, candidate: str, suites=None, limit: int = 0, job: dict | None = None, baseline: str = "",
+                   baseline_run: str = "") -> dict:
+        """Production (or any baseline version) vs candidate on the same test items; the result and its report are kept.
+        baseline_run: a test-split run of that baseline to reuse instead of measuring it again (saves model calls)."""
         prod = self.version(baseline) if baseline else self.production()
         suites = suites or SUITES
-        ra = self.evaluate(prod["id"], suites, "test", limit, job=job)
+        if baseline_run:
+            ra = self.run(baseline_run)
+            if ra.get("version") != prod["id"] or ra.get("split") != "test":
+                raise ValueError(f"{baseline_run} is not a test-split run of {prod['id']}")
+        else:
+            ra = self.evaluate(prod["id"], suites, "test", limit, job=job)
         rb = self.evaluate(candidate, suites, "test", limit, job=job)
         cmp_ = self.compare(ra["id"], rb["id"])
         eid = "exp-" + time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
         exp = {"id": eid, "production": prod["id"], "baseline_is_production": prod["id"] == self.production().get("id"),
-               "candidate": candidate, "runs": [ra["id"], rb["id"]], "compare": cmp_, "t": _now()}
+               "candidate": candidate, "runs": [ra["id"], rb["id"]], "compare": cmp_, "t": _now(),
+               "reused_baseline": bool(baseline_run)}
         (self.dir / "experiments" / f"{eid}.json").write_text(json.dumps(exp, ensure_ascii=False, indent=1), encoding="utf-8")
         self._update_version(candidate, last_experiment=eid, verdict=cmp_["verdict"])
         exp["report"] = self.write_report(eid)
@@ -760,7 +770,7 @@ class EvolutionLab:
                 "how": "pip install torch transformers peft accelerate (a GPU is optional; CPU works for small models), "
                        "or use the project's cloud training workflow (train-model)"}
 
-    def train(self, did: str, base: str = "Qwen/Qwen3-0.6B", epochs: float = 1.0, budget: float = 120, job: dict | None = None) -> dict:
+    def train(self, did: str, base: str = "Qwen/Qwen3.5-0.8B", epochs: float = 1.0, budget: float = 120, job: dict | None = None) -> dict:
         man = json.loads((self.dir / "datasets" / f"{did}.json").read_text(encoding="utf-8"))
         if not man.get("approved"):
             return {"ok": False, "error": "this dataset is not approved for training"}
@@ -805,7 +815,8 @@ class EvolutionLab:
                  f"- **المرشّح:** {cand['id']} — {cand['note']}", f"- **نوع التغيير:** {cand['kind_ar']}",
                  (f"- **الإنتاج الحالي:** {prod['id']} — {prod['kind_ar']}" if exp.get("baseline_is_production", True) else
                   f"- **المقارنة مع:** {prod['id']} — {prod['note']} ({prod['kind_ar']})"),
-                 "- **البيانات:** نفس عناصر قسم الاختبار (test) للاثنين، والمجموعات مجمّدة ومعرّفة بالبصمة.",
+                 "- **البيانات:** نفس عناصر قسم الاختبار (test) للاثنين، والمجموعات مجمّدة ومعرّفة بالبصمة."
+                 + (" (قياس الإنتاج مأخوذ من قياس اليوم نفسه بدل إعادته)" if exp.get("reused_baseline") else ""),
                  f"- **النتيجة:** {verdict} (الفرق المتوسط {c['delta']:+} نقطة، p={c['p']}، فوز {c['wins']} / خسارة {c['losses']} / تعادل {c['ties']})",
                  "", "| القسم | الإنتاج | المرشّح | الفرق | فوز/خسارة | p |", "|---|---|---|---|---|---|"]
         for s, x in c["suites"].items():
@@ -923,11 +934,12 @@ class LocalHFClient:
 
     def chat(self, messages, tools=None, temperature=0.0, max_tokens=600, **kw):
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        from .trainer import load_model
         if self.path not in self._cache:
-            tok = AutoTokenizer.from_pretrained(self.path)
-            mdl = AutoModelForCausalLM.from_pretrained(self.path, torch_dtype=torch.float32).eval()
-            self._cache[self.path] = (tok, mdl)
+            tok, mdl, _ = load_model(self.path, torch.float32, "cpu")
+            mdl.config.use_cache = True
+            self._cache[self.path] = (tok, mdl.eval())
         tok, mdl = self._cache[self.path]
         try:
             prompt = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)

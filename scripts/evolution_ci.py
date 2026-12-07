@@ -28,6 +28,8 @@ def main():
     ap.add_argument("--candidates", type=int, default=3, help="experiments to run at most")
     ap.add_argument("--out", default="shots")
     ap.add_argument("--pace", type=float, default=1.2, help="seconds between model calls")
+    ap.add_argument("--reuse-baseline", action="store_true",
+                    help="compare candidates with today's baseline run instead of measuring production again (fewer calls)")
     args = ap.parse_args()
     tmp = Path(tempfile.mkdtemp(prefix="wonba-evo-ci-"))
     (tmp / "data").mkdir()
@@ -63,7 +65,7 @@ def main():
     print("candidates:", json.dumps(out["candidates"], ensure_ascii=False), flush=True)
     out["experiments"] = []
     for v in cands[: args.candidates]:
-        exp = lab.experiment(v["id"], list(SUITES), args.limit)
+        exp = lab.experiment(v["id"], list(SUITES), args.limit, baseline_run=run["id"] if args.reuse_baseline else "")
         cmp_ = exp["compare"]
         rec = {"candidate": v["id"], "kind": v["kind"], "note": v["note"], "verdict": cmp_["verdict"], "delta": cmp_["delta"],
                "p": cmp_["p"], "wins": cmp_["wins"], "losses": cmp_["losses"], "regressions": cmp_["regressions"],

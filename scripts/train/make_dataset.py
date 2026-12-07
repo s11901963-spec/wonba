@@ -389,6 +389,8 @@ def main():
     ap.add_argument("--real", default="", help="data/computer/examples.jsonl from real runs (mixed into train)")
     ap.add_argument("--seed-examples", default="", help="write N examples per scenario (the set shipped with the app)")
     ap.add_argument("--per-scenario", type=int, default=2)
+    ap.add_argument("--exclude", default="", help="a .jsonl whose items' 'input' never appear in train or test "
+                                                   "(the Evolution lab's frozen screen suite)")
     args = ap.parse_args()
     if args.seed_examples:
         r, rows = random.Random(args.seed), []
@@ -409,6 +411,10 @@ def main():
     if args.real and Path(args.real).exists():
         train += [json.loads(line) for line in Path(args.real).read_text(encoding="utf-8").splitlines() if line.strip()]
     test = [example(te) for _ in range(args.test)]
+    if args.exclude and Path(args.exclude).exists():
+        frozen = {json.loads(x)["input"] for x in Path(args.exclude).read_text(encoding="utf-8").splitlines() if x.strip()}
+        train = [e for e in train if e["messages"][1]["content"] not in frozen]
+        test = [e for e in test if e["messages"][1]["content"] not in frozen]
     seen = {json.dumps(e["messages"], ensure_ascii=False) for e in train}
     test = [e for e in test if json.dumps(e["messages"], ensure_ascii=False) not in seen]
     for name, rows in (("train", train), ("test", test)):

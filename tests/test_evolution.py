@@ -221,6 +221,32 @@ class EvolutionTests(unittest.TestCase):
         self.assertEqual(self.asked, [])
         self.assertEqual(self.lab.production()["id"], "v1")
 
+    def test_experiment_can_reuse_todays_baseline_run(self):
+        self.app.llm = StandIn(weak={"reasoning"})
+        run = self.lab.evaluate("v1", ["reasoning", "tools"], "test")
+        cand = [c for c in self.lab.propose(run["id"]) if c["kind"] == "agent"][0]["id"]
+        calls = self.app.llm.calls
+        exp = self.lab.experiment(cand, ["reasoning", "tools"], baseline_run=run["id"])
+        self.assertTrue(exp["reused_baseline"])
+        self.assertEqual(exp["runs"][0], run["id"])
+        self.assertEqual(self.app.llm.calls - calls, 22)                 # only the candidate was measured
+        self.assertEqual(exp["compare"]["verdict"], "better")
+        self.assertIn("قياس الإنتاج مأخوذ", Path(exp["report"]).read_text(encoding="utf-8"))
+        other = self.lab.evaluate(cand, ["tools"], "test")
+        with self.assertRaises(ValueError):
+            self.lab.experiment(cand, ["tools"], baseline_run=other["id"])  # not a run of production
+
+    def test_memory_weakness_gets_a_retrieval_setting_not_instructions(self):
+        self.app.llm = StandIn()
+        run = self.lab.evaluate("v1", ["memory"], "test")
+        run_file = self.lab.dir / "runs" / f"{run['id']}.json"
+        data = json.loads(run_file.read_text(encoding="utf-8"))
+        data["suites"]["memory"]["score"] = 50.0                        # pretend retrieval was weak
+        run_file.write_text(json.dumps(data), encoding="utf-8")
+        cands = self.lab.propose(run["id"])
+        self.assertTrue(any(c["config"]["memory_k"] > 4 for c in cands))
+        self.assertFalse(any("تعليمات محسّنة" in c["note"] for c in cands))
+
     def test_first_check_sets_the_baseline(self):
         self.app.llm = StandIn()
         chk = self.lab.regression_check(["tools"], limit=4)

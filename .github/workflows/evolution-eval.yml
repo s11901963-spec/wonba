@@ -9,6 +9,7 @@ on:
       level: { description: "level to measure (max|strong|medium|light|fast)", default: "medium" }
       limit: { description: "items per suite (0 = the whole test split)", default: "0" }
       candidates: { description: "experiments at most", default: "3" }
+      reuse: { description: "compare with today's baseline run instead of measuring production again (yes/no)", default: "no" }
 permissions:
   contents: write
 concurrency: { group: evolution-eval, cancel-in-progress: false }
@@ -31,7 +32,7 @@ jobs:
           mkdir -p shots && curl -fsS -o shots/evolution-history.json https://raw.githubusercontent.com/${{ github.repository }}/shots/evolution-history.json || true
       - name: Measure, find weaknesses, experiment
         timeout-minutes: 130
-        run: python scripts/evolution_ci.py --level "${{ inputs.level || 'medium' }}" --limit "${{ inputs.limit || '0' }}" --candidates "${{ inputs.candidates || '3' }}" --out shots
+        run: python scripts/evolution_ci.py --level "${{ inputs.level || 'medium' }}" --limit "${{ inputs.limit || '0' }}" --candidates "${{ inputs.candidates || '3' }}" --out shots ${{ inputs.reuse == 'yes' && '--reuse-baseline' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: evolution-lab, path: shots/, if-no-files-found: ignore }

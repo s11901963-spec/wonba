@@ -1,0 +1,168 @@
+# A training round on GitHub's free machines: several open models in parallel, each scored before and after LoRA
+# training on the same unseen screen steps, and the WONBA server's level scored on those steps too. Adapters, GGUF
+# exports and every score are kept as artifacts; the comparison (table, chart) goes to the "shots" branch. By hand.
+name: train-compare
+on:
+  workflow_dispatch:
+    inputs:
+      models: { description: "open models on Hugging Face, comma-separated", default: "Qwen/Qwen3.5-0.8B,Qwen/Qwen3.5-2B" }
+      train: { description: "training steps generated (the run stops at the time budget)", default: "3000" }
+      test: { description: "unseen test steps", default: "120" }
+      budget: { description: "minutes of training at most per model", default: "280" }
+      server_level: { description: "server level scored on the same steps (empty = none)", default: "max" }
+permissions:
+  contents: write
+concurrency: { group: train-compare, cancel-in-progress: false }
+env: { PYTHONUTF8: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1", TOKENIZERS_PARALLELISM: "false" }
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - name: Training and test steps (never the Evolution lab's frozen screen suite)
+        run: python scripts/train/make_dataset.py --out data/train --train "${{ inputs.train }}" --test "${{ inputs.test }}" --exclude wonba/evolution/suites/screen.jsonl
+      - id: m
+        env: { MODELS: "${{ inputs.models }}" }
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, re
+          ms = [m.strip() for m in os.environ["MODELS"].split(",") if m.strip()]
+          print("matrix=" + json.dumps({"include": [{"model": m, "slug": re.sub(r"[^a-z0-9.-]+", "-", m.split("/")[-1].lower())} for m in ms]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: train-data, path: data/train, retention-days: 30 }
+
+  base:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.data.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install (CPU)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt transformers peft accelerate pillow torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+          python -c "import torch, transformers, peft; print('torch', torch.__version__, 'transformers', transformers.__version__, 'peft', peft.__version__, 'cpus', torch.get_num_threads())"
+      - uses: actions/download-artifact@v4
+        with: { name: train-data, path: data/train }
+      - name: Score before training
+        run: python scripts/train/evaluate.py --model "${{ matrix.model }}" --data data/train/test.jsonl --out "results/eval-base-${{ matrix.slug }}.json" --name "${{ matrix.model }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "eval-base-${{ matrix.slug }}", path: results/, if-no-files-found: ignore }
+
+  train:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.data.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install (CPU)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt transformers peft accelerate pillow torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: { name: train-data, path: data/train }
+      - name: Train (LoRA, real weights)
+        run: python scripts/train/train_lora.py --base "${{ matrix.model }}" --data data/train/train.jsonl --out out/model --budget "${{ inputs.budget }}" --no-merge
+      - run: mkdir -p results && cp out/model/train-info.json "results/train-info-${{ matrix.slug }}.json"
+      - uses: actions/upload-artifact@v4
+        with: { name: "adapter-${{ matrix.slug }}", path: out/model/adapter, retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "info-${{ matrix.slug }}", path: results/ }
+
+  tuned:
+    needs: [data, train]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.data.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install (CPU)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt transformers peft accelerate pillow torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: { name: train-data, path: data/train }
+      - uses: actions/download-artifact@v4
+        with: { name: "adapter-${{ matrix.slug }}", path: adapter }
+      - name: Score after training
+        run: python scripts/train/evaluate.py --model "${{ matrix.model }}" --adapter adapter --data data/train/test.jsonl --out "results/eval-tuned-${{ matrix.slug }}.json" --name "${{ matrix.model }} (trained)" --save-merged out/merged
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "eval-tuned-${{ matrix.slug }}", path: results/, if-no-files-found: ignore }
+      - name: Export for the app's local engine (GGUF)
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
+          pip install -q -e /tmp/llama.cpp/gguf-py sentencepiece protobuf
+          python /tmp/llama.cpp/convert_hf_to_gguf.py out/merged --outtype q8_0 --outfile "out/wonba-${{ matrix.slug }}-q8_0.gguf"
+          ls -la out/*.gguf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "gguf-${{ matrix.slug }}", path: out/*.gguf, if-no-files-found: ignore, retention-days: 30 }
+
+  server:
+    needs: data
+    if: inputs.server_level != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: train-data, path: data/train }
+      - name: Test account
+        run: |
+          pip install -q -r requirements.txt
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          EMAIL="train-$(date +%s)-$RANDOM@example.com"; PASS="Train-pass-$RANDOM-$RANDOM-x"
+          T=$(curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | jq -r '.token // empty')
+          echo "::add-mask::$T"; echo "WONBA_TOKEN=$T" >> "$GITHUB_ENV"
+      - name: Score the server's level on the same steps
+        run: python scripts/train/eval_server.py --data data/train/test.jsonl --level "${{ inputs.server_level }}" --shots 3 --out "results/eval-server-${{ inputs.server_level }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "eval-server-${{ inputs.server_level }}", path: results/, if-no-files-found: ignore }
+
+  report:
+    needs: [base, tuned, server]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q matplotlib
+      - uses: actions/download-artifact@v4
+        with: { pattern: "eval-*", path: results, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "info-*", path: results, merge-multiple: true }
+      - name: Comparison
+        run: python scripts/train/compare_report.py results shots
+      - uses: actions/upload-artifact@v4
+        with: { name: train-compare, path: "shots/train-compare.*" }
+      - name: Keep the comparison on the shots branch
+        run: |
+          mkdir -p /tmp/out && cp shots/train-compare.* /tmp/out/ && cp results/*.json /tmp/out/ 2>/dev/null || true
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+            mkdir -p train && cp /tmp/out/* train/ && git add -A train && git commit -qm "Training round: before / after on the same unseen steps" && git push -q origin shots && break
+            sleep 5
+          done

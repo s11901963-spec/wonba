@@ -1,7 +1,8 @@
 """Score a model on WONBA screen-control steps it has not seen: does it answer with one valid JSON step, the right
 action, and the right target/text/keys? Greedy decoding, the same prompt the app sends.
 
-  python scripts/train/evaluate.py --model Qwen/Qwen3-0.6B --data data/train/test.jsonl --out shots/eval-base.json
+  python scripts/train/evaluate.py --model Qwen/Qwen3.5-0.8B --data data/train/test.jsonl --out shots/eval-base.json
+  python scripts/train/evaluate.py --model Qwen/Qwen3.5-0.8B --adapter out/model/adapter --out shots/eval-tuned.json
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from wonba.control.computer import parse_action  # noqa: E402
 from wonba.control.desktop import norm_text  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from train_lora import chat_prompt  # noqa: E402
+from train_lora import chat_prompt, load_model  # noqa: E402
 
 
 def as_id(t):
@@ -64,16 +65,25 @@ def main():
     ap.add_argument("--out", default="shots/eval.json")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--max-new", type=int, default=200)
+    ap.add_argument("--adapter", default="", help="a LoRA adapter folder to put on the model (the trained version)")
+    ap.add_argument("--name", default="", help="name in the report")
+    ap.add_argument("--save-merged", default="", help="also save the model with the adapter merged into this folder")
     args = ap.parse_args()
 
     import os
+
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     if dev == "cpu":
         torch.set_num_threads(max(1, os.cpu_count() or 1))
-    tok = AutoTokenizer.from_pretrained(args.model)
-    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16 if dev == "cuda" else torch.float32).to(dev)
+    tok, model, kind = load_model(args.model, torch.bfloat16 if dev == "cuda" else torch.float32, dev)
+    if args.adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, args.adapter).merge_and_unload()
+        if args.save_merged:
+            model.save_pretrained(args.save_merged, safe_serialization=True)
+            tok.save_pretrained(args.save_merged)
+    model.config.use_cache = True
     model.eval()
     rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
     if args.limit:
@@ -84,6 +94,8 @@ def main():
     for i, r in enumerate(rows, 1):
         msgs = r["messages"]
         prompt = chat_prompt(tok, msgs[:-1])
+        if i == 1:
+            print("prompt ends with:", repr(prompt[-120:]), flush=True)
         x = tok(prompt, return_tensors="pt", add_special_tokens=False).to(dev)
         with torch.no_grad():
             y = model.generate(**x, max_new_tokens=args.max_new, do_sample=False,
@@ -98,10 +110,13 @@ def main():
         per[r.get("scenario", "?")]["n"] += 1
         if len(samples) < 12:
             samples.append({"scenario": r.get("scenario"), "gold": gold, "answer": text[:400], **j})
+        if i <= 2:
+            print("answer:", repr(text[:300]), "| gold:", json.dumps(gold, ensure_ascii=False)[:200], flush=True)
         if i % 10 == 0:
             print(f"{i}/{len(rows)} full={total['full'] / total['n']:.2f} ({(time.time() - t0) / i:.1f} s each)", flush=True)
     n = max(1, total["n"])
-    res = {"model": args.model, "n": total["n"], "valid_json": round(total["valid"] / n, 3),
+    res = {"model": args.name or (args.model + (" + " + args.adapter if args.adapter else "")), "base": args.model,
+           "trained": bool(args.adapter), "kind": kind, "n": total["n"], "valid_json": round(total["valid"] / n, 3),
            "right_action": round(total["action"] / n, 3), "fully_right": round(total["full"] / n, 3),
            "seconds_per_answer": round((time.time() - t0) / n, 1),
            "by_scenario": {k: round(v["full"] / max(1, v["n"]), 2) for k, v in sorted(per.items())}, "samples": samples}

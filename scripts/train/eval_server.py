@@ -57,10 +57,15 @@ def main():
     ap.add_argument("--seed", type=int, default=2024)
     ap.add_argument("--shots", type=int, default=3)
     ap.add_argument("--out", default="shots/kimi-eval.json")
+    ap.add_argument("--data", default="", help="score these steps (the same file the trained models are scored on) once, "
+                                               "the way the app asks the server (with --shots similar examples)")
+    ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
     api = args.api or json.loads(urllib.request.urlopen(
         "https://raw.githubusercontent.com/s11901963-spec/wonba/main/site/server.json", timeout=20).read())["api"]
     token = os.environ.get("WONBA_TOKEN", "")
+    if args.data:
+        return score_file(api, token, args)
     r = random.Random(args.seed)
     items = [example(r) for _ in range(args.n)]
     pool = seed_examples()
@@ -90,6 +95,47 @@ def main():
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({"without": res["without_score"], "with": res["with_score"]}, ensure_ascii=False, indent=1))
+
+
+def score_file(api: str, token: str, args):
+    """One pass over a test file, scored exactly like scripts/train/evaluate.py scores the local models."""
+    import collections
+    rows = [json.loads(x) for x in Path(args.data).read_text(encoding="utf-8").splitlines() if x.strip()]
+    if args.limit:
+        rows = rows[:args.limit]
+    pool = seed_examples()
+    total, per, samples, secs = collections.Counter(), collections.defaultdict(collections.Counter), [], []
+    for i, e in enumerate(rows, 1):
+        user = e["messages"][1]["content"]
+        gold = json.loads(e["messages"][-1]["content"])
+        msgs = [{"role": "system", "content": SYSTEM}]
+        for pair in pick_examples(user, pool, args.shots):
+            msgs += [{"role": "user", "content": "(example)\n" + pair[0]["content"]}, dict(pair[1])]
+        text, s = ask(api, token, args.level, msgs + [{"role": "user", "content": user}])
+        j = judge(parse_action(text), gold)
+        err = text.startswith(("HTTP", "ERROR"))
+        for k, v in j.items():
+            total[k] += int(v)
+            per[e.get("scenario", "?")][k] += int(v)
+        total["n"] += 1
+        total["errors"] += int(err)
+        per[e.get("scenario", "?")]["n"] += 1
+        secs.append(s)
+        if len(samples) < 12:
+            samples.append({"scenario": e.get("scenario"), "gold": gold, "answer": text[:400], **j})
+        if i % 10 == 0:
+            print(f"{i}/{len(rows)} full={total['full'] / total['n']:.2f} errors={total['errors']}", flush=True)
+        time.sleep(1.1)
+    n = max(1, total["n"])
+    res = {"model": f"WONBA server: level {args.level}", "base": f"wonba-{args.level}", "trained": False, "server": True,
+           "shots": args.shots, "n": total["n"], "errors": total["errors"], "valid_json": round(total["valid"] / n, 3),
+           "right_action": round(total["action"] / n, 3), "fully_right": round(total["full"] / n, 3),
+           "seconds_per_answer": round(sum(secs) / n, 1),
+           "by_scenario": {k: round(v["full"] / max(1, v["n"]), 2) for k, v in sorted(per.items())}, "samples": samples}
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({k: res[k] for k in ("model", "n", "errors", "valid_json", "right_action", "fully_right", "seconds_per_answer")},
+                     ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":

@@ -1290,7 +1290,7 @@ def _evo_train(h, q, b):
     st = e.training_ready()
     if not st["ready"]:
         return {"ok": False, "error": "this computer cannot train yet", **st}
-    return {"ok": True, "job": e.start_job("train", e.train, did, str(b.get("base") or "Qwen/Qwen3-0.6B"),
+    return {"ok": True, "job": e.start_job("train", e.train, did, str(b.get("base") or "Qwen/Qwen3.5-0.8B"),
                                              float(b.get("epochs") or 1), float(b.get("budget") or 120))}
 
 
