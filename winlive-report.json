@@ -2,186 +2,168 @@
  "platform": "windows",
  "live": "strong",
  "goal": "افتح المفكرة Notepad واكتب فيها: WONBA test 123 مرحبا من وونبا\nثم احفظ الملف على سطح المكتب باسم wonba_live.txt (المسار الكامل C:\\Users\\runneradmin\\Desktop\\wonba_live.txt) وتأكد أنه انحفظ، ثم أغلق المفكرة.",
- "status": "blocked",
- "result": "reached the step limit (20) before the goal was proven",
- "seconds": 86.0,
+ "status": "done",
+ "result": "تم فتح المفكرة، كتابة النص، حفظ الملف باسم wonba_live.txt على سطح المكتب، والتأكد من إغلاق البرنامج بنجاح.",
+ "seconds": 48.0,
  "file": "C:\\Users\\runneradmin\\Desktop\\wonba_live.txt",
- "file_exists": false,
- "file_text": null,
- "approvals_asked": [],
+ "file_exists": true,
+ "file_text": "WONBA test 123 مرحبا من وونبا",
+ "approvals_asked": [
+  {
+   "summary": "🖥️ open explorer — open program explorer ",
+   "categories": [
+    "execute",
+    "system_change"
+   ]
+  }
+ ],
  "vision_error": null,
  "steps": [
   {
    "n": 1,
-   "say": "click 'Notepad'",
-   "outcome": "ran but NOT verified (window 'Notepad' open) [recovery: clicked again through UI Automation (still no effect)]",
-   "alerts": [],
-   "thought": "Select Notepad from the Open With list to open it.",
-   "think_s": 30.0
+   "say": "open notepad",
+   "outcome": "ok, verified (window 'Notepad' open)",
+   "alerts": [
+    "new window appeared: 'Untitled - Notepad'"
+   ],
+   "thought": "افتح تطبيق المفكرة (Notepad)",
+   "think_s": 4.1
   },
   {
    "n": 2,
    "say": "press escape",
-   "outcome": "ok, verified ('Select an app to open' gone)",
+   "outcome": "ok, verified (window 'Notepad' open)",
    "alerts": [
     "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
    ],
-   "thought": "Close the open 'Select an app to open this .xlsx file' dialog, then press Win+R to open Run and type notepad.",
+   "thought": "Notepad is open behind an 'OpenWith' dialog. Let's focus Notepad or click escape to dismiss the dialog.",
    "think_s": 1.2
   },
   {
    "n": 3,
-   "say": "press win+r",
-   "outcome": "ok, verified (window 'Run' open)",
+   "say": "switch to 'Notepad'",
+   "outcome": "ok, verified (window 'Notepad' open)",
    "alerts": [
-    "new window appeared: 'Run'",
-    "active window is now 'Run'"
+    "active window is now 'Untitled - Notepad'"
    ],
-   "thought": "افتح مربع التشغيل (Run) باستخدام مفاتيح ويندوز + R لفتح برنامج المفكرة بسهولة.",
-   "think_s": 1.2
+   "thought": "Focus on the Notepad window to bring it to the foreground.",
+   "think_s": 1.1
   },
   {
    "n": 4,
-   "say": "type 'notepad'",
-   "outcome": "error: target not found on screen: '[5]'",
-   "alerts": [],
-   "thought": "Type notepad in the Run dialog and press enter.",
-   "think_s": 1.1
+   "say": "type 'WONBA test 123 مرحبا من وونبا'",
+   "outcome": "ok, verified (text 'WONBA test 123' visible; typed text visible)",
+   "alerts": [
+    "active window is now '*Untitled - Notepad'"
+   ],
+   "thought": "Type the required text into Notepad",
+   "think_s": 1.0
   },
   {
    "n": 5,
-   "say": "type 'notepad'",
-   "outcome": "ok, verified (window 'Run' open; typed text visible)",
-   "alerts": [],
-   "thought": "Click inside the Run edit box and type notepad",
-   "think_s": 1.1
+   "say": "press ctrl+s",
+   "outcome": "ok, verified (text 'Save As' visible)",
+   "alerts": [
+    "active window is now 'Save As'"
+   ],
+   "thought": "Press ctrl+s to save the file.",
+   "think_s": 1.0
   },
   {
    "n": 6,
-   "say": "press enter",
-   "outcome": "ok, verified (window 'Notepad' open)",
-   "alerts": [
-    "new window appeared: 'Untitled - Notepad'",
-    "active window is now 'Untitled - Notepad'"
-   ],
-   "thought": "Press enter to open Notepad via the Run dialog.",
+   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
+   "outcome": "ok, verified (text 'wonba_live.txt' visible; typed text visible)",
+   "alerts": [],
+   "thought": "Type the full path 'C:\\Users\\runneradmin\\Desktop\\wonba_live.txt' in the file name field and save.",
    "think_s": 1.1
   },
   {
    "n": 7,
-   "say": "type 'WONBA test 123 مرحبا من وونبا'",
-   "outcome": "error: target not found on screen: '[2]'",
-   "alerts": [],
-   "thought": "اكتب النص المطلوب داخل المفكرة",
-   "think_s": 1.2
+   "say": "click 'Save'",
+   "outcome": "ran but NOT verified (text 'wonba_live.txt' visible) [recovery: looked again after a pause: still no effect]",
+   "alerts": [
+    "active window is now 'wonba_live - Notepad'"
+   ],
+   "thought": "Click the Save button in the Save As dialog to save the file.",
+   "think_s": 1.1
   },
   {
    "n": 8,
-   "say": "click 'Text Editor'",
-   "outcome": "ok, verified (window 'Notepad' open)",
+   "say": "press ctrl+s",
+   "outcome": "ran but NOT verified (text 'Save As' visible) [recovery: looked again after a pause: still no effect]",
    "alerts": [],
-   "thought": "Click inside the Notepad text editor and type the text.",
-   "think_s": 2.8
+   "thought": "We need to save the file properly. Let's use the keyboard shortcut Ctrl+S to open the Save As dialog reliably.",
+   "think_s": 1.1
   },
   {
    "n": 9,
-   "say": "type 'WONBA test 123 مرحبا من وونبا'",
-   "outcome": "error: target not found on screen: '[2]'",
-   "alerts": [],
-   "thought": "Type the required text into Notepad",
+   "say": "press ctrl+shift+s",
+   "outcome": "ok, verified (text 'Save As' visible)",
+   "alerts": [
+    "active window is now 'Save As'"
+   ],
+   "thought": "Use keyboard shortcut ctrl+shift+s to open Save As directly in Notepad.",
    "think_s": 1.1
   },
   {
    "n": 10,
-   "say": "type 'WONBA test 123 مرحبا من وونبا'",
-   "outcome": "error: target not found on screen: '[2]'",
-   "alerts": [],
-   "thought": "اكتب النص داخل المفكرة",
-   "think_s": 1.2
+   "say": "click 'Save'",
+   "outcome": "ran but NOT verified ('Save As' gone) [recovery: found the text again and clicked its new place (still no effect)]",
+   "alerts": [
+    "active window is now 'Confirm Save As'"
+   ],
+   "thought": "Click the Save button to save the file",
+   "think_s": 1.1
   },
   {
    "n": 11,
-   "say": "choose a step",
-   "outcome": "error: model: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
-   "alerts": [],
-   "thought": "",
-   "think_s": 0.7
+   "say": "click 'Yes'",
+   "outcome": "ok, verified ('Confirm Save As' gone)",
+   "alerts": [
+    "active window is now 'wonba_live - Notepad'"
+   ],
+   "thought": "The file already exists, and Notepad is asking if we want to replace it. Click 'Yes' to overwrite it.",
+   "think_s": 1.2
   },
   {
    "n": 12,
-   "say": "type 'WONBA test 123 مرحبا من وونبا'",
-   "outcome": "ok, verified (text 'WONBA test 123 مرحبا من وونبا' visible; window 'Notepad' open; typed text visible)",
-   "alerts": [
-    "active window is now '*Untitled - Notepad'"
-   ],
-   "thought": "Type text into Notepad",
-   "think_s": 1.1
+   "say": "click 'File'",
+   "outcome": "ok, verified (text 'Save' visible)",
+   "alerts": [],
+   "thought": "We need to save the file properly. Let's use File -> Save As from the menu since ctrl+s might be acting weird or the file already exists. Click 'File' [20].",
+   "think_s": 1.2
   },
   {
    "n": 13,
-   "say": "press ctrl+s",
-   "outcome": "ok, verified (window 'Save As' open)",
+   "say": "press alt+f4",
+   "outcome": "ok, verified ('wonba_live - Notepad' gone)",
    "alerts": [
-    "active window is now 'Save As'"
+    "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
    ],
-   "thought": "Save the file by pressing ctrl+s.",
-   "think_s": 1.2
+   "thought": "The file is already saved as wonba_live.txt and the changes are done, now let's close Notepad to finish.",
+   "think_s": 1.1
   },
   {
    "n": 14,
-   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
-   "outcome": "error: target not found on screen: '[39]'",
-   "alerts": [],
-   "thought": "Type the full file path 'C:\\Users\\runneradmin\\Desktop\\wonba_live.txt' into the file name box and press enter",
-   "think_s": 1.3
+   "say": "open explorer",
+   "outcome": "error: the program exited immediately with code 1",
+   "alerts": [
+    "new window appeared: 'Home - File Explorer'",
+    "active window is now 'Home - File Explorer'"
+   ],
+   "thought": "لقد حفظنا الملف وأغلقنا المفكرة، دعنا نتحقق من وجود الملف على سطح المكتب.",
+   "think_s": 0.9
   },
   {
    "n": 15,
-   "say": "click 'File name:'",
-   "outcome": "ok, verified (window 'Save As' open)",
-   "alerts": [],
-   "thought": "Click the file name edit box to focus it properly before typing the full path.",
-   "think_s": 1.0
-  },
-  {
-   "n": 16,
-   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
-   "outcome": "ok, verified (text 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt' visible; window 'Save As' open; typed text visible)",
-   "alerts": [],
-   "thought": "Type the full file path into the file name field",
+   "say": "done: تم فتح المفكرة، كتابة النص، حفظ الملف باسم wonba_live.txt على سطح المكتب، والتأكد من إغلاق البرنامج بنجاح.",
+   "outcome": "ok, verified (file C:\\Users\\runneradmin\\Desktop\\wonba_live.txt exists)",
+   "alerts": [
+    "new window appeared: 'Home - File Explorer'",
+    "active window is now 'Home - File Explorer'"
+   ],
+   "thought": "We successfully saved and closed Notepad, and now we can verify the file exists on the desktop by checking it or completing the goal.",
    "think_s": 1.1
-  },
-  {
-   "n": 17,
-   "say": "type 'ctrl+a'",
-   "outcome": "ran but NOT verified (text 'wonba_live.txt' visible) [recovery: looked again after a pause: still no effect]",
-   "alerts": [],
-   "thought": "Select all and type the correct path cleanly into the File name box, then press Enter.",
-   "think_s": 1.2
-  },
-  {
-   "n": 18,
-   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
-   "outcome": "error: target not found on screen: '[39]'",
-   "alerts": [],
-   "thought": "Select all and type the full path cleanly to replace the corrupted text.",
-   "think_s": 1.1
-  },
-  {
-   "n": 19,
-   "say": "press ctrl+a",
-   "outcome": "ok, verified (text 'File name:' visible; window 'Save As' open)",
-   "alerts": [],
-   "thought": "Select the text in the file name box using keyboard shortcut ctrl+a, then type the correct path cleanly.",
-   "think_s": 1.1
-  },
-  {
-   "n": 20,
-   "say": "choose a step",
-   "outcome": "error: model: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"وصلت للحد اليومي للزوار. أنشئ حساباً مجانياً للحصول على المزيد. مستوى «قوي» يحسب 2 من الرصيد؛ جرّب مس",
-   "alerts": [],
-   "thought": "",
-   "think_s": 0.2
   }
  ]
 }
