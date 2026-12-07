@@ -495,6 +495,15 @@ def _setup_keys(h, q, b):
     m = h.app.models
     if m is None:
         raise ModuleMissing("models")
+    one = str(b.get("key") or "").strip()
+    if one:                                    # any provider: detected by format (or chosen), tested for real
+        if not re.match(r"^[\w.\-]{16,300}$", one):
+            raise ValueError("paste a valid key")
+        res = m.connect_key(one, str(b.get("provider") or "").strip().lower())
+        if res.get("ok"):
+            h.app.llm = m.client("chat")
+            h.app.events.emit("providers_changed")
+        return res
     ok_key = lambda k: not k or re.match(r"^[\w.\-]{16,300}$", k)  # noqa: E731
     okey, gkey = str(b.get("orcarouter") or "").strip(), str(b.get("google") or "").strip()
     if not (okey or gkey) or not ok_key(okey) or not ok_key(gkey):

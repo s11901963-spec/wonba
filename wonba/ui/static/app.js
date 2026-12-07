@@ -1136,10 +1136,20 @@ $("#btn-local").onclick = async () => {
   loadSetup();
 };
 $("#btn-keys").onclick = async () => {
-  const r = await api("POST", "/api/setup/keys", { orcarouter: $("#key-orca").value.trim(), google: $("#key-google").value.trim() });
-  $("#key-orca").value = ""; $("#key-google").value = "";
-  setSt("#keys-st", r.ok ? "✅ تم الربط: " + (r.linked || []).length + " نماذج" : (r.error || "تعذّر الربط"), r.ok ? "ok" : "bad");
-  if (r.ok) { setupForced = false; loadSetup(); }
+  const key = $("#key-any").value.trim();
+  if (!key) return setSt("#keys-st", "الصق المفتاح أولاً", "bad");
+  setSt("#keys-st", "… أجرّب المفتاح بطلب حقيقي لكل نموذج");
+  const r = await api("POST", "/api/setup/keys", { key, provider: $("#key-provider").value });
+  $("#key-any").value = "";
+  const ok = (r.tested || []).filter((t) => t.ok).length, bad = (r.tested || []).filter((t) => !t.ok);
+  if (r.ok) {
+    setSt("#keys-st", `✅ ${r.label}: اشتغل ${ok} من ${(r.tested || []).length} نماذج وانربطت بالمستويات` +
+      (bad.length ? ` — ما اشتغل: ${bad.map((t) => t.model).join("، ")}` : ""), "ok");
+    setupForced = false; loadSetup();
+  } else {
+    setSt("#keys-st", `❌ ${r.label ? r.label + ": " : ""}${r.error || "تعذّر الربط"}` +
+      (bad.length ? ` (${bad.map((t) => t.model + " ← " + (t.error || "").slice(0, 80)).join(" | ")})` : ""), "bad");
+  }
 };
 
 (async function init() {

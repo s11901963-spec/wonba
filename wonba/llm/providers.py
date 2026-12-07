@@ -43,6 +43,15 @@ PRESETS = {
     "baichuan":     {"base_url": "https://api.baichuan-ai.com/v1", "local": False, "key_env": "BAICHUAN_API_KEY"},
     "stepfun":      {"base_url": "https://api.stepfun.com/v1", "local": False, "key_env": "STEPFUN_API_KEY"},
     "openrouter":   {"base_url": "https://openrouter.ai/api/v1", "local": False, "key_env": "OPENROUTER_API_KEY"},
+    "nvidia":       {"base_url": "https://integrate.api.nvidia.com/v1", "local": False, "key_env": "NVIDIA_API_KEY"},
+    "groq":         {"base_url": "https://api.groq.com/openai/v1", "local": False, "key_env": "GROQ_API_KEY"},
+    "cerebras":     {"base_url": "https://api.cerebras.ai/v1", "local": False, "key_env": "CEREBRAS_API_KEY"},
+    "huggingface":  {"base_url": "https://router.huggingface.co/v1", "local": False, "key_env": "HF_TOKEN"},
+    "github":       {"base_url": "https://models.github.ai/inference", "local": False, "key_env": "GH_MODELS_TOKEN"},
+    "mistral":      {"base_url": "https://api.mistral.ai/v1", "local": False, "key_env": "MISTRAL_API_KEY"},
+    "sambanova":    {"base_url": "https://api.sambanova.ai/v1", "local": False, "key_env": "SAMBANOVA_API_KEY"},
+    "together":     {"base_url": "https://api.together.xyz/v1", "local": False, "key_env": "TOGETHER_API_KEY"},
+    "fireworks":    {"base_url": "https://api.fireworks.ai/inference/v1", "local": False, "key_env": "FIREWORKS_API_KEY"},
     "custom":       {"base_url": "", "local": None},
 }
 # starting model names (they change often: `wonba models test <id>` lists the provider's real models)
@@ -231,6 +240,11 @@ class ProviderManager:
         if pid not in cfg["items"]:
             return {"ok": False, "error": "unknown provider"}
         cfg["items"].pop(pid)
+        if not any(v.get("key_from") == pid for v in cfg["items"].values()):      # its stored key goes too (nobody shares it)
+            sec = self._secrets()
+            if pid in sec:
+                sec.pop(pid)
+                self.secrets_path.write_text(json.dumps(sec), encoding="utf-8")
         cfg["routes"] = {r: v for r, v in (cfg.get("routes") or {}).items() if v != pid}
         cfg["fallback"] = [f for f in cfg.get("fallback", []) if f != pid]
         if cfg.get("default") == pid:
@@ -544,6 +558,11 @@ class ProviderManager:
         elif "google-medium" in linked:
             self.set_default("google-medium")
         return {"ok": bool(linked), "linked": linked}
+
+    def connect_key(self, key: str, provider: str = "") -> dict:
+        """Any provider's key: tested with real chats, and only the models that answered are linked."""
+        from .keyring import connect_key
+        return connect_key(self, key, provider)
 
     def usage(self, pid: str, day: str | None = None) -> dict:
         day = day or time.strftime("%Y-%m-%d")

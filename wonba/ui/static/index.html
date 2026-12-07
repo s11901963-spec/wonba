@@ -66,8 +66,18 @@
         </div>
         <div class="opt">
           <div class="ico">🔑</div><h3>عندي مفاتيح</h3>
-          <input id="key-orca" type="password" placeholder="مفتاح OrcaRouter" dir="ltr" autocomplete="off">
-          <input id="key-google" type="password" placeholder="مفتاح Google AI Studio" dir="ltr" autocomplete="off">
+          <input id="key-any" type="password" placeholder="الصق أي مفتاح API (OpenRouter، Groq، Cerebras، NVIDIA، Google، ...)" dir="ltr" autocomplete="off">
+          <select id="key-provider" dir="rtl">
+            <option value="">المزود: أتعرّف عليه تلقائياً من شكل المفتاح</option>
+            <option value="orcarouter">OrcaRouter</option><option value="kimi">Moonshot (Kimi)</option>
+            <option value="deepseek">DeepSeek</option><option value="openai">OpenAI</option>
+            <option value="mistral">Mistral</option><option value="sambanova">SambaNova</option>
+            <option value="together">Together</option><option value="openrouter">OpenRouter</option>
+            <option value="groq">Groq</option><option value="cerebras">Cerebras</option>
+            <option value="nvidia">NVIDIA</option><option value="huggingface">Hugging Face</option>
+            <option value="github">GitHub Models</option><option value="fireworks">Fireworks</option>
+            <option value="gemini">Google</option>
+          </select>
           <button id="btn-keys">ربط</button>
           <div class="st" id="keys-st"></div>
         </div>

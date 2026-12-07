@@ -1,0 +1,35 @@
+# Every built-in local model in the catalog: does its Hugging Face file exist, and is the size what the catalog says?
+name: models-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Catalog files on Hugging Face
+        run: |
+          python - <<'PY'
+          import urllib.request, sys
+          from wonba.llm.embedded import CATALOG, HF_BASE
+          bad = 0
+          for tier, c in CATALOG.items():
+              url = f"{HF_BASE}/{c['repo']}/resolve/main/{c['file']}"
+              try:
+                  req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "WONBA-check"})
+                  with urllib.request.urlopen(req, timeout=60) as r:
+                      size = int(r.headers.get("X-Linked-Size") or r.headers.get("Content-Length") or 0)
+                      etag = (r.headers.get("X-Linked-Etag") or "").strip('"')
+                      gb = size / 2**30
+                      ok = size > 0 and abs(gb - c["size_gb"]) / c["size_gb"] < 0.15
+                      print(f"MODEL {tier:7} {'OK ' if ok else 'BAD'} {gb:6.2f} GB (catalog {c['size_gb']}) sha256={etag[:16] or '-'} {c['file']}")
+                      bad += 0 if ok else 1
+              except Exception as e:
+                  print(f"MODEL {tier:7} BAD {type(e).__name__}: {e} {url}")
+                  bad += 1
+          sys.exit(1 if bad else 0)
+          PY
