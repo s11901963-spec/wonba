@@ -1,6 +1,5 @@
-# Asks each AI provider key stored in this repository's secrets one tiny question, directly (not through the server),
-# to show whether the key works and, if not, the provider's own reason (bad key, no credit, rate limit, unknown model).
-# Prints status codes and the provider's short error text only; GitHub hides the key values.
+# Every AI provider key in this repository's secrets, whatever its name: which provider it belongs to (recognised by
+# its format; a key is only sent to that provider) and whether it answers one tiny question. Names and status only.
 name: provider-check
 on:
   workflow_dispatch:
@@ -10,46 +9,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-      ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
-      MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
-      OWNER_KEY: ${{ secrets.OWNER_KEY }}
     steps:
-      - name: Which keys are set (names only)
-        run: |
-          for n in GOOGLE_API_KEY ORCAROUTER_API_KEY OPENROUTER_API_KEY NVIDIA_API_KEY GROQ_API_KEY CEREBRAS_API_KEY MOONSHOT_API_KEY OWNER_KEY; do
-            if [ -n "${!n}" ]; then echo "KEY $n: set"; else echo "KEY $n: not set"; fi
-          done
-      - name: Each key, one tiny question
-        run: |
-          short() { jq -r '(.error.message // .error // .message // .detail // empty) | tostring' 2>/dev/null | tr '\n' ' ' | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g' | cut -c1-220; }
-          openai_like() {  # name base_url key model
-            [ -n "$3" ] || { echo "$1 | $4 | key NOT SET in repository secrets"; return; }
-            out=$(curl -sS -m 90 -w '\n%{http_code}' "$2/chat/completions" -H "Authorization: Bearer $3" -H 'content-type: application/json' \
-              -d "$(jq -nc --arg m "$4" '{model:$m, messages:[{role:"user",content:"Reply with one word: OK"}], max_tokens:8}')")
-            code=$(echo "$out" | tail -1); body=$(echo "$out" | sed '$d')
-            if [ "$code" = 200 ]; then echo "$1 | $4 | HTTP 200 OK | $(echo "$body" | jq -r '.choices[0].message.content // "-"' | head -c 40)"
-            else echo "$1 | $4 | HTTP $code | $(echo "$body" | short)"; fi
-          }
-          gemini() {  # model
-            [ -n "$GOOGLE_API_KEY" ] || { echo "google | $1 | key NOT SET in repository secrets"; return; }
-            out=$(curl -sS -m 60 -w '\n%{http_code}' "https://generativelanguage.googleapis.com/v1beta/models/$1:generateContent" \
-              -H "x-goog-api-key: $GOOGLE_API_KEY" -H 'content-type: application/json' -d '{"contents":[{"parts":[{"text":"Reply with one word: OK"}]}]}')
-            code=$(echo "$out" | tail -1); body=$(echo "$out" | sed '$d')
-            if [ "$code" = 200 ]; then echo "google | $1 | HTTP 200 OK | $(echo "$body" | jq -r '.candidates[0].content.parts[0].text // "-"' | head -c 40)"
-            else echo "google | $1 | HTTP $code | $(echo "$body" | short)"; fi
-          }
-          gemini gemini-flash-lite-latest
-          gemini gemini-flash-latest
-          openai_like orcarouter https://api.orcarouter.ai/v1 "$ORCAROUTER_API_KEY" kimi/kimi-k3.1-pro
-          openai_like orcarouter https://api.orcarouter.ai/v1 "$ORCAROUTER_API_KEY" deepseek/deepseek-chat
-          openai_like openrouter https://openrouter.ai/api/v1 "$OPENROUTER_API_KEY" moonshotai/kimi-k2.6:free
-          openai_like nvidia https://integrate.api.nvidia.com/v1 "$NVIDIA_API_KEY" moonshotai/kimi-k2.6
-          openai_like nvidia https://integrate.api.nvidia.com/v1 "$NVIDIA_API_KEY" z-ai/glm-5.3
-          openai_like groq https://api.groq.com/openai/v1 "$GROQ_API_KEY" moonshotai/kimi-k2-instruct
-          openai_like moonshot https://api.moonshot.ai/v1 "$MOONSHOT_API_KEY" kimi-k3
+      - uses: actions/checkout@v4
+      - name: Which secret is which provider, and does it answer
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: python3 scripts/keys_detect.py --report
