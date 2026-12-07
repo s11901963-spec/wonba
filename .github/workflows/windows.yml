@@ -25,16 +25,11 @@ jobs:
         run: python -m pytest -q tests
       - name: Benchmarks
         run: python scripts/bench.py
-      - name: PyInstaller
-        run: python -m PyInstaller --noconfirm --distpath dist --workpath build packaging/wonba.spec
-      # the same installer and checks as a release, so a release never meets them for the first time
-      - name: Inno Setup installer (release script)
+      # the release's own build script (own-compiled bootloader, file properties, zip, installer, build facts),
+      # so a release never meets a build problem for the first time
+      - name: Build exactly like a release
         shell: pwsh
-        run: |
-          choco install innosetup -y --no-progress
-          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $iscc) { throw "ISCC.exe not found after installing Inno Setup" }
-          & $iscc.FullName packaging\windows\wonba.iss
+        run: packaging\windows\build.ps1
       - name: Smoke test (silent install for this user, then run)
         shell: pwsh
         run: |
@@ -45,4 +40,5 @@ jobs:
           name: WONBA-windows
           path: |
             dist/WONBA-Windows-x64-Setup.exe
+            dist/WONBA-Windows-build-info.txt
             bench_results/

@@ -5,7 +5,6 @@ Honesty rule: `term_output` events carry only text decoded from the process's ow
 """
 from __future__ import annotations
 
-import base64
 import codecs
 import os
 import re
@@ -33,6 +32,11 @@ MAX_MEM = 2_000_000          # characters of output kept in memory per session
 TAIL = 20_000                # characters returned by run()
 PS_PREFIX = ("$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
              "$OutputEncoding=[System.Text.Encoding]::UTF8;")
+# A PowerShell command runs as a visible, readable .ps1 file next to its log (never -EncodedCommand), under the
+# RemoteSigned policy for that one process (never Bypass, and a stricter policy set by an administrator still wins).
+# The last line keeps -Command's exit status: a failed last command ends the script with an error code.
+PS_EXIT = "if (-not $?) { if ($LASTEXITCODE) { exit $LASTEXITCODE } else { exit 1 } }"
+PS_POLICY = "RemoteSigned"
 ANSI_RX = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[PX^_][^\x1b]*\x1b\\"
                      r"|\x1b[@-Z\\-_]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 SHELLS = ["auto", "powershell", "cmd", "bash", "sh", "python"]
@@ -396,10 +400,10 @@ class TerminalManager:
             if shell in ("auto", "powershell"):
                 exe = shutil.which("pwsh") or shutil.which("powershell") or "powershell.exe"
                 if interactive:
-                    return [exe, "-NoLogo", "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", PS_PREFIX]
-                enc = base64.b64encode((PS_PREFIX + command).encode("utf-16-le")).decode()
-                return [exe, "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                        "-EncodedCommand", enc]
+                    return [exe, "-NoLogo", "-NoExit", "-ExecutionPolicy", PS_POLICY, "-Command", PS_PREFIX]
+                script = self.log_dir / f"{s.command_id}.ps1"
+                script.write_text(PS_PREFIX + "\n" + command + "\n" + PS_EXIT + "\n", encoding="utf-8-sig")
+                return [exe, "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", PS_POLICY, "-File", str(script)]
             if shell == "cmd":
                 if interactive:
                     return ["cmd.exe", "/k", "chcp 65001>nul"]
@@ -454,13 +458,14 @@ class TerminalManager:
             try:
                 job = sbx.WindowsJob(memory_mb=policy.memory_mb if policy.level != "none" else 0,
                                      ui_restrict=policy.ui_restrict)
-                flags |= sbx.CREATE_SUSPENDED
             except Exception:
                 job = None
+            # documented calls only: the shell is placed in its job right after it starts (it needs far longer
+            # than that to run anything), instead of starting it suspended and resuming it through ntdll
             s.proc = subprocess.Popen(argv, creationflags=flags, **kw)
-            if job is not None:
-                job.assign_handle(s.proc._handle)
-                sbx.resume_process(s.proc._handle)
+            if job is not None and not job.assign_handle(s.proc._handle):
+                job.close()
+                job = None
             s.job = job
         else:
             limits = sbx.posix_limits(policy, cpu=not long_running) if self.app.platform != "ios" else None

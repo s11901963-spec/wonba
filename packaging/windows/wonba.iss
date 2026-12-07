@@ -4,12 +4,26 @@
 #if AppVersion == ""
   #define AppVersion "0.0.0"
 #endif
+; signing is used only when a certificate is configured in CI (WONBA_SIGN=1 and ISCC /Swonba=...); unsigned otherwise
+#define Sign GetEnv("WONBA_SIGN")
 
 [Setup]
 AppId={{6B0D9F3E-4C2A-4E8B-9A57-3D1F0C2B7A11}
 AppName=WONBA
 AppVersion={#AppVersion}
 AppPublisher=WONBA
+AppPublisherURL=https://s11901963-spec.github.io/wonba/
+AppSupportURL=https://github.com/s11901963-spec/wonba/issues
+AppUpdatesURL=https://github.com/s11901963-spec/wonba/releases
+AppCopyright=Copyright (C) 2026 WONBA
+; the installer's own file properties (publisher, product, version) instead of blanks
+VersionInfoVersion={#AppVersion}
+VersionInfoCompany=WONBA
+VersionInfoDescription=WONBA installer (per-user, no administrator rights)
+VersionInfoProductName=WONBA
+VersionInfoProductVersion={#AppVersion}
+VersionInfoCopyright=Copyright (C) 2026 WONBA
+UninstallDisplayName=WONBA
 DefaultDirName={localappdata}\Programs\WONBA
 DefaultGroupName=WONBA
 DisableProgramGroupPage=yes
@@ -23,6 +37,12 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+; nothing starts with Windows and nothing stays behind: the uninstaller removes the app folder and its shortcuts
+CloseApplications=yes
+#if Sign == "1"
+SignTool=wonba
+SignedUninstaller=yes
+#endif
 
 [Languages]
 #if FileExists(CompilerPath + "Languages\Arabic.isl")

@@ -118,7 +118,6 @@ JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x00000400
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
 UILIMIT = {"HANDLES": 0x1, "READCLIPBOARD": 0x2, "WRITECLIPBOARD": 0x4, "SYSTEMPARAMETERS": 0x8,
            "DISPLAYSETTINGS": 0x10, "GLOBALATOMS": 0x20, "DESKTOP": 0x40, "EXITWINDOWS": 0x80}
-CREATE_SUSPENDED = 0x00000004
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 CREATE_NO_WINDOW = 0x08000000
 _DWORD, _SIZE = ctypes.c_uint32, ctypes.c_size_t
@@ -201,13 +200,6 @@ class WindowsJob:
         if self.handle:
             self.k32.CloseHandle(self.handle)     # KILL_ON_JOB_CLOSE ends every process in the job
             self.handle = None
-
-
-def resume_process(process_handle) -> bool:
-    """Resume a process created with CREATE_SUSPENDED (after it was placed in a job)."""
-    ntdll = ctypes.WinDLL("ntdll")
-    ntdll.NtResumeProcess.argtypes = [ctypes.c_void_p]
-    return ntdll.NtResumeProcess(ctypes.c_void_p(int(process_handle))) == 0
 
 
 # ------------------------------------------------------------------ Windows Sandbox (full VM isolation)

@@ -149,7 +149,7 @@
     const numeric = head.map((_, c) => body.length > 0 && body.every((r) => /^[-+]?[\d٠-٩,.]+%?$/.test((r[c] || "").replace(/\s/g, ""))));
     const td = (c, k, tag) => `<${tag}${aligns[k] ? ` style="text-align:${aligns[k]}"` : ""}${numeric[k] ? ' class="num"' : ""}>${inline(c ?? "")}</${tag}>`;
     return `<div class="wv-table"><div class="wv-tools"><button type="button" class="wv-btn" data-act="csv">CSV</button><button type="button" class="wv-btn" data-act="copy-table">${T("نسخ", "Copy")}</button></div>` +
-      `<div class="wv-scroll"><table><thead><tr>${head.map((c, k) => td(c, k, "th")).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${head.map((_, k) => td(r[k], k, "td")).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+      `<div class="wv-scroll"><table dir="auto"><thead><tr>${head.map((c, k) => td(c, k, "th")).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${head.map((_, k) => td(r[k], k, "td")).join("")}</tr>`).join("")}</tbody></table></div></div>`;
   }
 
   /* ------------------------------------------------------------ fenced blocks */
@@ -322,22 +322,22 @@
         ...c.table.rows.map((r) => "| " + (Array.isArray(r) ? r : []).map((x) => String(x ?? "").replace(/\|/g, "/")).join(" | ") + " |")];
       tbl = table(rows);
     }
-    return `<div class="wv-compare">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}${opts.length ? `<div class="wv-opts">${cardsHtml}</div>` : ""}${tbl}${c.verdict ? `<div class="wv-verdict" dir="auto">${inline(c.verdict)}</div>` : ""}</div>`;
+    return `<div class="wv-compare" dir="auto">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}${opts.length ? `<div class="wv-opts">${cardsHtml}</div>` : ""}${tbl}${c.verdict ? `<div class="wv-verdict" dir="auto">${inline(c.verdict)}</div>` : ""}</div>`;
   }
   function steps(c, code) {
     const st = list_(c.steps).filter((s) => s && (s.title || s.text));
     if (!st.length) return failed(T("الخطوات", "steps"), T("لا توجد خطوات", "no steps"), code);
-    return `<div class="wv-steps">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}<ol>${st.map((s, k) => `<li><span class="wv-num">${k + 1}</span><div><b dir="auto">${inline(s.title || "")}</b>${s.text ? `<p dir="auto">${inline(s.text)}</p>` : ""}</div></li>`).join("")}</ol></div>`;
+    return `<div class="wv-steps" dir="auto">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}<ol>${st.map((s, k) => `<li><span class="wv-num">${k + 1}</span><div><b dir="auto">${inline(s.title || "")}</b>${s.text ? `<p dir="auto">${inline(s.text)}</p>` : ""}</div></li>`).join("")}</ol></div>`;
   }
   function timeline(c, code) {
     const it = list_(c.items || c.events).filter((s) => s && (s.title || s.text));
     if (!it.length) return failed(T("الخط الزمني", "timeline"), T("لا توجد أحداث", "no events"), code);
-    return `<div class="wv-timeline">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}${it.map((s) => `<div class="wv-ev"><div class="wv-date" dir="auto">${esc(s.date || "")}</div><div class="wv-dot"></div><div><b dir="auto">${inline(s.title || "")}</b>${s.text ? `<p dir="auto">${inline(s.text)}</p>` : ""}</div></div>`).join("")}</div>`;
+    return `<div class="wv-timeline" dir="auto">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}${it.map((s) => `<div class="wv-ev"><div class="wv-date" dir="auto">${esc(s.date || "")}</div><div class="wv-dot"></div><div><b dir="auto">${inline(s.title || "")}</b>${s.text ? `<p dir="auto">${inline(s.text)}</p>` : ""}</div></div>`).join("")}</div>`;
   }
   function cards(c, code) {
     const it = list_(c.items || c.cards).filter((s) => s && (s.title || s.text));
     if (!it.length) return failed(T("البطاقات", "cards"), T("لا توجد عناصر", "no items"), code);
-    return `<div class="wv-cards">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}<div class="wv-grid">${it.map((s, k) => `<div class="wv-card" style="--wv-accent:${PALETTE[k % 6]}">${s.icon ? `<div class="wv-icon">${esc(String(s.icon).slice(0, 4))}</div>` : ""}<b dir="auto">${inline(s.title || "")}</b>${s.text ? `<p dir="auto">${inline(s.text)}</p>` : ""}</div>`).join("")}</div></div>`;
+    return `<div class="wv-cards" dir="auto">${c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : ""}<div class="wv-grid">${it.map((s, k) => `<div class="wv-card" style="--wv-accent:${PALETTE[k % 6]}">${s.icon ? `<div class="wv-icon">${esc(String(s.icon).slice(0, 4))}</div>` : ""}<b dir="auto">${inline(s.title || "")}</b>${s.text ? `<p dir="auto">${inline(s.text)}</p>` : ""}</div>`).join("")}</div></div>`;
   }
   function tree(code) {
     const rows = code.split("\n").filter((l) => l.trim()).map((l) => {

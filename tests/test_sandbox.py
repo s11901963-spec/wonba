@@ -67,9 +67,8 @@ class SandboxTests(unittest.TestCase):
         import time
         job = sbx.WindowsJob(memory_mb=512)
         p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"],
-                             creationflags=sbx.CREATE_SUSPENDED | sbx.CREATE_NEW_PROCESS_GROUP)
-        self.assertTrue(job.assign_handle(p._handle))
-        self.assertTrue(sbx.resume_process(p._handle))
+                             creationflags=sbx.CREATE_NEW_PROCESS_GROUP)
+        self.assertTrue(job.assign_handle(p._handle))          # documented calls only: no suspended start
         job.close()
         for _ in range(50):
             if p.poll() is not None:

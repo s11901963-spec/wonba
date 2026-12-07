@@ -61,7 +61,12 @@
   const PLATFORMS = [
     { os: "windows", title: "ويندوز", needs: "ويندوز 10 أو 11 (64-بت). يُثبَّت لحسابك فقط بدون صلاحيات مدير.",
       files: [["WONBA-Windows-x64-Setup.exe", "تحميل لويندوز", "مثبّت"], ["WONBA-Windows-x64.zip", "نسخة محمولة (zip)", "بدون تثبيت"]],
-      tip: "البرنامج غير موقّع رقمياً بعد، فقد يظهر تنبيه Windows SmartScreen: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال»." },
+      tip: "البرنامج غير موقّع رقمياً بعد، فقد يظهر تنبيه Windows SmartScreen: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال».",
+      help: `<details class="note"><summary>إذا منع ويندوز التحميل أو التشغيل</summary>
+        <p><b>متصفح Edge قال «لا يتم تنزيله عادةً»:</b> اضغط «…» بجانب الملف ← «الاحتفاظ» ← «إظهار المزيد» ← «الاحتفاظ على أي حال». هذا تنبيه سمعة لأن الملف جديد، وليس اكتشاف فيروس.</p>
+        <p><b>ظهرت «Windows protected your PC» (SmartScreen):</b> اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال». يظهر لأن البرنامج غير موقّع رقمياً بعد.</p>
+        <p><b>قال Defender «تم العثور على تهديد»:</b> لا تشغّل الملف. افتح «أمان Windows» ← «سجل الحماية» وأرسل لنا اسم التهديد من <a href="https://github.com/s11901963-spec/wonba/issues" rel="noreferrer">هنا</a>. كل إصدار يُفحص بـ Microsoft Defender على ويندوز حقيقي قبل نشره.</p>
+        <p><b>تأكد أن الملف هو نفسه المنشور:</b> في PowerShell اكتب <code dir="ltr">Get-FileHash .\WONBA-Windows-x64-Setup.exe</code> وقارن الناتج بالبصمة المكتوبة تحت زر التحميل (أو في ملف SHA256SUMS.txt بصفحة الإصدار).</p></details>` },
     { os: "linux", title: "لينكس", needs: "أجهزة x86_64: Ubuntu 22.04 وأحدث، Debian 12، Fedora وأغلب التوزيعات.",
       files: [["WONBA-Linux-x86_64.AppImage", "تحميل للينكس (AppImage)", "أي توزيعة"], ["WONBA-Linux-amd64.deb", "حزمة ‎.deb", "Ubuntu / Debian"], ["WONBA-Linux-x86_64.tar.gz", "أرشيف ‎.tar.gz", "يدوي"]],
       tip: "AppImage: ‏chmod +x ثم شغّله. ‎.deb: ‏sudo apt install ./WONBA-Linux-amd64.deb ثم اكتب wonba." },
@@ -78,6 +83,9 @@
       if (r.ok) rel = await r.json();
     } catch { rel = null; }
     const assets = rel && Array.isArray(rel.assets) ? rel.assets : [];
+    // the release notes carry each file's SHA-256 ("<hash>  <file>"), shown under its button so a download can be checked
+    const sums = {};
+    for (const m of String((rel && rel.body) || "").matchAll(/\b([0-9a-f]{64})\s+\*?(WONBA-[\w.-]+)/g)) sums[m[2]] = m[1];
     const os = myOs();
     const status = rel
       ? `آخر إصدار ${rel.tag_name}${rel.published_at ? " · " + rel.published_at.slice(0, 10) : ""} · كل ملف جُرّب تشغيله على جهاز حقيقي قبل نشره`
@@ -86,12 +94,13 @@
       const btns = p.files.map(([file, label, note], i) => {
         const a = assets.find((x) => x.name === file);
         return a
-          ? `<a class="btn ${i === 0 ? "primary" : ""}" href="${a.browser_download_url}">${label} · ${note} · ${mb(a.size)}</a>`
+          ? `<a class="btn ${i === 0 ? "primary" : ""}" href="${a.browser_download_url}">${label} · ${note} · ${mb(a.size)}</a>` +
+            (sums[file] ? `<code class="sum" dir="ltr" title="SHA-256">${sums[file]}</code>` : "")
           : `<span class="btn off" aria-disabled="true">${label} · قيد البناء</span>`;
       }).join("");
       return `<div class="card ${p.os === os ? "mine" : ""}"><div style="display:flex;justify-content:space-between;align-items:center">
         <h3>${p.title}</h3>${p.os === os ? '<span class="badge">جهازك</span>' : ""}</div>
-        <p>${p.needs}</p><div class="files">${btns}</div><p class="note">${p.tip}</p></div>`;
+        <p>${p.needs}</p><div class="files">${btns}</div><p class="note">${p.tip}</p>${p.help || ""}</div>`;
     }).join("");
     box.innerHTML = `<p class="sub">${status}</p><div class="grid">${cards}</div>
       <p class="note" style="text-align:center">البصمات (SHA-256) وكل الملفات في <a href="${RELEASES}" rel="noreferrer">صفحة الإصدارات</a>.</p>`;

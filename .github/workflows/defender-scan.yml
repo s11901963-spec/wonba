@@ -36,20 +36,17 @@ jobs:
         if: inputs.source == 'build'
         shell: pwsh
         run: |
-          python -m pip install -r requirements-windows.txt pyinstaller
-          python -m PyInstaller --noconfirm packaging/wonba.spec
+          python -m pip install -r requirements-windows.txt
+          packaging\windows\build.ps1
           New-Item -ItemType Directory -Force files | Out-Null
-          Compress-Archive -Path dist/WONBA -DestinationPath files/WONBA-Windows-x64.zip
-          choco install innosetup -y --no-progress
-          $env:WONBA_VERSION = "0.0.0"
-          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          & $iscc.FullName packaging\windows\wonba.iss
-          Move-Item dist/WONBA-Windows-x64-Setup.exe files/
+          Move-Item dist/WONBA-Windows-x64-Setup.exe, dist/WONBA-Windows-x64.zip files/
+          Copy-Item dist/WONBA-Windows-build-info.txt report-build-info.txt
           "LABEL=build-$($env:GITHUB_SHA.Substring(0,7))" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Defender scan, install, run, uninstall
         shell: powershell
         run: |
           & "$env:GITHUB_WORKSPACE\packaging\windows\defender_scan.ps1" -Files files -Out report -Label $env:LABEL -Install
+          if (Test-Path report-build-info.txt) { Copy-Item report-build-info.txt report\build-info.txt }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: defender-report, path: report }
