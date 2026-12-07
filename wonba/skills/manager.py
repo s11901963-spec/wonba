@@ -30,6 +30,8 @@ class SkillManager:
         self.app = app
         self.user_dir = Path(app.data_dir) / "skills"
         self.errors: dict[str, str] = {}
+        self._skill_tools: dict[str, list] = {}       # tools each skill's tools.py added (to unload on disable)
+        self._mods: dict[str, object] = {}
         self.registry = SkillRegistry(app)
         self.discovery = Discovery(app)
         self._stage: dict = {}                      # (repo, path, ref) -> inspected remote skill (kept in memory, short TTL)
@@ -85,7 +87,93 @@ class SkillManager:
         self.registry.set_enabled(name, flag)
         self.app.audit.record("skill_state", skill=name, enabled=flag)
         self.app.events.emit("skills_changed", name=name, enabled=flag)
-        return {"ok": True, "name": name, "enabled": flag, "note": "tools change after restart" if flag else ""}
+        out = {"ok": True, "name": name, "enabled": flag}
+        reg = getattr(self.app, "tools", None)
+        if reg is not None:                       # tools follow the switch at once (no restart)
+            if flag:
+                out["tools"] = self._load_tools(reg, name)
+                if self.errors.get(name):
+                    out["error"] = self.errors[name]
+            else:
+                for t in self._skill_tools.pop(name, []):
+                    reg._tools.pop(t, None)
+                self._mods.pop(name, None)
+        return out
+
+    def _load_tools(self, reg, name: str) -> list:
+        """Load one skill's tools.py into the tool registry; remembers which tools it added."""
+        if name in self._skill_tools:
+            return self._skill_tools[name]
+        s = self.discover().get(name)
+        p = Path(s["path"]) / "tools.py" if s else None
+        if not p or not p.is_file():
+            return []
+        before = set(reg.names())
+        try:
+            spec = importlib.util.spec_from_file_location(f"wonba_skill_{name.replace('-', '_')}", p)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.register(reg, self.app)
+            self._mods[name] = mod
+            self.errors.pop(name, None)
+        except Exception as e:  # noqa: BLE001
+            self.errors[name] = f"{type(e).__name__}: {e}"
+        added = sorted(set(reg.names()) - before)
+        self._skill_tools[name] = added
+        return added
+
+    def selftest(self, name: str) -> dict:
+        """Does this skill really work here? Its files, requirements, tools, whether a matching request reaches
+        the model with it, and the skill's own check when it has one (excel writes and reads back a real file)."""
+        s = self.discover().get(name)
+        if s is None:
+            return {"ok": False, "error": f"unknown skill '{name}'"}
+        checks = []
+        md = self.read_instructions(name).strip()
+        checks.append({"check": "SKILL.md instructions", "ok": len(md) > 20, "detail": f"{len(md)} chars"})
+        enabled = self.is_enabled(name, s["meta"])
+        checks.append({"check": "enabled", "ok": enabled, "detail": "" if enabled else "turn it on first"})
+        missing = [r for r in s["meta"].get("requires", []) if importlib.util.find_spec(r) is None]
+        checks.append({"check": "requirements", "ok": not missing, "detail": ", ".join(missing) or "all present"})
+        trig = s["meta"].get("triggers", [])
+        reach = [t for t in trig if name in self.triggered(t)] if enabled else []
+        checks.append({"check": "a matching request brings it to the model", "ok": bool(reach) if enabled else False,
+                       "detail": f"e.g. «{reach[0]}»" if reach else ("no triggers: add words that should call it" if not trig else "")})
+        if (Path(s["path"]) / "tools.py").is_file():
+            tools = self._skill_tools.get(name, [])
+            checks.append({"check": "its tools are loaded", "ok": bool(tools) and not self.errors.get(name),
+                           "detail": ", ".join(tools) or self.errors.get(name, "not loaded")})
+            mod = self._mods.get(name)
+            if mod is not None and hasattr(mod, "selftest"):
+                try:
+                    r = mod.selftest(self.app)
+                    checks.append({"check": "real test", "ok": bool(r.get("ok")), "detail": r.get("detail", "")})
+                except Exception as e:  # noqa: BLE001
+                    checks.append({"check": "real test", "ok": False, "detail": f"{type(e).__name__}: {e}"})
+        ok = all(c["ok"] for c in checks)
+        self.app.audit.record("skill_selftest", skill=name, ok=ok)
+        return {"ok": ok, "name": name, "checks": checks}
+
+    def save(self, name: str, description: str | None = None, instructions: str | None = None,
+             triggers: list | None = None) -> dict:
+        """Edit a skill the user made or installed (built-in skills are read-only)."""
+        s = self.discover().get(name)
+        if s is None:
+            return {"ok": False, "error": f"unknown skill '{name}'"}
+        if s["builtin"]:
+            return {"ok": False, "error": "built-in skills cannot be edited; make your own copy with a new name"}
+        d = Path(s["path"])
+        meta = dict(s["meta"])
+        if description is not None:
+            meta["description"] = description
+        if triggers is not None:
+            meta["triggers"] = [str(t).strip() for t in triggers if str(t).strip()][:40]
+        (d / "skill.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        if instructions is not None:
+            (d / "SKILL.md").write_text(instructions, encoding="utf-8")
+        self.app.audit.record("skill_saved", skill=name)
+        self.app.events.emit("skills_changed", name=name, saved=True)
+        return {"ok": True, "name": name}
 
     def enable(self, name: str) -> dict:
         return self._set(name, True)
@@ -508,13 +596,5 @@ class SkillManager:
             from .auto import register_engine_tools
             register_engine_tools(self, reg)
         for name, s in self.discover().items():
-            p = Path(s["path"]) / "tools.py"
-            if not p.is_file() or not self.is_enabled(name, s["meta"]):
-                continue
-            try:
-                spec = importlib.util.spec_from_file_location(f"wonba_skill_{name.replace('-', '_')}", p)
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-                mod.register(reg, self.app)
-            except Exception as e:  # noqa: BLE001
-                self.errors[name] = f"{type(e).__name__}: {e}"
+            if (Path(s["path"]) / "tools.py").is_file() and self.is_enabled(name, s["meta"]):
+                self._load_tools(reg, name)

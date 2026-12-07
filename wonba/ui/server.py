@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import hashlib
 import os
 import re
 import secrets
@@ -49,6 +50,8 @@ class UIServer:
         self.host = host or app.settings.get("ui.host", "127.0.0.1")
         self.port = app.settings.get("ui.port", 8765) if port is None else port
         self.token = token or secrets.token_urlsafe(24)
+        self.preview_token = secrets.token_urlsafe(18)    # only opens previews, never the API
+        self.preview_roots: dict[str, Path] = {}
         self.httpd = None
         self._closing = False
 
@@ -222,7 +225,39 @@ class _Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+    def _preview(self, path: str):
+        """/preview/<preview token>/<root id>/<file>: a project's or a design's own files, shown in the app's frames.
+        Sandboxed (no access to the app or its API) and limited to the folder the user opened."""
+        parts = path.split("/", 4)
+        if len(parts) < 4 or not secrets.compare_digest(parts[2], self.ui.preview_token):
+            return self._send(404, b"not found", "text/plain")
+        root = self.ui.preview_roots.get(parts[3])
+        rel = urllib.parse.unquote(parts[4]) if len(parts) > 4 and parts[4] else "index.html"
+        if root is None:
+            return self._send(404, b"not found", "text/plain")
+        f = (root / rel).resolve()
+        if f.is_dir():
+            f = f / "index.html"
+        if root != f and root not in f.parents or not f.is_file():
+            return self._send(404, b"not found", "text/plain")
+        body = f.read_bytes()
+        self.send_response(200)
+        ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json", "image/svg+xml"):
+            ctype += "; charset=utf-8"
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-popups allow-modals; "
+                                                    "frame-ancestors 'self'")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
     def _static(self, path: str):
+        if path.startswith("/preview/"):
+            return self._preview(path)
         if path in ("/", "/index.html"):
             f = STATIC / "index.html"
         elif path == "/favicon.ico":
@@ -695,12 +730,51 @@ def _skill_toggle(h, q, b, name, action):
     return res if isinstance(res, dict) else {"ok": True}
 
 
+@route("POST", r"/api/skills/([\w.-]+)/test")
+def _skill_test(h, q, b, name):
+    return h.mod("skills").selftest(name)
+
+
+@route("POST", r"/api/skills/([\w.-]+)/save")
+def _skill_save(h, q, b, name):
+    trig = b.get("triggers")
+    if isinstance(trig, str):
+        trig = [t.strip() for t in re.split(r"[,،\n]", trig) if t.strip()]
+    return h.mod("skills").save(name, b.get("description"), b.get("instructions"), trig)
+
+
+@route("POST", r"/api/skills/import")
+def _skill_import(h, q, b):
+    """A SKILL.md or a .zip/.skill package chosen in the app (sent as base64). Code inside a package asks first."""
+    import base64
+    import tempfile
+    name = os.path.basename(str(b.get("filename") or ""))
+    if not re.search(r"\.(md|zip|skill)$", name, re.I):
+        raise ValueError("choose a SKILL.md, .zip or .skill file")
+    data = base64.b64decode(str(b.get("data") or ""), validate=True)
+    if len(data) > 20 * 1024 * 1024:
+        raise ValueError("file too large (20 MB max)")
+    d = Path(tempfile.mkdtemp(prefix="wonba-skill-upload-"))
+    f = d / ("SKILL.md" if name.lower().endswith(".md") else name)
+    f.write_bytes(data)
+    res = h.mod("skills").install_package(str(f))
+    if res.get("ok"):
+        sk = h.mod("skills")
+        if (Path(res.get("path", "")) / "tools.py").is_file():
+            res["tools"] = sk._load_tools(h.app.tools, res["name"])
+        res["test"] = sk.selftest(res["name"])
+    return res
+
+
 @route("POST", r"/api/skills")
 def _skill_create(h, q, b):
     name = str(b.get("name") or "").strip()
     if not re.fullmatch(r"[\w.-]{2,60}", name):
         raise ValueError("invalid skill name")
-    res = h.mod("skills").create(name, str(b.get("description") or ""))
+    trig = b.get("triggers") or []
+    if isinstance(trig, str):
+        trig = [t.strip() for t in re.split(r"[,،\n]", trig) if t.strip()]
+    res = h.mod("skills").create(name, str(b.get("description") or ""), str(b.get("instructions") or ""), trig)
     h.app.audit.record("skill_create", name=name, via="ui")
     return res if isinstance(res, dict) else {"ok": True}
 
@@ -1000,3 +1074,62 @@ def _computer_op(h, q, b, rid, op):
     if not res.get("ok"):
         res["_status"] = 409
     return res
+
+
+
+# ---------------------------------------------------------------------- workspaces: code, work, design
+@route("POST", r"/api/preview")
+def _preview_root(h, q, b):
+    """Open a folder (or a file's folder) for the preview frame; returns the frame's address."""
+    p = _readable(h, str(b.get("path") or ""))
+    if not p.exists():
+        return {"ok": False, "error": "not found", "_status": 404}
+    root = p if p.is_dir() else p.parent
+    rel = "" if p.is_dir() else p.name
+    rid = hashlib.sha1(str(root).encode("utf-8")).hexdigest()[:12]
+    h.ui.preview_roots[rid] = root.resolve()
+    return {"ok": True, "url": f"/preview/{h.ui.preview_token}/{rid}/{urllib.parse.quote(rel)}", "root": str(root)}
+
+
+WORKSPACE_TOOLS = {"fs_write", "fs_read", "fs_list", "fs_mkdir", "project_analyze", "project_test", "project_start",
+                   "project_stop", "project_list", "office_open", "show_image", "excel_build", "doc_read", "http_check",
+                   "app_open"}
+
+
+@route("POST", r"/api/tool")
+def _tool(h, q, b):
+    """One tool run from a workspace button, through the same risk checks, approvals and log as the assistant."""
+    from ..agent.tools import ToolContext
+    name = str(b.get("name") or "")
+    if name not in WORKSPACE_TOOLS:
+        raise PermissionError(f"tool '{name}' is not available from the workspaces")
+    out = h.app.executor.execute(name, dict(b.get("args") or {}), ToolContext(h.app, task_id="ui-" + secrets.token_hex(4)))
+    return {"ok": out.ok, "status": out.status, "error": out.error, "data": out.data}
+
+
+OFFICE_EXT = (".docx", ".xlsx", ".pptx", ".pdf", ".csv", ".txt", ".md", ".html")
+
+
+@route("GET", r"/api/recent")
+def _recent(h, q, b):
+    """Recent documents in the workspace and on the Desktop (two folders deep)."""
+    want = tuple("." + e.strip(". ").lower() for e in (q.get("ext") or [",".join(OFFICE_EXT)])[0].split(",") if e.strip())
+    roots = [Path(h.app.workspace)]
+    try:
+        from ..control.computer import desktop_dir
+        roots.append(Path(desktop_dir()))
+    except Exception:  # noqa: BLE001
+        pass
+    found = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for depth, pattern in ((0, "*"), (1, "*/*"), (2, "*/*/*")):
+            for f in root.glob(pattern):
+                try:
+                    if f.is_file() and f.suffix.lower() in want and not any(x.startswith(".") for x in f.relative_to(root).parts):
+                        found.append({"path": str(f), "name": f.name, "size": f.stat().st_size, "mtime": f.stat().st_mtime})
+                except OSError:
+                    continue
+    found.sort(key=lambda x: -x["mtime"])
+    return {"ok": True, "files": found[:60]}

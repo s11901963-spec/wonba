@@ -32,7 +32,8 @@ function openTab(name) {
   document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === name));
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + name));
   const loaders = { brain: loadBrain, files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
-    skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); } };
+    skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); },
+    code: codeLoad, work: workLoad, design: designLoad };
   if (loaders[name]) loaders[name]();
 }
 
@@ -169,6 +170,128 @@ for (const op of ["pause", "resume", "stop"]) $("#cu-" + op).addEventListener("c
     if (full.ok) (full.run.steps || []).forEach(cuStep);
   }
 })();
+/* ---------------- workspaces: programming, work, design (the assistant works inside each one) ---------------- */
+const SPACE = { tasks: {}, codeRoot: "", codeFile: "", designFile: "" };
+const SPACE_HINT = {
+  code: () => `[مساحة البرمجة — المجلد: ${SPACE.codeRoot || "مساحة العمل"}] اشتغل داخل هذا المجلد: اكتب الكود الحقيقي، شغّله واختبره، وصلّح الأخطاء قبل ما تقول خلصت.\n`,
+  work: () => "[مساحة العمل] احفظ الملفات على سطح المكتب ما لم أحدد مكاناً، استخدم excel_build وأدوات المستندات، واقرأ الملف بعد حفظه للتأكد.\n",
+  design: () => "[مساحة التصميم] احفظ التصميم صفحة HTML واحدة (CSS داخلي، بدون مكتبات خارجية) في designs/<اسم-قصير-بالإنجليزي>/index.html داخل مساحة العمل، بتصميم احترافي متناسق، ثم اقرأ الملف للتأكد.\n",
+};
+function spaceLine(log, text, cls) { const d = el("div", "sl " + (cls || "")); d.dir = "auto"; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+function spaceEvent(sp, ev) {
+  const log = $("#" + sp + "-log");
+  if (ev.type === "tool_start") spaceLine(log, "🔧 " + (ev.summary || ev.tool), "tool");
+  else if (ev.type === "tool_end") spaceLine(log, (ev.ok ? "  ✓ " : "  ✗ ") + ev.tool + (ev.ok ? "" : ": " + (ev.error || ev.status)), ev.ok ? "ok" : "bad");
+  else if (ev.type === "assistant_message" && ev.text) { const d = spaceLine(log, "", "ans"); d.innerHTML = mdToHtml(ev.text); }
+  else if (ev.type === "approval_request") spaceLine(log, "⚠ بانتظار موافقتك في تبويب المحادثة: " + ev.request.summary, "bad");
+  else if (ev.type === "task_status" && !["running", "queued"].includes(ev.status)) {
+    spaceLine(log, `— ${STATUS_AR[ev.status] || ev.status}${ev.verified ? " ✓ متحقق منها" : ""}`, ev.verified ? "ok" : "");
+    ({ code: () => { codeTree(SPACE.codeRoot); if (SPACE.codeFile) codeOpen(SPACE.codeFile); }, work: workLoad, design: () => designLoad(true) })[sp]();
+  }
+}
+async function spaceSend(sp) {
+  const box = $("#" + sp + "-ask"), text = box.value.trim();
+  if (!text) return;
+  const log = $("#" + sp + "-log"); spaceLine(log, "👤 " + text, "me"); box.value = "";
+  const r = await api("POST", "/api/chat", { message: SPACE_HINT[sp]() + text, level: ($("#level") || {}).value || "" });
+  if (!r.ok) { spaceLine(log, "تعذّر الإرسال: " + (r.error || r._http), "bad"); return; }
+  if (r.task_id) SPACE.tasks[r.task_id] = sp;
+}
+for (const sp of ["code", "work", "design"]) {
+  $("#" + sp + "-send").onclick = () => spaceSend(sp);
+  $("#" + sp + "-ask").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) spaceSend(sp); });
+}
+async function tool(name, args) { return api("POST", "/api/tool", { name, args }); }
+// --- programming
+async function codeLoad() {
+  const r = await api("GET", "/api/projects"), sel = $("#code-proj"), cur = sel.value;
+  sel.innerHTML = '<option value="">مساحة العمل</option>';
+  (r.projects || []).forEach(p => { const o = el("option", "", p.name); o.value = p.path; sel.appendChild(o); });
+  sel.value = cur; if (!SPACE.codeRoot) { const st = await api("GET", "/api/files"); SPACE.codeRoot = st.path || ""; }
+  codeTree(SPACE.codeRoot);
+}
+$("#code-proj").onchange = async () => { const st = $("#code-proj").value ? { path: $("#code-proj").value } : await api("GET", "/api/files"); SPACE.codeRoot = st.path; codeTree(SPACE.codeRoot); };
+$("#code-open").onclick = () => { if ($("#code-path").value.trim()) { SPACE.codeRoot = $("#code-path").value.trim(); codeTree(SPACE.codeRoot); } };
+async function codeTree(path) {
+  const r = await api("GET", "/api/files?path=" + encodeURIComponent(path || "")), ul = $("#code-tree"); ul.textContent = "";
+  if (!r.ok) { ul.appendChild(el("li", "muted", r.error)); return; }
+  $("#code-where").textContent = r.path;
+  if (r.path !== SPACE.codeRoot) { const up = el("li", "", "⬆ .."); up.onclick = () => codeTree(r.parent); ul.appendChild(up); }
+  (r.entries || []).filter(e => !e.name.startsWith(".") && e.name !== "node_modules").forEach(e => {
+    const li = el("li", "", (e.dir ? "📁 " : "📄 ") + e.name); li.dir = "ltr";
+    li.onclick = () => e.dir ? codeTree(e.path) : codeOpen(e.path); ul.appendChild(li);
+  });
+}
+async function codeOpen(path) {
+  const r = await api("GET", "/api/files/read?path=" + encodeURIComponent(path));
+  SPACE.codeFile = path; $("#code-file").textContent = path; $("#code-frame").classList.add("hidden"); $("#code-editor").classList.remove("hidden");
+  $("#code-editor").value = r.ok ? (r.binary ? "(ملف ثنائي لا يُعرض)" : r.text) : r.error; $("#code-editor").readOnly = !r.ok || !!r.binary || !!r.redacted;
+}
+$("#code-save").onclick = async () => {
+  if (!SPACE.codeFile) return;
+  const r = await tool("fs_write", { path: SPACE.codeFile, content: $("#code-editor").value });
+  $("#code-out").textContent = r.ok ? "✓ انحفظ " + SPACE.codeFile : "✗ " + (r.error || r.status);
+};
+$("#code-test").onclick = async () => {
+  $("#code-out").textContent = "… أختبر";
+  const a = await tool("project_analyze", { path: SPACE.codeRoot });
+  const name = a.data && (a.data.name || a.data.project && a.data.project.name);
+  const r = name ? await tool("project_test", { name }) : a;
+  $("#code-out").textContent = (r.ok ? "✓ " : "✗ ") + JSON.stringify(r.data || r.error, null, 1).slice(0, 3000);
+};
+$("#code-run").onclick = async () => {
+  const a = await tool("project_analyze", { path: SPACE.codeRoot });
+  const cmds = (a.data && (a.data.commands || a.data.project && a.data.project.commands)) || {};
+  const cmd = cmds.dev || cmds.start || cmds.run || "";
+  if (!cmd) { $("#code-out").textContent = "ما لقيت أمر تشغيل لهالمجلد. اطلب من المهندس: «شغّل المشروع». " + (a.error || ""); return; }
+  await api("POST", "/api/terminal/run", { command: cmd, cwd: SPACE.codeRoot });
+  $("#code-out").textContent = "▶ " + cmd + " — تابع المخرجات في تبويب الطرفية";
+};
+$("#code-preview").onclick = async () => {
+  const target = SPACE.codeFile && /\.html?$/i.test(SPACE.codeFile) ? SPACE.codeFile : SPACE.codeRoot;
+  const r = await api("POST", "/api/preview", { path: target });
+  if (!r.ok) { $("#code-out").textContent = "✗ " + r.error; return; }
+  $("#code-editor").classList.add("hidden"); const f = $("#code-frame"); f.classList.remove("hidden"); f.src = r.url;
+};
+// --- work
+async function workLoad() {
+  const r = await api("GET", "/api/recent"), ul = $("#work-recent"); ul.textContent = "";
+  if (!(r.files || []).length) { ul.appendChild(el("li", "muted", "لا توجد مستندات بعد. اختر من «ابدأ بسرعة» أو اكتب طلبك.")); return; }
+  r.files.forEach(f => {
+    const li = el("li", ""), name = el("span", "", `${({ ".xlsx": "📊", ".docx": "📝", ".pptx": "📽️", ".pdf": "📄" })[f.name.slice(f.name.lastIndexOf(".")).toLowerCase()] || "📄"} ${f.name}`);
+    const when = el("span", "muted", " · " + new Date(f.mtime * 1000).toLocaleString());
+    const op = el("button", "", "فتح"); op.onclick = async () => { $("#work-out").textContent = "… أفتح"; const x = await tool("office_open", { path: f.path }); $("#work-out").textContent = x.ok ? `✓ انفتح${x.data && x.data.program ? " في " + x.data.program : ""}` : "✗ " + (x.error || (x.data && x.data.error) || x.status); };
+    li.dir = "auto"; li.title = f.path; li.append(name, when, op); ul.appendChild(li);
+  });
+}
+$("#work-refresh").onclick = workLoad;
+document.querySelectorAll("#tab-work .quick button").forEach(b => b.onclick = () => {
+  if (b.dataset.tabgo) { openTab(b.dataset.tabgo); return; }
+  $("#work-ask").value = b.dataset.q; $("#work-ask").focus();
+});
+// --- design
+async function designLoad(openNewest) {
+  const st = await api("GET", "/api/files"), root = (st.path || "") + (/\\/.test(st.path || "") ? "\\designs" : "/designs");
+  const r = await api("GET", "/api/files?path=" + encodeURIComponent(root)), ul = $("#design-list"); ul.textContent = "";
+  const items = (r.entries || []).filter(e => e.dir).sort((a, b) => b.mtime - a.mtime);
+  if (!items.length) { ul.appendChild(el("li", "muted", "لا توجد تصاميم بعد. اطلب من المصمم تصميماً.")); return; }
+  items.forEach(e => { const li = el("li", "", "🎨 " + e.name); li.dir = "auto"; li.onclick = () => designOpen(e.path, e.name); ul.appendChild(li); });
+  if (openNewest || !SPACE.designFile) designOpen(items[0].path, items[0].name);
+}
+async function designOpen(dir, name) {
+  const r = await api("POST", "/api/preview", { path: dir });
+  if (!r.ok) { $("#design-out").textContent = "✗ " + r.error; return; }
+  SPACE.designFile = dir; $("#design-name").textContent = name; $("#design-frame").src = r.url;
+}
+$("#design-refresh").onclick = () => designLoad(false);
+$("#design-folder").onclick = () => { if (SPACE.designFile) { openTab("files"); loadFiles(SPACE.designFile); } };
+$("#design-png").onclick = async () => {
+  if (!SPACE.designFile) return;
+  $("#design-out").textContent = "… أصوّره";
+  const sep = SPACE.designFile.includes("\\") ? "\\" : "/";
+  const r = await tool("show_image", { source: "html", path: SPACE.designFile + sep + "index.html", caption: $("#design-name").textContent });
+  $("#design-out").textContent = r.ok ? "✓ الصورة في المحادثة (تقدر تحفظها من هناك)" : "✗ " + (r.error || r.status);
+};
 function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; if (cls === "final" || (cls === "" && text)) m.innerHTML = mdToHtml(text); else m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
 $("#chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -329,20 +452,87 @@ async function loadAudit() {
 $("#cmd-refresh").onclick = loadCommands; $("#audit-refresh").onclick = loadAudit;
 $("#audit-verify").onclick = async () => { const r = await api("GET", "/api/audit/verify"); $("#verify-result").textContent = r.ok && r.count !== undefined && r.error === undefined ? `✓ السجل سليم (${r.count} سجل)` : `✗ ${r.error || "فشل"}`; };
 
-/* ---------------- skills ---------------- */
+/* ---------------- skills: each one shows whether it really works, and can be tested, edited and imported ---------------- */
+const SK = { tests: {} };
+function skBadge(s) {
+  const t = SK.tests[s.name];
+  if (t) return t.ok ? "✅" : "⚠️";
+  if (!s.enabled) return "⚪";
+  if (s.error || (s.missing_requirements || []).length) return "⚠️";
+  return "🟢";
+}
 async function loadSkills() {
   const r = await api("GET", "/api/skills"); const ul = $("#skills"); ul.textContent = "";
   if (!r.ok) { ul.appendChild(el("li", "muted", r.error)); return; }
-  (r.skills || []).forEach(s => {
-    const li = el("li", "", `${s.enabled ? "🟢" : "⚪"} ${s.name} — ${s.description || ""}`); li.dir = "auto";
+  const list = r.skills || [];
+  $("#skills-sum").textContent = `${list.length} مهارة · مفعّلة ${list.filter(s => s.enabled).length}` +
+    (Object.keys(SK.tests).length ? ` · نجح اختبارها ${Object.values(SK.tests).filter(t => t.ok).length} من ${Object.keys(SK.tests).length}` : "");
+  list.forEach(s => {
+    const li = el("li", "skill-row"); li.dir = "auto";
+    const head = el("div", "", `${skBadge(s)} ${s.title || s.name}`); head.title = s.name;
+    const sub = el("div", "muted small", (s.description || "").slice(0, 140) + (s.has_tools ? " · فيها أدوات" : "") + (s.builtin ? " · مدمجة" : " · مضافة"));
+    const acts = el("div", "skill-acts");
     const tg = el("button", "", s.enabled ? "تعطيل" : "تفعيل");
-    tg.onclick = async (e) => { e.stopPropagation(); const x = await api("POST", `/api/skills/${encodeURIComponent(s.name)}/${s.enabled ? "disable" : "enable"}`); if (x.ok === false) addMsg("sys", x.error); loadSkills(); };
-    li.appendChild(tg); li.onclick = async () => { const x = await api("GET", `/api/skills/${encodeURIComponent(s.name)}`); show($("#skill-view"), x.ok ? (x.instructions || JSON.stringify(x.skill, null, 2)) : x.error); };
+    tg.onclick = async (e) => { e.stopPropagation(); const x = await api("POST", `/api/skills/${encodeURIComponent(s.name)}/${s.enabled ? "disable" : "enable"}`); if (x.ok === false || x.error) addMsg("sys", "المهارة: " + (x.error || "")); delete SK.tests[s.name]; loadSkills(); };
+    const ts = el("button", "", "🧪 اختبار");
+    ts.onclick = async (e) => { e.stopPropagation(); await skTest(s.name); loadSkills(); skOpen(s); };
+    acts.append(tg, ts); li.append(head, sub, acts);
+    li.onclick = () => skOpen(s);
     ul.appendChild(li);
   });
 }
+async function skTest(name) {
+  const t = await api("POST", `/api/skills/${encodeURIComponent(name)}/test`, {});
+  SK.tests[name] = t; return t;
+}
+function skChecks(t) {
+  const box = el("ul", "list small");
+  (t.checks || []).forEach(c => { const li = el("li", "", `${c.ok ? "✅" : "❌"} ${({ "SKILL.md instructions": "التعليمات موجودة", "enabled": "مفعّلة", "requirements": "المتطلبات", "a matching request brings it to the model": "الطلب المناسب يوصلها للذكاء", "its tools are loaded": "أدواتها محمّلة", "real test": "اختبار حقيقي" })[c.check] || c.check}${c.detail ? " — " + c.detail : ""}`); li.dir = "auto"; box.appendChild(li); });
+  if (t.error) box.appendChild(el("li", "", "❌ " + t.error));
+  return box;
+}
+async function skOpen(s) {
+  const x = await api("GET", `/api/skills/${encodeURIComponent(s.name)}`), v = $("#skill-view");
+  v.textContent = "";
+  v.appendChild(el("h3", "", `${skBadge(s)} ${s.title || s.name}`));
+  if (SK.tests[s.name]) v.appendChild(skChecks(SK.tests[s.name]));
+  else { const b = el("button", "", "🧪 اختبرها الحين"); b.onclick = async () => { await skTest(s.name); loadSkills(); skOpen(s); }; v.appendChild(b); }
+  if (s.builtin) {
+    v.appendChild(el("p", "muted small", "مهارة مدمجة (للقراءة فقط). كلماتها: " + (s.triggers || []).join("، ")));
+    const pre = el("pre", "", x.ok ? (x.instructions || "") : x.error); pre.dir = "auto"; v.appendChild(pre);
+    return;
+  }
+  const d = el("input"); d.value = s.description || ""; d.dir = "auto"; d.placeholder = "الوصف";
+  const tr = el("input"); tr.value = (s.triggers || []).join("، "); tr.dir = "auto"; tr.placeholder = "كلمات تستدعيها";
+  const ins = el("textarea"); ins.rows = 12; ins.dir = "auto"; ins.value = x.ok ? (x.instructions || "") : "";
+  const sv = el("button", "primary", "💾 حفظ واختبار");
+  sv.onclick = async () => { const r = await api("POST", `/api/skills/${encodeURIComponent(s.name)}/save`, { description: d.value, triggers: tr.value, instructions: ins.value }); if (!r.ok) { addMsg("sys", r.error); return; } await skTest(s.name); await loadSkills(); skOpen({ ...s, description: d.value, triggers: tr.value.split(/[,،]/).map(t => t.trim()).filter(Boolean) }); };
+  v.append(d, tr, ins, sv);
+}
 $("#skills-refresh").onclick = loadSkills;
-$("#skill-create").onclick = async () => { const r = await api("POST", "/api/skills", { name: $("#skill-name").value.trim(), description: $("#skill-desc").value.trim() }); show($("#skill-view"), r); loadSkills(); };
+$("#skills-testall").onclick = async () => {
+  const r = await api("GET", "/api/skills");
+  $("#skills-sum").textContent = "… أختبر";
+  for (const s of (r.skills || []).filter(s => s.enabled)) await skTest(s.name);
+  loadSkills();
+};
+$("#skill-file").onchange = async (e) => {
+  for (const f of e.target.files) {
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    addMsg("sys", `📥 أستورد ${f.name}…`);
+    const r = await api("POST", "/api/skills/import", { filename: f.name, data: btoa(bin) });
+    if (r.ok) { if (r.test) SK.tests[r.name] = r.test; addMsg("sys", `✅ انضافت المهارة ${r.name}` + (r.test ? (r.test.ok ? " وتشتغل" : " لكن اختبارها فيه ملاحظات") : "")); }
+    else addMsg("sys", "تعذّر الاستيراد: " + (r.error || r._http));
+  }
+  e.target.value = ""; loadSkills();
+};
+$("#skill-create").onclick = async () => {
+  const name = $("#skill-name").value.trim().toLowerCase();
+  const r = await api("POST", "/api/skills", { name, description: $("#skill-desc").value.trim(), triggers: $("#skill-trig").value, instructions: $("#skill-instr").value });
+  if (!r.ok) { $("#skill-view").textContent = "تعذّر: " + (r.error || r._http); return; }
+  await skTest(name); await loadSkills(); skOpen({ name, title: name, description: $("#skill-desc").value, triggers: $("#skill-trig").value.split(/[,،]/).map(t => t.trim()).filter(Boolean) });
+  ["#skill-name", "#skill-desc", "#skill-trig", "#skill-instr"].forEach(i => { $(i).value = ""; });
+};
 
 /* ---------------- undo ---------------- */
 async function loadUndo() {
@@ -558,6 +748,7 @@ async function liveTick() {
 
 /* ---------------- events ---------------- */
 function handle(ev) {
+  if (ev.task_id && SPACE.tasks[ev.task_id]) spaceEvent(SPACE.tasks[ev.task_id], ev);
   liveEvent(ev);
   switch (ev.type) {
     case "user_message": addMsg("user", ev.text); break;

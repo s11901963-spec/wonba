@@ -54,3 +54,15 @@ def register(reg, app):
                                                         "sheet": {"type": "string"}}, "required": ["path", "rows"]},
                       write, assess=lambda a, c: assess_path(str(_p(a)), "write", str(app.workspace), str(app.data_dir)),
                       group="skills", summary=lambda a: f"write Excel {a.get('path')} ({len(a.get('rows', []))} rows)"))
+
+
+def selftest(app):
+    """Write a small workbook in the workspace, read it back, remove it."""
+    import openpyxl
+    p = Path(app.workspace) / ".wonba-selftest.xlsx"
+    wb = openpyxl.Workbook()
+    wb.active.append(["اختبار", 1])
+    wb.save(p)
+    back = openpyxl.load_workbook(p).active["A1"].value
+    p.unlink(missing_ok=True)
+    return {"ok": back == "اختبار", "detail": "wrote and read back a real .xlsx" if back == "اختبار" else f"read back {back!r}"}

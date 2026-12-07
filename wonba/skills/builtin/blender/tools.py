@@ -46,3 +46,8 @@ def register(reg, app):
                                                         "timeout": {"type": "integer"}}, "required": ["script"]},
                       run, assess=lambda a, c: Assessment({"execute"}, ["runs a Blender script"]), group="skills",
                       summary=lambda a: "run Blender script"))
+
+
+def selftest(app):
+    exe = find_blender()
+    return {"ok": bool(exe), "detail": exe or "Blender is not installed on this computer (install it from blender.org)"}

@@ -23,6 +23,9 @@
 </header>
 <nav id="tabs">
   <button data-tab="chat" class="active">المحادثة <span id="appr-count" class="count hidden"></span></button>
+  <button data-tab="code">💻 البرمجة</button>
+  <button data-tab="work">📄 العمل</button>
+  <button data-tab="design">🎨 التصميم</button>
   <button data-tab="live">🖥️ مراقبة حية</button>
   <button data-tab="brain">🧠 العقل</button>
   <button data-tab="terminal">الطرفية</button>
@@ -85,6 +88,76 @@
         <div id="brain-hover" class="small"></div>
         <ul id="brain-activity" class="list small"></ul>
       </div>
+    </div>
+  </section>
+
+  <section id="tab-code" class="tab">
+    <div class="space">
+      <aside class="space-side">
+        <h3>المشروع</h3>
+        <select id="code-proj"><option value="">مساحة العمل</option></select>
+        <div class="row2"><input id="code-path" dir="ltr" placeholder="مسار مجلد"><button id="code-open" title="فتح المجلد">📂</button></div>
+        <div id="code-where" class="muted small" dir="ltr"></div>
+        <ul id="code-tree" class="list small tree"></ul>
+      </aside>
+      <main class="space-main">
+        <div class="toolbar"><span id="code-file" class="muted small" dir="ltr">لا يوجد ملف مفتوح</span><span class="spacer"></span>
+          <button id="code-save">💾 حفظ</button><button id="code-run">▶ تشغيل</button><button id="code-test">🧪 اختبار</button><button id="code-preview">👁 معاينة</button></div>
+        <textarea id="code-editor" class="editor" spellcheck="false" dir="ltr" placeholder="افتح ملفاً من القائمة، أو اطلب من المهندس يبني مشروعاً"></textarea>
+        <iframe id="code-frame" class="space-frame hidden" title="معاينة المشروع"></iframe>
+        <pre id="code-out" class="small out" dir="auto"></pre>
+      </main>
+      <aside class="space-ai">
+        <h3>🤖 مهندس البرمجة</h3>
+        <div id="code-log" class="space-log"><p class="muted small">اكتب طلبك، وتشوف هنا كل خطوة ينفذها WONBA فعلاً.</p></div>
+        <textarea id="code-ask" rows="3" dir="auto" placeholder="مثال: ابنِ لي موقع لمطعم فيه قائمة طعام ونموذج حجز، وشغّله واختبره"></textarea>
+        <button id="code-send" class="primary">إرسال</button>
+      </aside>
+    </div>
+  </section>
+
+  <section id="tab-work" class="tab">
+    <div class="space">
+      <main class="space-main">
+        <h3>ابدأ بسرعة</h3>
+        <div class="quick">
+          <button data-q="سوّ لي ملف Excel منسّق باسم «مصاريف الشهر» على سطح المكتب فيه: البند، المبلغ، التاريخ، ومجموع في الأخير">📊 جدول Excel</button>
+          <button data-q="اكتب مستند Word رسمي على سطح المكتب: خطاب طلب إجازة لمدة أسبوع">📝 مستند Word</button>
+          <button data-q="سوّ عرض PowerPoint من 5 شرائح على سطح المكتب عن خطة تسويق لمتجر إلكتروني">📽️ عرض PowerPoint</button>
+          <button data-q="حوّل ملاحظاتي هذه إلى تقرير PDF مرتب على سطح المكتب: ">📄 تقرير PDF</button>
+          <button data-tabgo="live">🖥️ مهمة على الشاشة</button>
+        </div>
+        <div class="toolbar"><h3>آخر المستندات</h3><span class="spacer"></span><button id="work-refresh">↻</button></div>
+        <ul id="work-recent" class="list small docs"></ul>
+        <pre id="work-out" class="small out" dir="auto"></pre>
+      </main>
+      <aside class="space-ai">
+        <h3>🤖 مساعد العمل</h3>
+        <div id="work-log" class="space-log"><p class="muted small">اكتب طلبك، وتشوف هنا كل خطوة ينفذها WONBA فعلاً.</p></div>
+        <textarea id="work-ask" rows="3" dir="auto" placeholder="مثال: سوّ لي جدول رواتب في Excel على سطح المكتب لخمسة موظفين مع المجموع"></textarea>
+        <button id="work-send" class="primary">إرسال</button>
+      </aside>
+    </div>
+  </section>
+
+  <section id="tab-design" class="tab">
+    <div class="space">
+      <aside class="space-side">
+        <div class="toolbar"><h3>تصاميمي</h3><span class="spacer"></span><button id="design-refresh">↻</button></div>
+        <ul id="design-list" class="list small"></ul>
+      </aside>
+      <main class="space-main">
+        <div class="toolbar"><span id="design-name" class="muted small" dir="auto">لا يوجد تصميم مفتوح</span><span class="spacer"></span>
+          <button id="design-png">📸 حفظ كصورة</button><button id="design-folder">📂 الملف</button></div>
+        <iframe id="design-frame" class="space-frame" title="التصميم"></iframe>
+        <pre id="design-out" class="small out" dir="auto"></pre>
+      </main>
+      <aside class="space-ai">
+        <h3>🤖 مصمم WONBA</h3>
+        <div id="design-log" class="space-log"><p class="muted small">اكتب طلبك، وتشوف هنا كل خطوة ينفذها WONBA فعلاً.</p></div>
+        <textarea id="design-ask" rows="3" dir="auto" placeholder="مثال: صمّم بوستر لافتتاح مقهى، ألوان دافئة، وفيه العنوان والتاريخ"></textarea>
+        <button id="design-send" class="primary">إرسال</button>
+      </aside>
     </div>
   </section>
 
@@ -179,12 +252,24 @@
 
   <section id="tab-skills" class="tab">
     <div class="toolbar">
-      <input id="skill-name" placeholder="اسم المهارة (بالإنجليزية)" dir="ltr">
-      <input id="skill-desc" placeholder="وصف المهارة" dir="auto">
-      <button id="skill-create">إنشاء مهارة</button>
       <button id="skills-refresh">تحديث</button>
+      <button id="skills-testall">🧪 اختبر كل المهارات</button>
+      <label class="btnlike">📥 استيراد مهارة (SKILL.md أو zip)<input id="skill-file" type="file" accept=".md,.zip,.skill" multiple hidden></label>
+      <span id="skills-sum" class="muted small"></span>
     </div>
-    <div class="split"><ul id="skills" class="list"></ul><pre id="skill-view" dir="auto"></pre></div>
+    <div class="split">
+      <ul id="skills" class="list skills-list"></ul>
+      <div class="skill-side">
+        <div id="skill-view" class="card"><p class="muted">اختر مهارة لتشوف تعليماتها ونتيجة اختبارها.</p></div>
+        <details class="card" id="skill-new"><summary><b>➕ مهارة جديدة</b></summary>
+          <input id="skill-name" placeholder="الاسم بالإنجليزي: my-skill" dir="ltr">
+          <input id="skill-desc" placeholder="وش تسوي المهارة؟" dir="auto">
+          <input id="skill-trig" placeholder="كلمات تستدعيها (مفصولة بفاصلة): فاتورة، invoice" dir="auto">
+          <textarea id="skill-instr" rows="7" dir="auto" placeholder="التعليمات: الخطوات اللي يتبعها WONBA لما يطلب منه هالشي"></textarea>
+          <button id="skill-create" class="primary">إنشاء واختبار</button>
+        </details>
+      </div>
+    </div>
   </section>
 
   <section id="tab-undo" class="tab">
