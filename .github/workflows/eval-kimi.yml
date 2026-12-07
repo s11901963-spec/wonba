@@ -1,0 +1,41 @@
+# Teaching by example, measured (by hand): the live server level answers the same unseen screen steps without and
+# with the 3 most similar proven examples. Uses a throwaway test account; the report goes to the "shots" branch.
+name: eval-kimi
+on:
+  workflow_dispatch:
+    inputs:
+      level: { description: "max | strong | medium | light | fast", default: "strong" }
+      n: { description: "unseen steps", default: "40" }
+permissions:
+  contents: write
+concurrency: { group: eval-kimi, cancel-in-progress: false }
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: A throwaway test account
+        run: |
+          pip install -q -r requirements.txt
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          EMAIL="eval-$(date +%s)-$RANDOM@example.com"; PASS="Eval-pass-$RANDOM-$RANDOM-x"
+          T=$(curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | jq -r '.token // empty')
+          echo "::add-mask::$T"; echo "WONBA_TOKEN=$T" >> "$GITHUB_ENV"; [ -n "$T" ] && echo "account ready"
+      - name: Without and with examples
+        run: python scripts/train/eval_server.py --level ${{ inputs.level }} --n ${{ inputs.n }} --out shots/kimi-eval-${{ inputs.level }}.json
+      - name: Keep the report on the shots branch
+        if: always()
+        run: |
+          ls shots/kimi-eval-* >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp shots/kimi-eval-* /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+            cp /tmp/out/* . && git add -A . && git commit -qm "Kimi example-teaching report" && git push -q origin shots && break
+            sleep 5
+          done

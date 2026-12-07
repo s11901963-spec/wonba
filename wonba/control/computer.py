@@ -107,6 +107,63 @@ target?, replace?), key (keys), focus_window/close_window (window), open_app (ap
 expect), fail (summary). Targets are element ids (numbers). Never type passwords."""
 
 
+_SEEDS: list | None = None
+_WORDS = re.compile(r"[a-z\u0621-\u064a][a-z\u0621-\u064a_]{2,}")      # words, not the coordinates
+
+
+def seed_examples() -> list:
+    """Proven example steps shipped with WONBA (screen_examples.jsonl: [user, assistant] pairs, all situations)."""
+    global _SEEDS
+    if _SEEDS is None:
+        try:
+            text = Path(__file__).with_name("screen_examples.jsonl").read_text(encoding="utf-8")
+            _SEEDS = [json.loads(line) for line in text.splitlines() if line.strip()]
+        except Exception:  # noqa: BLE001
+            _SEEDS = []
+    return _SEEDS
+
+
+def _words(text: str) -> set:
+    return set(_WORDS.findall(norm_text(text)))
+
+
+def pick_examples(prompt: str, pool: list, k: int = 3) -> list:
+    """The k examples most like this step (words of the goal and the screen), at most one per kind of situation,
+    as [user, assistant] pairs. Steps proven on this computer win ties over the shipped ones."""
+    if k <= 0 or not pool:
+        return []
+    def parts(t: str):                       # the screen and the steps so far decide the next step more than the goal
+        goal, _, state = t.partition("Steps so far:")
+        return _words(goal), _words(state)
+
+    def jac(a: set, b: set) -> float:
+        return len(a & b) / max(1, len(a | b))
+
+    want_goal, want_state = parts(prompt)
+    scored = []
+    for ex in pool:
+        msgs = [m for m in ex.get("messages", []) if m.get("role") in ("user", "assistant")]
+        if len(msgs) < 2 or msgs[0]["content"] == prompt:
+            continue
+        g, st = parts(msgs[0]["content"])
+        score = 0.3 * jac(want_goal, g) + 0.7 * jac(want_state, st) + (0.03 if ex.get("source") == "real" else 0.0)
+        try:
+            kind = ex.get("scenario") or json.loads(msgs[1]["content"]).get("action", "")
+        except ValueError:
+            kind = ""
+        scored.append((score, kind, msgs[:2]))
+    scored.sort(key=lambda x: -x[0])
+    out, kinds = [], set()
+    for score, kind, msgs in scored:
+        if kind in kinds:
+            continue
+        kinds.add(kind)
+        out.append(msgs)
+        if len(out) >= k:
+            break
+    return out
+
+
 def planner_text(goal: str, mode: str, step: int, max_steps: int, history: str, note: str, screen: str) -> str:
     """The text the model reads for one step (the same function builds the training examples)."""
     text = f"Goal: {goal}\nMode: {mode}. Step {step} of at most {max_steps}.\nSteps so far:\n{history}\n"
@@ -651,6 +708,10 @@ class ComputerUse:
         use_img = not compact and (vmode == "on" or (vmode == "auto" and key not in self._no_vision and self._vision_ok(llm, key)))
         run["_prompt"] = text
         msgs = [{"role": "system", "content": SYSTEM_COMPACT if compact else SYSTEM}]
+        n_ex = int(self._cfg("examples", 3) or 0)
+        if n_ex and not compact:                     # teach by example: proven steps most like this one
+            for pair in pick_examples(text, self._example_pool(), n_ex):
+                msgs += [{"role": "user", "content": "(example)\n" + pair[0]["content"]}, dict(pair[1])]
         if use_img:
             url = "data:image/jpeg;base64," + base64.b64encode(self.annotated(obs)).decode()
             msgs.append({"role": "user", "content": [{"type": "text", "text": text},
@@ -953,6 +1014,18 @@ class ComputerUse:
         self.app.audit.record("computer_step", run=run["id"], n=n, action=step["action"], outcome=outcome)
         self.app.events.emit("computer_step", run_id=run["id"], step=step)
         self._save(run)
+
+    def _example_pool(self) -> list:
+        """The shipped examples plus the newest steps proven on this computer (data/computer/examples.jsonl)."""
+        pool = list(seed_examples())
+        f = self.dir / "examples.jsonl"
+        try:
+            if f.exists():
+                lines = f.read_text(encoding="utf-8").splitlines()[-400:]
+                pool += [json.loads(x) for x in lines if x.strip()]
+        except Exception:  # noqa: BLE001
+            pass
+        return pool
 
     def _keep_example(self, prompt: str, act: dict):
         """A step that the screen proved right becomes a training example (stays on this computer; the training

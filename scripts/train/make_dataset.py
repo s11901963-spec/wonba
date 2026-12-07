@@ -102,6 +102,8 @@ def desktop_path(rnd, name, ext=".txt"):
 def s_open_app(r, lang):
     exe, title, names = r.choice(APPS)
     s = Screen(r)
+    s.windows = [w for w in s.windows if not any(n.lower() in w["title"].lower() for n in [title, *names])
+                 and "مستكشف" not in w["title"] * (exe == "explorer") and "Explorer" not in w["title"] * (exe == "explorer")]
     s.fg = {"title": "", "process": "explorer.exe", "handle": 1}
     s.stray(r.randint(3, 7))
     goal = say(lang, f"Open {names[0]} and {r.choice(['write a short note', 'show it to me', 'leave it open'])}",
@@ -385,7 +387,21 @@ def main():
     ap.add_argument("--test", type=int, default=200)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--real", default="", help="data/computer/examples.jsonl from real runs (mixed into train)")
+    ap.add_argument("--seed-examples", default="", help="write N examples per scenario (the set shipped with the app)")
+    ap.add_argument("--per-scenario", type=int, default=2)
     args = ap.parse_args()
+    if args.seed_examples:
+        r, rows = random.Random(args.seed), []
+        for fn in SCENARIOS:
+            got = 0
+            while got < args.per_scenario:
+                e = example(r)
+                if e["scenario"] == fn.__name__:
+                    rows.append({"messages": e["messages"][1:], "scenario": e["scenario"], "source": "seed"})
+                    got += 1
+        Path(args.seed_examples).write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows), encoding="utf-8")
+        print(json.dumps({"seed_examples": len(rows)}))
+        return
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     tr, te = random.Random(args.seed), random.Random(args.seed + 1000)
