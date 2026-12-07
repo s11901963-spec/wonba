@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
 concurrency: { group: computer-e2e, cancel-in-progress: false }
+env:
+  WONBA_TEST_TRAFFIC: "1"     # test traffic: never spends the visitors' free backup
 jobs:
   windows:
     runs-on: windows-latest

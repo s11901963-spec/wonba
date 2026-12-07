@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
 concurrency: { group: eval-kimi, cancel-in-progress: false }
+env:
+  WONBA_TEST_TRAFFIC: "1"     # test traffic: never spends the visitors' free backup
 jobs:
   eval:
     runs-on: ubuntu-latest

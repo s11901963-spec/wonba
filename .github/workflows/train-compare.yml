@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency: { group: "train-compare-${{ inputs.models }}", cancel-in-progress: false }
-env: { PYTHONUTF8: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1", TOKENIZERS_PARALLELISM: "false" }
+env: { PYTHONUTF8: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1", TOKENIZERS_PARALLELISM: "false", WONBA_TEST_TRAFFIC: "1" }
 jobs:
   data:
     runs-on: ubuntu-latest

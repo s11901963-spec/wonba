@@ -1,6 +1,8 @@
 # Sends one generated picture to every level of the live server and prints what each model says it sees (by hand).
 name: vision-check
 on: workflow_dispatch
+env:
+  WONBA_TEST_TRAFFIC: "1"     # test traffic: never spends the visitors' free backup
 jobs:
   ask:
     runs-on: ubuntu-latest

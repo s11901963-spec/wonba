@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
 concurrency: { group: "server-score", cancel-in-progress: false }
+env:
+  WONBA_TEST_TRAFFIC: "1"     # test traffic: never spends the visitors' free backup
 jobs:
   score:
     runs-on: ubuntu-latest

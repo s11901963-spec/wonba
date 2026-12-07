@@ -5,6 +5,8 @@ on:
     inputs:
       level: { description: "max | strong | medium | light | fast", default: "medium" }
       question: { description: "the question", default: "ابحث في الإنترنت: ما هو رقم الهاتف الموحد لهيئة السوق المالية السعودية؟" }
+env:
+  WONBA_TEST_TRAFFIC: "1"     # test traffic: never spends the visitors' free backup
 jobs:
   ask:
     runs-on: ubuntu-latest
