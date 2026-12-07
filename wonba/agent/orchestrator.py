@@ -157,6 +157,40 @@ class Orchestrator:
                 pass
         return self.app.llm
 
+    def _cloud_instead(self, llm, err, task):
+        """A model on this computer that cannot answer (it did not load, ran out of memory, is not running): the task
+        continues on the WONBA server's level instead, once per task, and the user is told. The server's levels are
+        WONBA's own (no paid key of the user's is used); the user can switch back on the models page."""
+        if task.get("_cloud_tried"):
+            return None
+        task["_cloud_tried"] = True
+        app, models = self.app, getattr(self.app, "models", None)
+        inner = getattr(llm, "_c", llm)
+        base = str(getattr(inner, "v1", "") or getattr(inner, "base_url", "") or "")
+        if models is None or not re.match(r"^https?://(127\.0\.0\.1|localhost|\[::1\])", base):
+            return None
+        try:
+            if not models.cloud_status()["connected"]:
+                if not models.connect_cloud().get("ok"):
+                    return None
+            else:
+                models.set_default("wonba-medium")
+            app.llm = models.client("chat")
+            cl = models.client("chat", level=task.get("level") or "medium")
+        except Exception:  # noqa: BLE001
+            return None
+        if cl is None:
+            return None
+        ar = is_arabic(task["goal"])
+        note = ("النموذج المحلي على جهازك ما قدر يشتغل (غالباً الذاكرة ما تكفي)، فكمّلت على سيرفر WONBA. "
+                "تقدر ترجع للمحلي من صفحة النماذج." if ar else
+                "The model on this computer could not run (most likely not enough memory), so WONBA continued on the "
+                "WONBA server. You can switch back on the models page.")
+        app.events.emit("model_fallback", role="chat", wanted="local", used="wonba-cloud", task_id=task["id"], note=note)
+        app.events.emit("task_step", task_id=task["id"], step="model", status="running", title=note)
+        app.audit.record("model_fallback", wanted=base, used="wonba-cloud", reason=str(err)[:200])
+        return cl
+
     def _save(self, t):
         t["updated"] = time.time()
         self.app.db.execute(
@@ -349,6 +383,10 @@ class Orchestrator:
             except Exception as e:  # noqa: BLE001
                 if app.stop.stopped:
                     return self._finalize(task, "stopped", final)
+                alt = self._cloud_instead(llm, e, task)
+                if alt is not None:
+                    llm = alt
+                    continue
                 return self._finalize(task, "failed", f"local model error: {e}")
             if app.stop.stopped:
                 return self._finalize(task, "stopped", res.content or final)

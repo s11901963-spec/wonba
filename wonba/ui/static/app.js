@@ -1048,6 +1048,7 @@ function handle(ev) {
     case "approval_request": renderApproval(ev.request); addMsg("sys", `⚠ بانتظار موافقتك: ${ev.request.summary}`); break;
     case "approval_resolved": resolveApproval(ev.request_id, ev.status); addMsg("sys", `قرار الموافقة: ${ev.status} (${ev.by})`); break;
     case "task_status": $("#task-now").textContent = `${ev.task_id}: ${ev.status}${ev.verified ? " ✓ تم التحقق" : ev.verified === false ? " (غير متحقق)" : ""}`; if (ev.status !== "needs_model" && ev.status !== "running" && ev.status !== "queued") addMsg("sys", `المهمة: ${STATUS_AR[ev.status] || ev.status}${ev.verified ? " ✓ متحقق منها" : ""}`); if (ev.status === "needs_model") { setupForced = true; loadSetup(); } break;
+    case "model_fallback": if (ev.note) addMsg("sys", ev.note); break;
     case "task_step": { const li = el("li", "", `${ev.title || ev.step} — ${ev.status}${ev.detail ? ": " + ev.detail : ""}`); li.dir = "auto"; $("#steps").appendChild(li); break; }
     case "direct_result": { window.WV && WV.note(JSON.stringify(ev.result || "").slice(0, 6000)); const m = addMsg("tool", ""); m.appendChild(el("pre", "small", JSON.stringify(ev.result, null, 2).slice(0, 6000))); break; }
     case "chat_image": showPicture(ev); break;
