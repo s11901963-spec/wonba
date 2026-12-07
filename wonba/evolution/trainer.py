@@ -103,6 +103,7 @@ def main(argv=None):
     ap.add_argument("--budget", type=float, default=150, help="minutes of training at most; the run is sized to end inside it")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--no-merge", action="store_true", help="save only the adapter (smaller, faster)")
+    ap.add_argument("--init-adapter", default="", help="continue training this LoRA adapter (a previous round) instead of a new one")
     ap.add_argument("--low-memory", choices=["auto", "on", "off"], default="auto",
                     help="bfloat16 weights and gradient checkpointing, so a bigger model fits a 16 GB CPU machine "
                          "(auto: on a CPU from 1.5B parameters)")
@@ -125,8 +126,12 @@ def main(argv=None):
         if hasattr(model, "enable_input_require_grads"):
             model.enable_input_require_grads()
     targets = lora_targets(model)
-    model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
-                                             target_modules=targets))
+    if args.init_adapter:            # another round on top of the last one: the same adapter keeps learning
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, args.init_adapter, is_trainable=True)
+    else:
+        model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
+                                                 target_modules=targets))
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
 

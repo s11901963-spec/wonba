@@ -1,0 +1,162 @@
+# Intensive training on GitHub's free machines: many machines train the same open model at the same time, each on its
+# own share of a large set of WONBA screen steps, starting from the same point; their LoRA adapters are then averaged
+# into one (federated averaging) and scored on the exact unseen test the untrained model was scored on. A next round
+# starts from the averaged adapter (from_run), so each round adds as much training as all the machines together did.
+# Everything is real weight training; the report says exactly how many times better the model got on the test.
+name: train-intensive
+on:
+  workflow_dispatch:
+    inputs:
+      model: { description: "open model on Hugging Face", default: "Qwen/Qwen3.5-0.8B" }
+      workers: { description: "machines training at the same time (each its own share of the data)", default: "8" }
+      train: { description: "training steps generated (shared between the machines)", default: "24000" }
+      budget: { description: "minutes of training per machine", default: "300" }
+      from_run: { description: "continue from the averaged adapter of this train-intensive run (empty = from the untrained model)", default: "" }
+      round: { description: "round number (for the report)", default: "1" }
+permissions:
+  contents: write
+  actions: read
+concurrency: { group: "train-intensive-${{ inputs.model }}", cancel-in-progress: false }
+env: { PYTHONUTF8: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1", TOKENIZERS_PARALLELISM: "false" }
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      slug: ${{ steps.m.outputs.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - name: The exact test the untrained model was scored on, and a large new training set
+        run: |
+          python scripts/train/make_dataset.py --out data/ref --train 3000 --test 100 --seed 7 --exclude wonba/evolution/suites/screen.jsonl
+          python scripts/train/make_dataset.py --out data/big --train "${{ inputs.train }}" --test 0 --seed 2026 --exclude wonba/evolution/suites/screen.jsonl
+      - id: m
+        env: { WORKERS: "${{ inputs.workers }}", MODEL: "${{ inputs.model }}" }
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, re
+          from pathlib import Path
+          k = max(1, min(20, int(os.environ["WORKERS"])))
+          test = Path("data/ref/test.jsonl").read_text(encoding="utf-8").splitlines()
+          seen = {json.dumps(json.loads(t)["messages"], ensure_ascii=False) for t in test if t.strip()}
+          rows = [r for r in Path("data/big/train.jsonl").read_text(encoding="utf-8").splitlines()
+                  if r.strip() and json.dumps(json.loads(r)["messages"], ensure_ascii=False) not in seen]   # never a test step
+          out = Path("data/train"); out.mkdir(parents=True, exist_ok=True)
+          (out / "test.jsonl").write_text("\n".join(test) + "\n", encoding="utf-8")
+          for i in range(k):
+              (out / f"shard-{i}.jsonl").write_text("\n".join(rows[i::k]) + "\n", encoding="utf-8")
+          slug = re.sub(r"[^a-z0-9.-]+", "-", os.environ["MODEL"].split("/")[-1].lower())
+          print("matrix=" + json.dumps({"shard": list(range(k))}))
+          print("slug=" + slug)
+          PY
+          ls -la data/train | head
+      - uses: actions/upload-artifact@v4
+        with: { name: train-data, path: data/train, retention-days: 30 }
+
+  train:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.data.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install (CPU)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt transformers peft accelerate pillow torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: { name: train-data, path: data/train }
+      - name: The previous round's adapter
+        if: inputs.from_run != ''
+        uses: actions/download-artifact@v4
+        with: { name: adapter-avg, path: init, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+      - name: Train this share (LoRA, real weights)
+        run: |
+          INIT=""; [ -f init/adapter_model.safetensors ] && INIT="--init-adapter init"
+          python scripts/train/train_lora.py --base "${{ inputs.model }}" --data "data/train/shard-${{ matrix.shard }}.jsonl" \
+            --out out/model --budget "${{ inputs.budget }}" --no-merge --seed "$((7 + ${{ matrix.shard }}))" $INIT
+          mkdir -p results && cp out/model/train-info.json "results/train-info-${{ matrix.shard }}.json"
+      - uses: actions/upload-artifact@v4
+        with: { name: "adapter-${{ matrix.shard }}", path: out/model/adapter, retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "info-${{ matrix.shard }}", path: results/ }
+
+  merge:
+    needs: [data, train]
+    if: always() && needs.data.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install (CPU)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt transformers peft accelerate pillow torchvision safetensors --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: { name: train-data, path: data/train }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "adapter-*", path: adapters }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "info-*", path: infos, merge-multiple: true }
+      - name: One adapter from all the machines (average)
+        run: |
+          ls adapters
+          python scripts/train/merge_adapters.py --out adapter-avg $(ls -d adapters/adapter-[0-9]*)
+      - uses: actions/upload-artifact@v4
+        with: { name: adapter-avg, path: adapter-avg, retention-days: 90 }
+      - name: Score on the same unseen test as the untrained model
+        run: |
+          mkdir -p results
+          python scripts/train/evaluate.py --model "${{ inputs.model }}" --adapter adapter-avg --data data/train/test.jsonl \
+            --out results/eval.json --name "${{ inputs.model }} (intensive round ${{ inputs.round }})" --max-new 400
+      - name: Report (shots branch, train/)
+        if: always()
+        env: { SLUG: "${{ needs.data.outputs.slug }}", ROUND: "${{ inputs.round }}", MODEL: "${{ inputs.model }}", WORKERS: "${{ inputs.workers }}", BUDGET: "${{ inputs.budget }}", RUN: "${{ github.run_id }}", FROM: "${{ inputs.from_run }}" }
+        run: |
+          git fetch -q origin +refs/heads/shots:refs/remotes/origin/shots || true
+          git show "origin/shots:train/eval-base-$SLUG.json" > base.json 2>/dev/null || echo '{}' > base.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          base = json.loads(Path("base.json").read_text() or "{}")
+          ev = json.loads(Path("results/eval.json").read_text()) if Path("results/eval.json").exists() else {}
+          infos = [json.loads(p.read_text()) for p in Path("infos").glob("train-info-*.json")] if Path("infos").exists() else []
+          seen = sum(int(i.get("examples_seen") or i.get("steps") or 0) for i in infos)
+          minutes = sum(float(i.get("minutes") or 0) for i in infos)
+          b, a = base.get("fully_right"), ev.get("fully_right")
+          times = (a / b) if (a is not None and b) else None
+          rep = {"model": os.environ["MODEL"], "round": int(os.environ["ROUND"]), "run": os.environ["RUN"], "from_run": os.environ["FROM"],
+                 "machines": len(infos), "machine_minutes": round(minutes, 1), "examples_trained": seen,
+                 "before": {k: base.get(k) for k in ("fully_right", "right_action", "valid_json", "n")},
+                 "after": {k: ev.get(k) for k in ("fully_right", "right_action", "valid_json", "n", "seconds_per_answer")},
+                 "times_better_fully_right": round(times, 2) if times else None,
+                 "machines_detail": [{"examples_seen": i.get("examples_seen"), "minutes": i.get("minutes"),
+                                      "last_loss": (i.get("loss_log") or [{}])[-1].get("loss")} for i in infos]}
+          out = Path("report"); out.mkdir(exist_ok=True)
+          slug, rnd = os.environ["SLUG"], os.environ["ROUND"]
+          (out / f"intensive-{slug}-r{rnd}.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
+          pct = lambda v: "—" if v is None else f"{v * 100:.1f}%"
+          md = [f"# تدريب مكثّف: {rep['model']} - الجولة {rnd}", "",
+                f"{rep['machines']} أجهزة بالتوازي، {rep['machine_minutes']} دقيقة تدريب إجمالاً، {seen} مثال تدريب.", "",
+                "| | قبل التدريب | بعد الجولة |", "|---|---|---|",
+                f"| خطوات صحيحة بالكامل | {pct(b)} | **{pct(a)}** |",
+                f"| الإجراء الصحيح | {pct(base.get('right_action'))} | {pct(ev.get('right_action'))} |",
+                f"| JSON صالح | {pct(base.get('valid_json'))} | {pct(ev.get('valid_json'))} |", "",
+                f"**{'×' + format(times, '.1f') if times else '—'}** على نفس 100 خطوة لم يرها النموذج أثناء التدريب."]
+          (out / f"intensive-{slug}-r{rnd}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+          print("\n".join(md))
+          PY
+          git config user.name "wonba-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/rep && cp report/* /tmp/rep/
+          for i in 1 2 3; do
+            git checkout -q -B shots origin/shots 2>/dev/null || git checkout -q --orphan shots
+            mkdir -p train && cp /tmp/rep/* train/ && git add train && git commit -qm "Intensive training report" && git push -q origin shots && break
+            sleep 5; git fetch -q origin +refs/heads/shots:refs/remotes/origin/shots || true
+          done
