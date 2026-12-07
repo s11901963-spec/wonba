@@ -420,7 +420,63 @@ class ProviderManager:
     def cloud_status(self) -> dict:
         items = self._cfg()["items"]
         return {"server": self.s.get("cloud.server", "") or "",
-                "connected": any(p.get("kind") == "wonba-cloud" and p.get("enabled", True) for p in items.values())}
+                "connected": any(p.get("kind") == "wonba-cloud" and p.get("enabled", True) for p in items.values()),
+                "account": self.s.get("cloud.account", "") or "", "unlimited": bool(self.s.get("cloud.unlimited", False))}
+
+    def cloud_login(self, email: str, password: str) -> dict:
+        """Sign this app in to the user's WONBA account, so the app uses that account's daily balance (the owner's
+        account has none). The password goes only to the WONBA server, once; only the sign-in token is kept here."""
+        from .client import LLMError, http_json
+        from .levels import LEVELS
+        email = (email or "").strip()
+        if not email or not password:
+            return {"ok": False, "error": "اكتب الإيميل وكلمة المرور"}
+        if not self.cloud_status()["connected"]:
+            r = self.connect_cloud()
+            if not r.get("ok"):
+                return r
+        root = (self.s.get("cloud.server", "") or "").rstrip("/")
+        try:
+            d = http_json("POST", root + "/api/auth/login", {"email": email, "password": password}, timeout=20)
+        except LLMError as e:
+            msg = str(e)
+            if " 401 " in msg or "HTTP 401" in msg:
+                return {"ok": False, "error": "الإيميل أو كلمة المرور غير صحيحة"}
+            return {"ok": False, "error": f"تعذّر تسجيل الدخول: {msg[:200]}"}
+        token = str((d or {}).get("token") or "")
+        if not token:
+            return {"ok": False, "error": "الخادم لم يرسل رمز الدخول"}
+        for lid in LEVELS:
+            if f"wonba-{lid}" in self._cfg()["items"]:
+                self.set_key(f"wonba-{lid}", token)
+        me = {}
+        try:
+            me = http_json("GET", root + "/api/auth/me", headers={"authorization": f"Bearer {token}"}, timeout=15) or {}
+        except LLMError:
+            pass
+        account = str((d or {}).get("email") or email)
+        self.s.set("cloud.account", account)
+        self.s.set("cloud.unlimited", bool(me.get("unlimited")))
+        self.app.audit.record("cloud_login", account=account)
+        try:
+            self.app.llm = self.client("chat")
+        except Exception:  # noqa: BLE001
+            pass
+        return {"ok": True, "account": account, "unlimited": bool(me.get("unlimited")), "usage": me.get("usage")}
+
+    def cloud_logout(self) -> dict:
+        from .levels import LEVELS
+        for lid in LEVELS:
+            if f"wonba-{lid}" in self._cfg()["items"]:
+                self.set_key(f"wonba-{lid}", "")
+        self.s.set("cloud.account", "")
+        self.s.set("cloud.unlimited", False)
+        self.app.audit.record("cloud_logout")
+        try:
+            self.app.llm = self.client("chat")
+        except Exception:  # noqa: BLE001
+            pass
+        return {"ok": True}
 
     def discover_cloud(self, timeout: float = 6) -> str:
         """The server's address, published by its deploy (site/server.json). '' when offline or not deployed yet."""

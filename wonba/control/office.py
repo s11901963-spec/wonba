@@ -91,7 +91,10 @@ class OfficeApps:
             return {"ok": True, "kind": "pptx", "slides": len(pr.slides), "bytes": path.stat().st_size}
         return {"ok": path.is_file(), "kind": ext.lstrip("."), "bytes": path.stat().st_size if path.is_file() else 0}
 
-    def _window_for(self, path: Path, wait: float = 30.0) -> str | None:
+    ASK_APP = re.compile(r"select an app|how do you want to open|open with|choose an app|اختر تطبيق|كيف تريد فتح|فتح باستخدام", re.I)
+
+    def _window_for(self, path: Path, wait: float = 30.0):
+        """The title of the window showing this file, or ('ask', title) when the system asks which program to use."""
         desk = getattr(self.app, "desktop", None)
         if desk is None:
             return None
@@ -100,8 +103,11 @@ class OfficeApps:
         while time.time() < end:
             try:
                 for w in desk.window_list(60)["windows"]:
-                    if stem in (w.get("title") or "").lower():
-                        return w.get("title")
+                    t = w.get("title") or ""
+                    if stem in t.lower():
+                        return t
+                    if self.ASK_APP.search(t):
+                        return ("ask", t, w.get("handle"))
             except Exception:  # noqa: BLE001
                 return None
             time.sleep(0.5)
@@ -123,6 +129,13 @@ class OfficeApps:
         except OSError as e:
             return {"opened": False, "why": f"no program is set to open {path.suffix} files: {e}"}
         title = self._window_for(path)
+        if isinstance(title, tuple):                  # the system asks which program: none is set for this type
+            try:
+                self.app.desktop.window_manage("close", handle=title[2])   # the dialog this call itself opened
+            except Exception:  # noqa: BLE001
+                pass
+            return {"opened": False, "window": None,
+                    "why": f"no program on this computer opens {path.suffix} files (the system asked: {title[1]!r})"}
         return {"opened": bool(title), "window": title,
                 **({} if title else {"why": f"no window showing {path.name} appeared"})}
 

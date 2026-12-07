@@ -23,6 +23,7 @@ import io
 import json
 import os
 import re
+import sys
 import threading
 import time
 import uuid
@@ -72,7 +73,10 @@ Actions and fields:
 - click | double_click | right_click | move: "target" = an id from the list (best), or {"x":..,"y":..} in screen
   pixels, or the visible text to click (string).
 - drag: "target" and "to" (id or {"x","y"}).   scroll: "amount" (positive = up, negative = down), optional "target".
-- type: "text"; optional "target" to click first.   key: "keys", e.g. "enter", "ctrl+s", "alt+f4", "tab", "escape".
+- type: "text"; optional "target" to click first; "replace": true selects all the field's text first so the
+  typed text replaces it.   key: "keys", e.g. "enter", "ctrl+s", "ctrl+a", "alt+f4", "tab", "escape" (shortcuts always
+  go in a key action, never in type).
+- Write a target id as a plain number: "target": 5 (not "[5]").
 - focus_window | close_window: "window" = part of the window title.
 - open_app: "app" = a program name (notepad, calc, excel, winword, powerpnt, chrome, msedge, code, explorer, mspaint).
 - wait: "seconds" (max 10).
@@ -670,7 +674,13 @@ class ComputerUse:
     def _element(self, target, obs):
         if isinstance(target, bool) or target is None:
             return None
-        if isinstance(target, (int, float)) or (isinstance(target, str) and target.strip().isdigit()):
+        if isinstance(target, str):                     # models also write "[5]", "#5", "id 5", "element 5"
+            m = re.fullmatch(r"\s*(?:\[\s*(\d+)\s*\]|#\s*(\d+)|(?:id|element|elem)\s*[:#]?\s*(\d+)|(\d+))\s*", target, re.I)
+            if m:
+                target = int(next(g for g in m.groups() if g))
+        if isinstance(target, dict) and "id" in target and "x" not in target:
+            target = target["id"]
+        if isinstance(target, (int, float)):
             n = int(target)
             return next((e for e in obs["elements"] if e["id"] == n), None)
         if isinstance(target, str):
@@ -709,6 +719,11 @@ class ComputerUse:
 
     def _do(self, run, act, obs, ctx) -> dict:
         a = act["action"]
+        if a == "type" and re.fullmatch(r"\s*((ctrl|control|alt|shift|win|cmd)\s*\+\s*)+[\w]+\s*|\s*(enter|tab|escape|esc)\s*",
+                                        str(act.get("text") or ""), re.I):
+            act["keys"] = str(act["text"]).strip().lower().replace(" ", "")   # a shortcut written as text:
+            act["action"] = a = "key"                                          # press it, never type the words
+            act.pop("text", None)
         run["_label"], run["_password"] = "", False
         if a == "wait":
             secs = max(0.2, min(float(act.get("seconds") or 1), 10.0))
@@ -740,6 +755,11 @@ class ComputerUse:
             text = str(act.get("text") or "")
             if not text:
                 return {"ok": False, "status": "invalid", "error": "nothing to type"}
+            if act.get("replace"):                  # replace what the field holds instead of adding to it
+                sel = self._tool(ctx, "key_press", {"keys": "command+a" if os.name != "nt" and sys.platform == "darwin" else "ctrl+a"})
+                if not sel["ok"]:
+                    return sel
+                time.sleep(0.15)
             return self._tool(ctx, "keyboard_type", {"text": text})
         if a == "key":
             keys = str(act.get("keys") or "").strip()

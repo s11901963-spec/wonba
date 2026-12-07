@@ -28,6 +28,15 @@ jobs:
       - name: Spreadsheet to the Desktop, opened and read back
         continue-on-error: true
         run: python scripts/office_e2e.py
+      - name: A throwaway test account (its own daily balance)
+        if: ${{ inputs.live != '' }}
+        shell: bash
+        run: |
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          EMAIL="e2e-$(date +%s)-$RANDOM@example.com"; PASS="E2e-pass-$RANDOM-$RANDOM-x"
+          echo "::add-mask::$PASS"
+          curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" -o /dev/null -w 'signup HTTP %{http_code}\n'
+          echo "WONBA_E2E_EMAIL=$EMAIL" >> "$GITHUB_ENV"; echo "WONBA_E2E_PASSWORD=$PASS" >> "$GITHUB_ENV"
       - name: Live run (the server model chooses every step)
         if: ${{ inputs.live != '' }}
         continue-on-error: true

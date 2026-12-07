@@ -387,3 +387,27 @@ class OfficeTests(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertTrue(r["read_back"]["ok"])
         self.assertIn("error", r)
+
+
+class ModelMistakeTests(unittest.TestCase):
+    def setUp(self):
+        self.app = make_app(approve=lambda req: (True, "once"))
+        self.app.settings.data.setdefault("computer", {}).update({"step_delay": 0.0, "recover_delay": 0.05})
+        self.fake = FakeScreen(Path(self.app._tmp))
+        patch_desktop(self.app, self.fake)
+
+    def tearDown(self):
+        cleanup(self.app)
+
+    def test_bracketed_ids_shortcuts_typed_as_text_and_replace(self):
+        r = self.app.computer.start("g", "supervised", approved=True, wait=True, timeout=30, planner=scripted([
+            lambda o: {"action": "click", "target": "[%d]" % by_label("Save")(o), "expect": {"window": "Saved"}},
+            lambda o: {"action": "type", "text": "ctrl+s"},
+            {"action": "type", "text": "new", "replace": True},
+            {"action": "fail", "summary": "end"}]))
+        run = self.app.computer.runs[r["id"]]
+        self.assertTrue(run["steps"][0]["result"]["ok"], run["steps"][0]["outcome"])      # "[1]" found the element
+        self.assertIn(("keys", ["ctrl", "s"]) if False else ("keys", "ctrl+s"), self.fake.calls)
+        self.assertNotIn(("type", "ctrl+s"), self.fake.calls)                             # never typed as words
+        i = self.fake.calls.index(("type", "new"))
+        self.assertEqual(self.fake.calls[i - 1], ("keys", "ctrl+a"))                      # replace selects first

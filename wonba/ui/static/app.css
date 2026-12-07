@@ -81,3 +81,5 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}td,th{bord
 .cu-steps{max-height:420px;overflow:auto;padding-inline-start:18px;margin:6px 0 0}
 .cu-steps li{margin-bottom:8px}.cu-shot{display:block;width:100%;max-width:320px;margin-top:4px;border:1px solid var(--line);border-radius:6px;cursor:zoom-in}
 .cu-alert{color:var(--warn,#c90)}
+
+.acct{margin-top:8px;text-align:start}.acct summary{cursor:pointer}.acct input{display:block;width:100%;margin:4px 0}

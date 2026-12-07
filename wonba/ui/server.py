@@ -432,6 +432,22 @@ def _setup_cloud(h, q, b):
     return m.connect_cloud(server)
 
 
+@route("POST", r"/api/setup/cloud-login")
+def _setup_cloud_login(h, q, b):
+    m = h.app.models
+    if m is None:
+        raise ModuleMissing("models")
+    return m.cloud_login(str(b.get("email") or ""), str(b.get("password") or ""))
+
+
+@route("POST", r"/api/setup/cloud-logout")
+def _setup_cloud_logout(h, q, b):
+    m = h.app.models
+    if m is None:
+        raise ModuleMissing("models")
+    return m.cloud_logout()
+
+
 @route("POST", r"/api/setup/keys")
 def _setup_keys(h, q, b):
     """The owner's own keys (OrcaRouter, Google): stored in the local secrets file only, never sent back."""

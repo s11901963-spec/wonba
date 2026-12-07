@@ -5,8 +5,8 @@ compatibility_date = "2026-11-01"
 [vars]
 # Pages that may call this server (the GitHub Pages site and local testing)
 ALLOWED_ORIGINS = "https://s11901963-spec.github.io,https://wonba.s11901963.workers.dev,https://wonba-ai.pages.dev,http://localhost:8788,http://127.0.0.1:8788"
-# the owner's own account (signed in with this e-mail) has no daily limit; only the SHA-256 of the e-mail (url-safe base64) is kept here
-OWNER_EMAILS_SHA256 = "t1cPn8lDrkTc-_f6Oiyv6FRWNALzf3IJqr9uQgUxCn0"
+# the owner's own accounts (signed in with these e-mails) have no daily limit; only the SHA-256 of each e-mail (url-safe base64) is kept here
+OWNER_EMAILS_SHA256 = "t1cPn8lDrkTc-_f6Oiyv6FRWNALzf3IJqr9uQgUxCn0,y9OXq-cOTHVfKvatSyMUFBK86cz4UsfvrU2ziSOfAtk,LsvwBx-_ZKVUcqWNIZPvHzM2MBFDeabQ2eFGlVEamSw,DOZjCaNndCgh88-CWtNKr7p4fNGJgvbwYV7yy8nYjD8,YeD8Xapz_oUjcRzof6Iwnbmk7KcByF3Tgl8qE6uynbg,3y2ETOyA-i9czT_cgYYVdmhaqppvRVLEgu2BVcaZ7Ws,WoefDMYrDhpYUYbNW1HBsWxdP-0IZ3vjnx6VY0wZpvk,zykRYEVLR2CdWuGPcn8cnZ9fRE5jKDXlSBqVMw1Le_Y,vmUTqN_DYKuPk36RjlfzRUoCvmCFB4ZXfTaq5jUCf38"
 
 # the database: SQLite inside a Durable Object (needs only the Workers Scripts permission, free plan)
 [[durable_objects.bindings]]

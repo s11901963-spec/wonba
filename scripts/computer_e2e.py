@@ -164,6 +164,9 @@ def main():
         print("cloud:", json.dumps(c, ensure_ascii=False), flush=True)
         if not c.get("ok"):
             sys.exit(2)
+        if os.environ.get("WONBA_E2E_EMAIL"):          # a test account: its daily balance instead of the visitors' one
+            li = app.models.cloud_login(os.environ["WONBA_E2E_EMAIL"], os.environ.get("WONBA_E2E_PASSWORD", ""))
+            print("account:", json.dumps({k: li.get(k) for k in ("ok", "account", "unlimited", "error")}, ensure_ascii=False), flush=True)
     t0 = time.time()
     r = app.computer.start(goal, args.mode, level=level, planner=plan, approved=True,
                            max_steps=int(args.max_steps) if args.max_steps else (20 if args.live else 14))

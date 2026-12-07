@@ -614,6 +614,8 @@ async function loadSetup() {
   const j = r.job || {}, running = j.state === "running";
   $("#setup").classList.toggle("hidden", !!r.ready && !running && !setupForced);
   const c = r.cloud || {};
+  if (c.account) { setSt("#acct-st", `✅ مسجّل باسم ${c.account}${c.unlimited ? " — حساب المالك، بدون حد" : ""}`, "ok"); $("#acct-in").classList.add("hidden"); $("#acct-out").classList.remove("hidden"); }
+  else { $("#acct-in").classList.remove("hidden"); $("#acct-out").classList.add("hidden"); if (!$("#acct-st").textContent) setSt("#acct-st", "بدون تسجيل: حد الزوار اليومي.", ""); }
   if (c.connected) setSt("#cloud-st", "✅ متصل بخوادم WONBA", "ok");
   else if (r.cloud_trying) setSt("#cloud-st", "… أبحث عن الخادم");
   else setSt("#cloud-st", c.server ? "الخادم لا يرد الآن" : "الخادم غير متاح بعد", "bad");
@@ -646,6 +648,14 @@ $("#btn-cloud").onclick = async () => {
   setSt("#cloud-st", r.ok ? "✅ متصل بخوادم WONBA" : (r.error || "تعذّر الاتصال"), r.ok ? "ok" : "bad");
   if (r.ok) { setupForced = false; loadSetup(); }
 };
+$("#btn-acct").onclick = async () => {
+  setSt("#acct-st", "… جارِ تسجيل الدخول");
+  const r = await api("POST", "/api/setup/cloud-login", { email: $("#acct-email").value.trim(), password: $("#acct-pass").value });
+  $("#acct-pass").value = "";
+  setSt("#acct-st", r.ok ? `✅ مسجّل باسم ${r.account}${r.unlimited ? " — حساب المالك، بدون حد" : ""}` : (r.error || "تعذّر تسجيل الدخول"), r.ok ? "ok" : "bad");
+  if (r.ok) loadSetup();
+};
+$("#btn-acct-out").onclick = async () => { await api("POST", "/api/setup/cloud-logout", {}); setSt("#acct-st", "سجّلت الخروج: حد الزوار اليومي.", ""); loadSetup(); };
 $("#btn-local").onclick = async () => {
   const r = await api("POST", "/api/setup/local", {});
   if (!r.ok) setSt("#local-st", r.error || "تعذّر البدء", "bad");
