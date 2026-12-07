@@ -396,7 +396,8 @@ $("#gen-improve").onclick = async () => {
 /* ---------------- Evolution lab: measure -> weaknesses -> candidates -> experiment -> your approval ---------------- */
 const EVO = { data: null, timers: {}, suites: {}, kinds: {} };
 const EVO_STATUS = { production: "🟢 في العمل الفعلي", candidate: "مرشّح", archived: "مؤرشف" };
-const EVO_VERDICT = { better: "✅ أفضل (مؤكد)", maybe_better: "🟡 أفضل غير مؤكد", not_better: "➖ ليس أفضل", regression: "🔻 تراجع" };
+const EVO_VERDICT = { better: "✅ أفضل (مؤكد)", maybe_better: "🟡 أفضل غير مؤكد", not_better: "➖ ليس أفضل", regression: "🔻 تراجع",
+  inconclusive: "⚠ غير حاسم (أخطاء اتصال)" };
 const EVO_JOB = { eval: "تقييم", propose: "اقتراح تحسينات", experiment: "تجربة مقارنة", promote: "اعتماد (ينتظر موافقتك)", rollback: "استرجاع (ينتظر موافقتك)",
   check: "فحص تراجع", dataset: "موافقة على بيانات", train: "تدريب" };
 function evoKind(k) { return el("span", "evo-kind " + k, (EVO.kinds[k] || k).split(" — ")[0]); }
@@ -434,7 +435,7 @@ function evoJobs(jobs) {
     if (j.status === "done" && res.next) li.appendChild(el("div", "small", res.next));
     if (j.status === "done" && res.candidates) li.appendChild(el("span", "small", ` · ${res.candidates.length} إصدارات مرشّحة جديدة في سجل الإصدارات`));
     if (j.status === "running" && ["promote", "rollback", "dataset"].includes(j.kind)) {
-      const go = el("button", "primary", "⚠ وافق أو ارفض (تبويب المحادثة)"); go.onclick = () => openTab("chat"); li.appendChild(go);
+      li.appendChild(el("span", "bad", " ⚠ بانتظار موافقتك في لوحة الموافقات أسفل الشاشة"));
     } else if (j.status === "running") { const c = el("button", "", "إلغاء"); c.onclick = () => api("POST", `/api/evolution/job/${j.id}/cancel`, {}); li.appendChild(c); }
     if (j.status === "running") evoWatch(j.id);
     ul.appendChild(li);
@@ -473,6 +474,7 @@ async function evoRun(id) {
   r.weaknesses.weakest.forEach(w => {
     const d = el("div", "md"); d.dir = "auto";
     d.appendChild(el("b", "", `${w.suite_ar}: ${w.score}/100`));
+    if (w.errors) d.appendChild(el("div", "muted small", `(${w.errors} سؤال ما رد عليه الخادم — مستبعد من الدرجة)`));
     if (w.weak_tags.length) d.appendChild(el("div", "small", "الأضعف: " + w.weak_tags.map(([t, v]) => `${t} ${v}`).join(" · ")));
     w.failures.forEach(f => d.appendChild(el("div", "muted small", `✗ ${f.id} ${f.tag ? "(" + f.tag + ")" : ""}: ${f.error || f.note || ""} ${f.answer ? "← " + f.answer.slice(0, 120) : ""}`)));
     box.appendChild(d);
@@ -548,7 +550,9 @@ function evoChecks(cs) {
     const li = el("li", c.regression ? "bad" : "");
     const what = c.note ? "📏 أول قياس: صار هو المرجع لهذا الإصدار" : c.regression ? "🔻 تراجع في " + Object.keys(c.drops || {}).map(s => EVO.suites[s] || s).join("، ") +
       (c.restore && c.restore.restored ? ` — رُجّع تلقائياً للإصدار ${c.restore.to}` : c.restore && c.restore.recommend ? ` — يُنصح باسترجاع الإصدار ${c.restore.recommend}` : "") : "✅ لا تراجع";
-    li.append(el("b", "", `الإصدار ${c.production}: `), el("span", "", what + " "), el("span", "muted", `(${new Date(c.t * 1000).toLocaleString()})`));
+    const w = el("span", "", what + " "), when = el("span", "muted", `(${new Date(c.t * 1000).toLocaleString()})`);
+    w.dir = "rtl"; when.dir = "ltr";                       // keep the version number next to its words
+    li.append(el("b", "", `الإصدار ${c.production}: `), w, when);
     ul.appendChild(li);
   });
 }

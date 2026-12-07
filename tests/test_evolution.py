@@ -91,11 +91,30 @@ class StandIn:
         return ChatResult(content="?")
 
 
+class Flaky(StandIn):
+    """The stand-in behind a busy server: every `every`-th call fails like the server's rate limit."""
+
+    def __init__(self, every=3, daily=False, **kw):
+        super().__init__(**kw)
+        self.every, self.daily = every, daily
+
+    def chat(self, messages, **kw):
+        from wonba.llm.client import LLMError
+        self.calls += 1
+        if self.daily:
+            raise LLMError("HTTP 429 from server: انتهى رصيدك اليومي")
+        if self.calls % self.every == 0:
+            raise LLMError("HTTP 429 from https://wonba-api/api/chat: busy")
+        self.calls -= 1
+        return super().chat(messages, **kw)
+
+
 class EvolutionTests(unittest.TestCase):
     def setUp(self):
         self.asked = []
         self.answer = True
         self.app = make_app(approve=lambda req: (self.asked.append(req) or self.answer, "once"))
+        self.app.settings.set("evolution.retry_waits", [0, 0])
         self.lab = self.app.evolution
 
     def tearDown(self):
@@ -247,6 +266,36 @@ class EvolutionTests(unittest.TestCase):
         self.assertTrue(any(c["config"]["memory_k"] > 4 for c in cands))
         self.assertFalse(any("تعليمات محسّنة" in c["note"] for c in cands))
 
+    def test_server_errors_are_retried_and_never_count_as_wrong_answers(self):
+        self.app.llm = Flaky(every=2)                                     # every 2nd call is "busy": the retry gets it
+        run = self.lab.evaluate("v1", ["tools", "reasoning"], "test")
+        self.assertEqual(run["errors"], 0)
+        self.assertEqual(run["suites"]["tools"]["score"], 100.0)
+        self.app.settings.set("evolution.retry_waits", [])               # no retries: errors stay, but are left out
+        run2 = self.lab.evaluate("v1", ["tools", "reasoning"], "test")
+        self.assertGreater(run2["errors"], 0)
+        self.assertEqual(run2["suites"]["tools"]["score"], 100.0)         # counted only over real answers
+        self.assertLess(run2["suites"]["tools"]["n_valid"], run2["suites"]["tools"]["n"])
+        w = self.lab.weaknesses(run2["id"])
+        self.assertFalse(any(f["error"] for x in w["weakest"] for f in x["failures"]))
+        cand = self.lab.register("agent", self.lab.version("v1")["config"], "same as v1")
+        self.app.llm = Flaky(every=2)
+        rb = self.lab.evaluate(cand["id"], ["tools", "reasoning"], "test")
+        c = self.lab.compare(run2["id"], rb["id"])
+        self.assertNotEqual(c["verdict"], "regression")                  # errors on one side are not a regression
+        self.assertEqual(c["losses"], 0)
+        self.assertGreater(c["excluded"], 0)
+
+    def test_all_errors_is_inconclusive_and_daily_limit_stops(self):
+        self.app.llm = Flaky(daily=True)
+        a = self.lab.evaluate("v1", ["tools", "reasoning"], "test")
+        self.assertIn("daily", a["stopped"])
+        self.assertEqual(a["suites"]["tools"]["n"], 1)                    # stopped at the first refusal
+        self.assertNotIn("reasoning", a["suites"])
+        b = self.lab.evaluate("v1", ["tools"], "test")
+        c = self.lab.compare(a["id"], b["id"])
+        self.assertEqual(c["verdict"], "inconclusive")
+
     def test_first_check_sets_the_baseline(self):
         self.app.llm = StandIn()
         chk = self.lab.regression_check(["tools"], limit=4)
@@ -300,18 +349,24 @@ class EvolutionTests(unittest.TestCase):
         self.assertEqual(len(ex.read_text(encoding="utf-8").splitlines()), 2)
 
     # ---------------------------------------------------------------- continuous evaluation and the API
-    def test_schedule_tick_runs_a_short_check_once(self):
+    def test_schedule_waits_for_a_first_measurement_then_checks_once_a_day(self):
         self.app.llm = StandIn()
         self.lab.set_options(check_hours=24, check_limit=2)
-        job = self.lab._tick()
+        self.assertIsNone(self.lab._tick())                              # never measured: the lab spends nothing by itself
+        self.assertEqual(self.app.llm.calls, 0)
+        self.lab.regression_check(["tools"], limit=2)                    # the user measures once
+        self.assertIsNone(self.lab._tick())                              # measured just now
+        later = time.time() + 25 * 3600
+        job = self.lab._tick(now=later)
         self.assertIsNotNone(job)
-        self.assertIsNone(self.lab._tick())                              # not again before 24 hours
         end = time.time() + 60
         while job["status"] == "running" and time.time() < end:
             time.sleep(0.1)
         self.assertEqual(job["status"], "done", job.get("error"))
+        self.assertFalse(job["result"]["regression"])
+        self.assertIsNone(self.lab._tick(now=later + 60))               # not again the same day
         self.lab.set_options(check_hours=0)
-        self.assertIsNone(self.lab._tick(now=time.time() + 10 ** 6))
+        self.assertIsNone(self.lab._tick(now=later + 10 ** 6))
 
     def test_api_routes(self):
         from test_ui import req

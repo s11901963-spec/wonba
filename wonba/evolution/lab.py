@@ -66,6 +66,10 @@ def load_suite(name: str) -> tuple[list, str]:
     return [json.loads(x) for x in raw.splitlines() if x.strip()], hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
+TRANSIENT = re.compile(r"HTTP (429|5\d\d)|timed? ?out|Connection|Temporary|Remote end closed|EOF occurred", re.I)
+DAILY_LIMIT = re.compile(r"اليومي|daily limit", re.I)
+
+
 def regressed(delta: float, wins: int, losses: int, tol: float) -> bool:
     """A drop counts as a regression when it is larger than the tolerance AND at least two more items got worse than
     got better (one flipped item on a small suite is noise, not a regression)."""
@@ -289,12 +293,23 @@ class EvolutionLab:
                 if job is not None and job.get("cancel"):
                     break
                 t0 = _now()
-                try:
-                    score, answer, note = getattr(self, f"_eval_{s}")(it, cfg, llm)
-                    err = ""
-                except Exception as e:  # noqa: BLE001
-                    score, answer, note, err = 0.0, "", "", f"{type(e).__name__}: {str(e)[:200]}"
-                    run["errors"] += 1
+                waits = list(self.app.settings.get("evolution.retry_waits", [8, 25]) or [])
+                while True:
+                    try:
+                        score, answer, note = getattr(self, f"_eval_{s}")(it, cfg, llm)
+                        err = ""
+                        break
+                    except Exception as e:  # noqa: BLE001
+                        err = f"{type(e).__name__}: {str(e)[:200]}"
+                        if TRANSIENT.search(err) and not DAILY_LIMIT.search(err) and waits:
+                            time.sleep(float(waits.pop(0)))   # busy or rate-limited server: wait and ask again
+                            run["calls"] += 1
+                            continue
+                        score, answer, note = 0.0, "", ""
+                        run["errors"] += 1
+                        break
+                if err and DAILY_LIMIT.search(err):
+                    run["stopped"] = "the account's daily balance is used up"
                 run["calls"] += s != "memory"
                 pace = float(self.app.settings.get("evolution.pace_seconds", 0) or 0)
                 if pace and s != "memory":
@@ -305,13 +320,19 @@ class EvolutionLab:
                 if job is not None:
                     job["progress"] = round(done / max(1, total_items), 3)
                     job["now"] = f"{SUITE_AR[s]} {done}/{total_items}"
-            n = max(1, len(res))
+                if run.get("stopped"):
+                    break
+            ok = [r for r in res if not r["error"]]           # answers the model actually gave
             tags: dict = {}
-            for r in res:
+            for r in ok:
                 tags.setdefault(r["tag"], []).append(r["score"])
-            run["suites"][s] = {"score": round(100 * sum(r["score"] for r in res) / n, 1), "n": len(res), "dataset": sha,
+            run["suites"][s] = {"score": round(100 * sum(r["score"] for r in ok) / max(1, len(ok)), 1), "n": len(res),
+                                "n_valid": len(ok), "errors": len(res) - len(ok), "dataset": sha,
                                 "by_tag": {k: round(100 * sum(v) / len(v), 1) for k, v in tags.items()}, "items": res}
-        run["overall"] = round(sum(x["score"] for x in run["suites"].values()) / max(1, len(run["suites"])), 1)
+            if run.get("stopped"):
+                break
+        scored = [x["score"] for x in run["suites"].values() if x["n_valid"]]
+        run["overall"] = round(sum(scored) / max(1, len(scored)), 1)
         run["finished"] = _now()
         (self.dir / "runs" / f"{rid}.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
         if vid:
@@ -403,11 +424,13 @@ class EvolutionLab:
         run = self.run(run_id)
         out = []
         for s, x in run["suites"].items():
-            fails = [i for i in x["items"] if i["score"] < 1]
+            fails = [i for i in x["items"] if i["score"] < 1 and not i.get("error")]   # a server error is not a weakness
             weak_tags = sorted(x["by_tag"].items(), key=lambda kv: kv[1])[:3]
             out.append({"suite": s, "suite_ar": SUITE_AR[s], "score": x["score"], "weak_tags": weak_tags,
+                        "errors": x.get("errors", 0), "n_valid": x.get("n_valid", x["n"]),
                         "failures": [{"id": i["id"], "tag": i["tag"], "answer": i["answer"][:160], "note": i["note"], "error": i["error"]}
                                      for i in fails[:5]]})
+        out = [w for w in out if w["n_valid"]]
         out.sort(key=lambda w: w["score"])
         return {"run": run_id, "overall": run["overall"], "weakest": out}
 
@@ -468,7 +491,7 @@ class EvolutionLab:
         try:
             prod = self.production()
             dev = self.evaluate(prod["id"], [suite], split="dev", limit=8)
-            fails = [i for i in dev["suites"][suite]["items"] if i["score"] < 1][:5]
+            fails = [i for i in dev["suites"][suite]["items"] if i["score"] < 1 and not i.get("error")][:5]
             if not fails:
                 return ""
             items = {i["id"]: i for i in load_suite(suite)[0]}
@@ -487,26 +510,35 @@ class EvolutionLab:
     def compare(self, a_run: str, b_run: str) -> dict:
         """Paired comparison of two runs on the same items (production first, candidate second)."""
         A, B = self.run(a_run), self.run(b_run)
-        out = {"a": a_run, "b": b_run, "suites": {}, "wins": 0, "losses": 0, "ties": 0}
-        for s in set(A["suites"]) & set(B["suites"]):
+        out = {"a": a_run, "b": b_run, "suites": {}, "wins": 0, "losses": 0, "ties": 0, "excluded": 0}
+        for s in sorted(set(A["suites"]) & set(B["suites"])):
             if A["suites"][s]["dataset"] != B["suites"][s]["dataset"]:
                 continue
-            ia = {i["id"]: i["score"] for i in A["suites"][s]["items"]}
-            ib = {i["id"]: i["score"] for i in B["suites"][s]["items"]}
+            ia = {i["id"]: i["score"] for i in A["suites"][s]["items"] if not i.get("error")}
+            ib = {i["id"]: i["score"] for i in B["suites"][s]["items"] if not i.get("error")}
+            every = {i["id"] for i in A["suites"][s]["items"]} & {i["id"] for i in B["suites"][s]["items"]}
             common = sorted(set(ia) & set(ib))
             w = sum(1 for i in common if ib[i] > ia[i])
             lo = sum(1 for i in common if ib[i] < ia[i])
-            out["suites"][s] = {"a": A["suites"][s]["score"], "b": B["suites"][s]["score"],
-                                "delta": round(B["suites"][s]["score"] - A["suites"][s]["score"], 1), "n": len(common),
-                                "wins": w, "losses": lo, "p": round(sign_test(w, lo), 3)}
-            out["wins"] += w
-            out["losses"] += lo
-            out["ties"] += len(common) - w - lo
-        out["delta"] = round(sum(x["delta"] for x in out["suites"].values()) / max(1, len(out["suites"])), 1)
+            a = round(100 * sum(ia[i] for i in common) / max(1, len(common)), 1)
+            b = round(100 * sum(ib[i] for i in common) / max(1, len(common)), 1)
+            valid = len(common) >= max(1, (len(every) + 1) // 2)    # at least half the items answered on both sides
+            out["suites"][s] = {"a": a, "b": b, "delta": round(b - a, 1), "n": len(common), "excluded": len(every) - len(common),
+                                "wins": w, "losses": lo, "p": round(sign_test(w, lo), 3), "valid": valid}
+            out["excluded"] += len(every) - len(common)
+            if valid:
+                out["wins"] += w
+                out["losses"] += lo
+                out["ties"] += len(common) - w - lo
+        judged = {s: x for s, x in out["suites"].items() if x["valid"]}
+        out["delta"] = round(sum(x["delta"] for x in judged.values()) / max(1, len(judged)), 1)
         out["p"] = round(sign_test(out["wins"], out["losses"]), 3)
         tol = float(self.app.settings.get("evolution.tolerance", 5) or 5)
-        out["regressions"] = [s for s, x in out["suites"].items() if regressed(x["delta"], x["wins"], x["losses"], tol)]
-        if out["regressions"]:
+        out["regressions"] = [s for s, x in judged.items() if regressed(x["delta"], x["wins"], x["losses"], tol)]
+        out["not_judged"] = [s for s, x in out["suites"].items() if not x["valid"]]
+        if not judged:
+            out["verdict"] = "inconclusive"
+        elif out["regressions"]:
             out["verdict"] = "regression"
         elif out["delta"] > 0 and out["p"] < 0.05:
             out["verdict"] = "better"
@@ -633,10 +665,12 @@ class EvolutionLab:
         for s in suites:
             if s not in base["suites"]:
                 continue
-            ia = {i["id"]: i["score"] for i in base["suites"][s]["items"]}
-            ib = {i["id"]: i["score"] for i in run["suites"][s]["items"]}
+            ia = {i["id"]: i["score"] for i in base["suites"][s]["items"] if not i.get("error")}
+            ib = {i["id"]: i["score"] for i in run["suites"][s]["items"] if not i.get("error")}
             common = sorted(set(ia) & set(ib))
-            if not common:
+            asked = {i["id"] for i in run["suites"][s]["items"]} & {i["id"] for i in base["suites"][s]["items"]}
+            if not common or len(common) < max(1, (len(asked) + 1) // 2):
+                out.setdefault("not_judged", []).append(s)      # too many connection errors to judge this part
                 continue
             a = round(100 * sum(ia[i] for i in common) / len(common), 1)
             b = round(100 * sum(ib[i] for i in common) / len(common), 1)
@@ -810,7 +844,8 @@ class EvolutionLab:
         cand = self.version(exp["candidate"])
         prod = self.version(exp["production"])
         verdict = {"better": "أفضل بفرق مؤكد إحصائياً", "maybe_better": "أفضل لكن الفرق غير مؤكد (عينة صغيرة)",
-                   "not_better": "ليس أفضل", "regression": "تراجع في: " + ", ".join(SUITE_AR.get(s, s) for s in c["regressions"])}[c["verdict"]]
+                   "not_better": "ليس أفضل", "inconclusive": "غير حاسم: أخطاء اتصال كثيرة، لازم يُعاد القياس",
+                   "regression": "تراجع في: " + ", ".join(SUITE_AR.get(s, s) for s in c["regressions"])}[c["verdict"]]
         lines = [f"# تقرير تجربة {eid}", "",
                  f"- **المرشّح:** {cand['id']} — {cand['note']}", f"- **نوع التغيير:** {cand['kind_ar']}",
                  (f"- **الإنتاج الحالي:** {prod['id']} — {prod['kind_ar']}" if exp.get("baseline_is_production", True) else
@@ -820,7 +855,11 @@ class EvolutionLab:
                  f"- **النتيجة:** {verdict} (الفرق المتوسط {c['delta']:+} نقطة، p={c['p']}، فوز {c['wins']} / خسارة {c['losses']} / تعادل {c['ties']})",
                  "", "| القسم | الإنتاج | المرشّح | الفرق | فوز/خسارة | p |", "|---|---|---|---|---|---|"]
         for s, x in c["suites"].items():
-            lines.append(f"| {SUITE_AR.get(s, s)} | {x['a']} | {x['b']} | {x['delta']:+} | {x['wins']}/{x['losses']} | {x['p']} |")
+            lines.append(f"| {SUITE_AR.get(s, s)}{'' if x.get('valid', True) else ' (لم يُحكم: أخطاء اتصال)'} | {x['a']} | {x['b']} | "
+                         f"{x['delta']:+} | {x['wins']}/{x['losses']} | {x['p']} |")
+        if c.get("excluded"):
+            lines += ["", f"استُبعد {c['excluded']} عنصر لأن الخادم ما رد عليها (ضغط أو حدود طلبات) — هذي مو أخطاء النموذج، "
+                          "والمقارنة على العناصر اللي جاوب عليها الطرفين فقط."]
         honest = ("هذا تدريب أوزان حقيقي: النموذج المرشّح له أوزان جديدة." if cand["kind"] == "finetuned" else
                   "هذا ليس تدريباً للنموذج: أوزان النموذج لم تتغير، التغيير في " +
                   ("اختيار نموذج موجود." if cand["kind"] == "model" else
@@ -899,9 +938,15 @@ class EvolutionLab:
         self._sched.start()
 
     def _tick(self, now: float | None = None) -> dict | None:
+        """Re-check production every `check_hours`, counted from its last measurement. Nothing runs until the user has
+        measured production once (the lab never spends the user's model balance on its own before that)."""
         o = self.options()
         now = now or _now()
-        if o["check_hours"] <= 0 or now - o["last_check"] < o["check_hours"] * 3600:
+        prod = self.production()
+        if o["check_hours"] <= 0 or not prod.get("validated_run"):
+            return None
+        last = max([o["last_check"]] + [e.get("t", 0) for e in prod.get("evals") or [] if e.get("split") == "test"])
+        if now - last < o["check_hours"] * 3600:
             return None
         if any(j["status"] == "running" for j in self.jobs.values()):
             return None

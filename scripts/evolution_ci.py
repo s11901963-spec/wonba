@@ -27,7 +27,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="items per suite (0 = the whole test split)")
     ap.add_argument("--candidates", type=int, default=3, help="experiments to run at most")
     ap.add_argument("--out", default="shots")
-    ap.add_argument("--pace", type=float, default=1.2, help="seconds between model calls")
+    ap.add_argument("--pace", type=float, default=3.0, help="seconds between model calls (keeps the shared server responsive)")
     ap.add_argument("--reuse-baseline", action="store_true",
                     help="compare candidates with today's baseline run instead of measuring production again (fewer calls)")
     args = ap.parse_args()
@@ -53,8 +53,11 @@ def main():
 
     run = lab.evaluate(prod["id"], list(SUITES), "test", args.limit)
     out["baseline"] = {"run": run["id"], "model": run["model"], "overall": run["overall"], "errors": run["errors"],
-                       "suites": {s: x["score"] for s, x in run["suites"].items()}}
+                       "suites": {s: x["score"] for s, x in run["suites"].items()},
+                       "answered": {s: f"{x['n_valid']}/{x['n']}" for s, x in run["suites"].items()}, "stopped": run.get("stopped", "")}
     print("baseline:", json.dumps(out["baseline"], ensure_ascii=False), flush=True)
+    if run.get("stopped"):
+        print("stopped:", run["stopped"], flush=True)
     w = lab.weaknesses(run["id"])
     out["weakest"] = [{"suite": x["suite"], "score": x["score"], "weak_tags": x["weak_tags"],
                        "failures": [f["id"] + ": " + (f["note"] or f["error"])[:80] for f in x["failures"][:3]]} for x in w["weakest"][:3]]
@@ -69,11 +72,16 @@ def main():
         cmp_ = exp["compare"]
         rec = {"candidate": v["id"], "kind": v["kind"], "note": v["note"], "verdict": cmp_["verdict"], "delta": cmp_["delta"],
                "p": cmp_["p"], "wins": cmp_["wins"], "losses": cmp_["losses"], "regressions": cmp_["regressions"],
-               "suites": {s: {k: x[k] for k in ("a", "b", "delta", "wins", "losses", "p")} for s, x in cmp_["suites"].items()},
+               "excluded": cmp_.get("excluded", 0), "not_judged": cmp_.get("not_judged", []),
+               "suites": {s: {k: x.get(k) for k in ("a", "b", "delta", "wins", "losses", "p", "n", "excluded", "valid")}
+                          for s, x in cmp_["suites"].items()},
                "report": Path(exp["report"]).read_text(encoding="utf-8")}
         out["experiments"].append(rec)
-        print("experiment:", json.dumps({k: rec[k] for k in ("candidate", "kind", "verdict", "delta", "p", "wins", "losses")},
+        print("experiment:", json.dumps({k: rec[k] for k in ("candidate", "kind", "verdict", "delta", "p", "wins", "losses", "excluded")},
                                         ensure_ascii=False), flush=True)
+        if lab.run(exp["runs"][1]).get("stopped"):
+            print("stopped: the account's daily balance is used up", flush=True)
+            break
     out["minutes"] = round((time.time() - t0) / 60, 1)
     out["calls"] = sum(lab.run(r["id"]).get("calls", 0) for r in lab.runs(100))
 
@@ -88,9 +96,10 @@ def main():
     hist_p.write_text(json.dumps(hist[-60:], ensure_ascii=False, indent=1), encoding="utf-8")
     lines = [f"# WONBA EVOLUTION Ω — قياس حقيقي ({out['day']})", "",
              f"- المستوى: **{args.level}** · النموذج: {out['baseline']['model']} · مدة: {out['minutes']} دقيقة · طلبات: {out['calls']}",
-             f"- الدرجة الإجمالية على قسم الاختبار: **{out['baseline']['overall']}/100** (أخطاء اتصال: {out['baseline']['errors']})", "",
-             "| القسم | الدرجة |", "|---|---|"]
-    lines += [f"| {SUITE_AR[s]} | {v} |" for s, v in out["baseline"]["suites"].items()]
+             f"- الدرجة الإجمالية على قسم الاختبار: **{out['baseline']['overall']}/100** (أسئلة ما رد عليها الخادم: {out['baseline']['errors']}، "
+             "مستبعدة من الدرجات)", "",
+             "| القسم | الدرجة | أسئلة جاوب عليها |", "|---|---|---|"]
+    lines += [f"| {SUITE_AR[s]} | {v} | {out['baseline']['answered'][s]} |" for s, v in out["baseline"]["suites"].items()]
     for e in out["experiments"]:
         lines += ["", "---", "", e["report"]]
     (od / "evolution-report.md").write_text("\n".join(lines), encoding="utf-8")

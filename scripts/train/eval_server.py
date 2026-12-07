@@ -123,6 +123,8 @@ def score_file(api: str, token: str, args):
         secs.append(s)
         if len(samples) < 12:
             samples.append({"scenario": e.get("scenario"), "gold": gold, "answer": text[:400], **j})
+        if i <= 2 or (err and total["errors"] <= 3):
+            print(f"answer {i}: {text[:300]!r}", flush=True)
         if i % 10 == 0:
             print(f"{i}/{len(rows)} full={total['full'] / total['n']:.2f} errors={total['errors']}", flush=True)
         time.sleep(1.1)
