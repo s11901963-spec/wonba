@@ -89,6 +89,12 @@ jobs:
           r=$(curl -sS -m 120 -X POST "$URL/api/chat" -H "Content-Type: application/json" \
               -d '{"model":"wonba-medium","messages":[{"role":"user","content":"ابحث في الإنترنت: ما هو رقم الهاتف الموحد لهيئة السوق المالية السعودية؟"}]}')
           echo "search: $(echo "$r" | jq -c '{reply: .choices[0].message.content, error: .error.message}')"
+          # a task with a tool: a real tool call must come back (from the level's model, or from the backup that calls tools)
+          r=$(curl -sS -m 120 -X POST "$URL/api/chat" -H "Content-Type: application/json" -d '{"model":"wonba-medium","max_tokens":300,
+              "messages":[{"role":"user","content":"Create a file named notes.txt with the text hello. Use the tool."}],
+              "tools":[{"type":"function","function":{"name":"write_file","description":"Write a text file","parameters":{"type":"object",
+              "properties":{"path":{"type":"string"},"text":{"type":"string"}},"required":["path","text"]}}}]}')
+          echo "tools: $(echo "$r" | jq -c '{calls: [.choices[0].message.tool_calls[]?.function | {name, arguments}], text: .choices[0].message.content, backup, error: .error.message}')"
       - name: Publish the address for the desktop app (site/server.json)
         if: steps.ready.outputs.ok == 'true'
         working-directory: .

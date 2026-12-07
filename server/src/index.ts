@@ -3,7 +3,7 @@
 // adds one from the site, encrypted (AES-GCM) in D1. Nothing here ever returns a key to a browser.
 import { z } from "zod";
 import { callModel, listGeminiModels, listOpenAIModels, DEFAULT_GEMINI_BASE, failure, tierFromName, TIERS } from "./models";
-import { AI_MODELS, type AiBinding, aiCap, aiRequest, answerText, asCompletion, neuronsUsed, plainMessages, usageOf } from "./fallback";
+import { AI_MODELS, type AiBinding, TOOL_MODELS, aiCap, aiRequest, aiToolRequest, answerText, asCompletion, asToolCompletion, neuronsUsed, plainMessages, toolCallsOf, usageOf } from "./fallback";
 import type { ChatBody, ChatInput, ChatOutcome, ModelKind, ModelRow, Tier } from "./models";
 import { Db, Store } from "./store";
 import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
@@ -309,6 +309,35 @@ async function lastResort(env: Env, tier: Tier, input: ChatInput): Promise<ChatO
   const day = today();
   const used = (await env.DB.prepare("SELECT neurons FROM ai_usage WHERE day = ?").bind(day).first<{ neurons: number }>())?.neurons ?? 0;
   if (used >= aiCap(env.AI_DAILY_NEURONS)) return null;
+  if (input.tools !== undefined && input.tools.length > 0) {
+    // a task: the backup model that calls tools keeps it going (the steps still run on the user's side, with approvals)
+    const req = aiToolRequest(input);
+    const promptChars = JSON.stringify(req).length;
+    for (const m of TOOL_MODELS) {
+      const started = Date.now();
+      let text = "";
+      let calls: ReturnType<typeof toolCallsOf> = [];
+      let error = "";
+      let usage = null;
+      try {
+        const r = await env.AI.run(m.id, req);
+        text = answerText(r);
+        calls = toolCallsOf(r);
+        usage = usageOf(r);
+      } catch (e) {
+        error = String(e instanceof Error ? e.message : e).slice(0, 120);
+      }
+      const ok = text !== "" || calls.length > 0;
+      const spent = error === "" ? neuronsUsed(m, usage, promptChars, text.length + JSON.stringify(calls).length) : 0;
+      await env.DB.prepare("INSERT INTO ai_usage (day, neurons, calls) VALUES (?, ?, 1) ON CONFLICT (day) DO UPDATE SET " +
+        "neurons = ai_usage.neurons + excluded.neurons, calls = ai_usage.calls + 1").bind(day, spent).run();
+      await env.DB.prepare("INSERT INTO model_log (tier, model_id, ok, status, ms, resolved_model, error) VALUES (?, NULL, ?, ?, ?, ?, ?)")
+        .bind(tier, ok ? 1 : 0, ok ? 200 : 502, Date.now() - started, m.id, error || (ok ? "" : "empty")).run();
+      if (ok) {
+        return { ok: true, status: 200, body: asToolCompletion(text, calls, usage), resolvedModel: m.id, ms: Date.now() - started, error: "" };
+      }
+    }
+  }
   const plain = plainMessages(input.messages);
   if (plain.length === 0) return null;
   // this backup has no tools: in a task it says so plainly instead of pretending a step was done
