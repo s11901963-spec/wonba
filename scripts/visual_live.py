@@ -43,7 +43,7 @@ PROMPTS = [
 
 def ask(api, token, level, system, text):
     body = json.dumps({"model": f"wonba-{level}", "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}],
-                       "temperature": 0.3, "max_tokens": 1800}).encode()
+                       "temperature": 0.3, "max_tokens": 4000}).encode()
     h = {"Content-Type": "application/json", "User-Agent": UA}
     if token:
         h["Authorization"] = f"Bearer {token}"
@@ -91,12 +91,12 @@ def main():
             answer, backup = ask(api, token, level, system, text)
             secs = round(time.time() - t0, 1)
             n_err = len(errs)
-            pg.evaluate("([q, a]) => { const m = document.getElementById('m'); m.innerHTML = ''; const d = document.createElement('div'); d.className = 'q'; d.textContent = q; m.append(d);"
+            pg.evaluate("([q, a]) => { WV.note(q, true); const m = document.getElementById('m'); m.innerHTML = ''; const d = document.createElement('div'); d.className = 'q'; d.textContent = q; m.append(d);"
                         " const e = document.createElement('div'); e.className = 'a'; e.innerHTML = WV.render(a); m.append(e); }", [text, answer])
             pg.wait_for_timeout(2500 if "```mermaid" in answer or "```math" in answer else 400)
             drawn = pg.evaluate("""() => { const a = document.querySelector('.a'); const c = s => a.querySelectorAll(s).length;
               return { diagram: c('.wv-diagram svg'), chart: c('.wv-chart'), compare: c('.wv-compare'), steps: c('.wv-steps'), timeline: c('.wv-timeline'),
-                       cards: c('.wv-cards'), tree: c('.wv-tree'), math: c('.katex'), table: c('.wv-table'), failed: c('.wv-fail'), chart_without_source: c('.wv-src.warn') }; }""")
+                       cards: c('.wv-cards'), tree: c('.wv-tree'), math: c('.katex'), imath: c('.wv-imath .katex'), table: c('.wv-table'), failed: c('.wv-fail'), chart_without_source: c('.wv-src.warn') }; }""")
             shot = f"{i:02d}.png"
             pg.locator("#m").screenshot(path=str(OUT / shot))
             rows.append({"n": i, "prompt": text, "planned": kinds, "drawn": {k: v for k, v in drawn.items() if v}, "seconds": secs,
@@ -112,6 +112,7 @@ def main():
                "plain_when_not_planned": sum(1 for r in ok if not r["planned"] and not any(k != "table" for k in r["drawn"])),
                "not_planned": sum(1 for r in ok if not r["planned"]),
                "broken_blocks": sum(r["drawn"].get("failed", 0) for r in ok), "charts_without_source": sum(r["drawn"].get("chart_without_source", 0) for r in ok),
+               "formulas": sum(r["drawn"].get("math", 0) for r in ok),
                "page_errors": sum(len(r["page_errors"]) for r in rows)}
     (OUT / "report.json").write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
     page_html.unlink()

@@ -1029,7 +1029,7 @@ function handle(ev) {
   if (ev.task_id && SPACE.tasks[ev.task_id]) spaceEvent(SPACE.tasks[ev.task_id], ev);
   liveEvent(ev);
   switch (ev.type) {
-    case "user_message": addMsg("user", ev.text); break;
+    case "user_message": addMsg("user", ev.text); window.WV && WV.note(ev.text); break;
     case "assistant_delta": {
       let m = deltas.get(ev.task_id); if (!m) { m = addMsg("", ""); deltas.set(ev.task_id, m); }
       m._raw = (m._raw || "") + (ev.text || "");                // progressive: redraw the growing answer a few times a second
@@ -1042,14 +1042,14 @@ function handle(ev) {
       const m = el("div", "msg tool", `🔧 ${ev.tool} — ${ev.summary || ""} `); m.dir = "auto"; m.appendChild(riskBadges(ev.risk && ev.risk.categories));
       messages.appendChild(m); toolCards.set(ev.call_id, m); messages.scrollTop = messages.scrollHeight; timeline(`${fmtTime(ev.ts)} ▶ ${ev.tool}: ${ev.summary || ""}`); break; }
     case "tool_end": {
-      const m = toolCards.get(ev.call_id); const txt = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`;
+      window.WV && WV.note(ev.preview || ""); const m = toolCards.get(ev.call_id); const txt = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`;
       if (m) { m.classList.add(ev.ok ? "ok" : "err"); const d = el("details"); d.appendChild(el("summary", "", txt)); d.appendChild(el("pre", "small", ev.preview || "")); m.appendChild(d); }
       timeline(`${fmtTime(ev.ts)} ${txt}`, ev.ok ? "" : "muted"); break; }
     case "approval_request": renderApproval(ev.request); addMsg("sys", `⚠ بانتظار موافقتك: ${ev.request.summary}`); break;
     case "approval_resolved": resolveApproval(ev.request_id, ev.status); addMsg("sys", `قرار الموافقة: ${ev.status} (${ev.by})`); break;
     case "task_status": $("#task-now").textContent = `${ev.task_id}: ${ev.status}${ev.verified ? " ✓ تم التحقق" : ev.verified === false ? " (غير متحقق)" : ""}`; if (ev.status !== "needs_model" && ev.status !== "running" && ev.status !== "queued") addMsg("sys", `المهمة: ${STATUS_AR[ev.status] || ev.status}${ev.verified ? " ✓ متحقق منها" : ""}`); if (ev.status === "needs_model") { setupForced = true; loadSetup(); } break;
     case "task_step": { const li = el("li", "", `${ev.title || ev.step} — ${ev.status}${ev.detail ? ": " + ev.detail : ""}`); li.dir = "auto"; $("#steps").appendChild(li); break; }
-    case "direct_result": { const m = addMsg("tool", ""); m.appendChild(el("pre", "small", JSON.stringify(ev.result, null, 2).slice(0, 6000))); break; }
+    case "direct_result": { window.WV && WV.note(JSON.stringify(ev.result || "").slice(0, 6000)); const m = addMsg("tool", ""); m.appendChild(el("pre", "small", JSON.stringify(ev.result, null, 2).slice(0, 6000))); break; }
     case "chat_image": showPicture(ev); break;
     case "computer_step": if (CU.run && ev.run_id === CU.run.id) { cuStep(ev.step); CU.run.steps = ev.step.n; cuShowRun(CU.run); } break;
     case "computer_run": if (!CU.run || ev.run.id === CU.run.id) cuShowRun(ev.run); if (["done", "done_unverified", "failed", "blocked"].includes(ev.run.status)) addMsg("sys", `🖥️ التحكم بالشاشة: ${CU_STATUS[ev.run.status] || ev.run.status} — ${ev.run.result || ""}`); break;

@@ -332,7 +332,7 @@ case "assistant_delta": { let b = engDeltas.get(ev.task_id); if (!b) { b = say("
 case "assistant_message": { const b = engDeltas.get(ev.task_id); if (b) { b.innerHTML = mdToHtml(ev.text); engDeltas.delete(ev.task_id); } else say(ev.text); if (ev.final !== false) chAdd("a", ev.text); break; }
 case "chat_image": enginePicture(ev); break;
 case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `🔧 ${ev.tool} — ${ev.summary || ""}`))); try { nbFire(ev.tool, true); } catch {} break;
-case "tool_end": { const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`; } break; }
+case "tool_end": { window.WV && WV.note(ev.preview || ""); const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`; } break; }
 case "approval_request": engApproval(ev.request); break;
 case "approval_resolved": { const c = engCards.get("ap" + ev.request_id); c?.querySelector(".row")?.replaceWith(el("div", "", "القرار: " + ev.status)); break; }
 case "term_start": tw(`\r\n\x1b[38;5;208m▶ WONBA · ${ev.shell || ""} · ${ev.backend || ""} · pid ${ev.pid ?? "-"} · ${ev.cwd || ""}\r\n$ ${ev.command || "(طرفية تفاعلية)"}\x1b[0m\r\n`); break;
@@ -526,7 +526,7 @@ messages.push(msg.tool_calls?.length ? { role: "assistant", content: msg.content
 for (const c of calls) { const name = c.function?.name || c.name; let args = c.function?.arguments ?? c.arguments ?? {};
 if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { args = {}; } }
 let out; try { if (!T[name]) throw new Error("أداة غير معروفة " + name); out = { ok: true, result: await T[name](args) }; } catch (e) { out = { ok: false, error: e.message }; }
-const body = JSON.stringify(out).slice(0, 6000);
+const body = JSON.stringify(out).slice(0, 6000); window.WV && WV.note(body);
 messages.push(msg.tool_calls?.length ? { role: "tool", tool_call_id: c.id, content: body } : { role: "user", content: `Result of ${name}: ${body}` }); }
 }
 return `توقفت بعد ${maxSteps} خطوة دون إنهاء المهمة.`;
@@ -932,7 +932,7 @@ WEBSITES: when the user wants a website, write it as real files (index.html with
 FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
 If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
 async function handle(text) {
-if (!text.trim()) return; document.body.classList.add("started");
+if (!text.trim()) return; document.body.classList.add("started"); window.WV && WV.note(text);
 const SITE_TOOLS = /قالب|قوالب|\bpdf\b|بي دي اف|صورة|صوره|ارسم|رسمة|شعار|لوجو|بوستر|غلاف|حوّله لموقع|انشر/iu;
 if (S.eng && curProv() && (!isTask(text) || SITE_TOOLS.test(text))) { S.engLocal = true; } else S.engLocal = false;
 if (S.eng && !S.engLocal) { say(text, "u"); chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say("✗ " + e.message, "t bad")); return; }

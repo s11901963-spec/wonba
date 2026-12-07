@@ -24,6 +24,7 @@ PROMPTS = [
     ("حل المعادلة x^2 - 4 = 0", "math"), ("what is the derivative of sin x", "math"), ("اشتق الدالة x^3", "math"),
     ("ابني تطبيق مهام بـ React", "tree"), ("build an app for notes", "tree"),
     ("أهم مميزات الذكاء الاصطناعي", "cards"), ("tips for better sleep", "cards"),
+    ("توزيع ميزانيتي: سكن 4000، أكل 1500، مواصلات 800، ادخار 2000. وش رأيك؟", "chart"),
 ]
 
 
@@ -71,8 +72,37 @@ def test_charts_only_from_valid_numbers(out):
 def test_blocks(out):
     assert 'class="wv-diagram wv-lazy" data-kind="mermaid"' in out["mermaid"]
     assert "wv-lazy" not in out["streamMermaid"]     # half-written diagrams are not drawn
-    assert "md-code" in out["open"] and "print(1)" in out["open"]
+    assert "md-code" in out["open"] and 'data-lang="python"' in out["open"] and "print(" in out["open"]   # a plain code fence still being written keeps its language
     assert out["gallery"].count("<figure") == 2 and "wv-gallery many" in out["gallery"]
     assert "<details" in out["details"] and "<b>text</b>" in out["details"]
     assert "<ul>" in out["nested"] and 'type="checkbox" checked' in out["nested"]
     assert out["steps"].count('class="wv-num"') == 2
+
+
+def test_models_are_shown_the_right_format(out):
+    g = out["guide"]
+    for name in ("mermaid", "chart", "compare", "steps", "timeline", "cards"):
+        assert f"```{name}\n" in g, name                    # a real fenced example: the fence name alone on its line
+    assert "with JSON" not in g and "never invent" in g
+
+
+def test_sloppy_but_readable_blocks_are_still_drawn(out):
+    assert "wv-steps" in out["withJson"] and "wv-fail" not in out["withJson"]     # "with JSON {" prefix and a trailing comma
+    assert "wv-salvage" in out["salvaged"] and "نص أول" in out["salvaged"] and "نص ثان" in out["salvaged"]
+    assert "wv-fail" in out["cutOff"] and "wv-compare" not in out["cutOff"]       # a reply cut off mid-block says so
+    assert "wv-loading" in out["cutOffStreaming"] and "wv-fail" not in out["cutOffStreaming"]
+
+
+def test_formulas(out):
+    assert out["inlineMath"].count('data-kind="imath"') == 3 and 'data-display="1"' in out["inlineMath"]
+    assert "x^2 - 5x + 6 = 0" in out["inlineMath"]
+    assert "imath" not in out["prices"]                                          # prices are not formulas
+    assert out["blockMath"].count('data-kind="math"') == 1 and "begin{aligned}" in out["blockMath"]
+
+
+def test_chart_numbers_are_checked_against_what_the_user_gave(out):
+    assert "✓" in out["provAll"] and "wv-src ok" in out["provAll"]
+    assert "wv-src ok" in out["provArabicDigits"]                                # ٤٠٠٠ is 4000
+    assert "بعض الأرقام" in out["provSome"]
+    assert "من معرفة النموذج" in out["provNoNumbers"]                            # nothing in the conversation: say so
+    assert "ok" not in out["provNone"].split("wv-src")[-1] and "لم أجد" not in out["provNone"]  # no context known: no claim either way

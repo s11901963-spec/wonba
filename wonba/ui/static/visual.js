@@ -47,6 +47,10 @@
   function inline(s) {
     const codes = [];
     s = String(s).replace(/`([^`\n]+)`/g, (_, c) => { codes.push(c); return `\u0001${codes.length - 1}\u0001`; });
+    const maths = [];
+    s = s.replace(/\$\$([^\n]+?)\$\$|\\\(([^\n]+?)\\\)|(^|[^\\$\w])\$(?![\s$])((?:\\\$|[^$\n])*?[^\s\\$])\$(?![\w$])/g, (m, dd, par, lead, one) => {
+      maths.push({ src: dd ?? par ?? one, display: dd != null }); return (one != null ? lead : "") + `\u0002${maths.length - 1}\u0002`;
+    });
     s = esc(s)
       .replace(/!\[([^\]\n]*)\]\((https:\/\/[^\s)]+)\)/g, (_, alt, u) => imgTag(u, alt))
       .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`)
@@ -54,7 +58,8 @@
       .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
       .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<i>$2</i>")
       .replace(/~~([^~\n]+)~~/g, "<s>$1</s>");
-    return s.replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
+    return s.replace(/\u0001(\d+)\u0001/g, (_, i) => `<code>${esc(codes[+i])}</code>`)
+      .replace(/\u0002(\d+)\u0002/g, (_, i) => `<span class="wv-imath wv-lazy" data-kind="imath" data-display="${maths[+i].display ? 1 : 0}" data-src="${esc(maths[+i].src)}" dir="ltr"><code>${esc(maths[+i].src)}</code></span>`);
   }
   function imgTag(u, alt) {
     const url = safeUrl(u.replace(/&amp;/g, "&"));
@@ -67,7 +72,7 @@
     const fences = [];
     // complete fences first; an unclosed fence (still streaming) becomes a plain code block
     text = String(text || "").replace(/```([\w+#.-]*)[ \t]*\n?([\s\S]*?)```/g, (_, lang, code) => { fences.push({ lang, code: code.replace(/\n$/, "") }); return `\n\u0000${fences.length - 1}\u0000\n`; });
-    text = text.replace(/```([\w+#.-]*)[ \t]*\n?([\s\S]*)$/, (_, lang, code) => { fences.push({ lang: "", code, open: true }); return `\n\u0000${fences.length - 1}\u0000\n`; });
+    text = text.replace(/```([\w+#.-]*)[ \t]*\n?([\s\S]*)$/, (_, lang, code) => { fences.push({ lang, code, open: true }); return `\n\u0000${fences.length - 1}\u0000\n`; });
     const lines = text.split("\n");
     const out = [];
     let i = 0;
@@ -80,6 +85,13 @@
       if (!line.trim()) { flush(); i++; continue; }
       let m;
       if ((m = /^(#{1,6})[ \t]+(.+?)[ \t#]*$/.exec(line))) { flush(); const lv = Math.min(4, Math.max(2, m[1].length + 1)); out.push(`<h${lv} class="wv-h" dir="auto">${inline(m[2])}</h${lv}>`); i++; continue; }
+      let mm;
+      if ((mm = /^[ \t]*(?:\$\$|\\\[)(.+?)(?:\$\$|\\\])[ \t]*$/.exec(line))) { flush(); out.push(mathBlock(mm[1])); i++; continue; }
+      if (/^[ \t]*(\$\$|\\\[)[ \t]*$/.test(line)) {
+        flush(); const close = line.trim() === "$$" ? /^[ \t]*\$\$[ \t]*$/ : /^[ \t]*\\\][ \t]*$/, body = []; i++;
+        while (i < lines.length && !close.test(lines[i])) { body.push(lines[i]); i++; }
+        i++; out.push(mathBlock(body.join("\n"))); continue;
+      }
       if (/^[ \t]*(---+|\*\*\*+|___+)[ \t]*$/.test(line)) { flush(); out.push("<hr>"); i++; continue; }
       if ((m = /^:::[ \t]*details[ \t]*(.*)$/.exec(line.trim()))) {             // :::details Title ... :::
         flush(); const body = []; i++;
@@ -109,6 +121,7 @@
     flush();
     return out.join("");
   }
+  function mathBlock(src) { return `<div class="wv-math wv-lazy" data-kind="math" data-src="${esc(src.trim())}" dir="ltr"><code>${esc(src.trim())}</code></div>`; }
   function list(lines, i) {
     const base = /^([ \t]*)/.exec(lines[i])[1].length;
     const ordered = /^[ \t]*\d+[.)]/.test(lines[i]);
@@ -140,12 +153,35 @@
   }
 
   /* ------------------------------------------------------------ fenced blocks */
-  function json(code) { try { return { ok: true, v: JSON.parse(code) }; } catch (e) { return { ok: false, err: e.message }; } }
+  function json(code) {
+    const parse = (t) => { try { return { ok: true, v: JSON.parse(t) }; } catch (e) { return { ok: false, err: e.message }; } };
+    const first = parse(code);
+    if (first.ok) return first;
+    // models sometimes write "with JSON {" after the fence name or leave a trailing comma: take the object itself
+    const a = code.search(/[\[{]/), b = Math.max(code.lastIndexOf("}"), code.lastIndexOf("]"));
+    if (a >= 0 && b > a) { const again = parse(code.slice(a, b + 1).replace(/,\s*([}\]])/g, "$1")); if (again.ok) return again; }
+    return first;
+  }
+  // when the data is not valid JSON, still show what the block said as a plain list instead of hiding it
+  function salvage(code) {
+    const items = []; const re = /"(title|name|text|date|summary)"\s*:\s*"((?:[^"\\\n]|\\.)*)"/g; let m;
+    while ((m = re.exec(code))) {
+      if ((m[1] === "title" || m[1] === "name") || !items.length) items.push({ title: "", text: "", date: "" });
+      const it = items[items.length - 1], v = m[2].replace(/\\"/g, '"');
+      if (m[1] === "title" || m[1] === "name") it.title = v; else if (m[1] === "date") it.date = v; else it.text = it.text ? it.text + " — " + v : v;
+    }
+    return items.length ? `<ul class="wv-salvage">${items.map((it) => `<li dir="auto">${it.date ? `<b>${esc(it.date)}</b> ` : ""}${it.title ? `<b>${esc(it.title)}</b>` : ""}${it.text ? (it.title ? " — " : "") + esc(it.text) : ""}</li>`).join("")}</ul>` : "";
+  }
   function failed(kind, why, code) {
     return `<div class="wv-fail"><b>${esc(T("تعذّر عرض", "Could not show") + " " + kind)}</b>: ${esc(why)}<details><summary>${T("المصدر", "Source")}</summary><pre dir="ltr">${esc(code)}</pre></details></div>`;
   }
   function renderFence(f, codeActions) {
     const lang = String(f.lang || "").toLowerCase();
+    const VIS = ["mermaid", "math", "latex", "tex", "tree", "chart", "compare", "steps", "timeline", "cards"];
+    if (f.open && VIS.includes(lang)) {
+      return STREAMING ? `<div class="wv-diagram"><div class="wv-loading">${T("… يكتب", "… writing")}</div></div>`
+        : failed(lang, T("انقطع الرد قبل اكتمال الرسم", "the reply was cut off before the visual was complete"), f.code);
+    }
     if (!f.open) {
       try {
         if ((lang === "mermaid" || lang === "math") && STREAMING) return `<div class="wv-diagram"><div class="wv-loading">${T("… يكتب", "… writing")}</div></div>`;
@@ -154,7 +190,7 @@
         if (lang === "tree") return tree(f.code);
         if (["chart", "compare", "steps", "timeline", "cards"].includes(lang)) {
           const j = json(f.code);
-          if (!j.ok) return failed(lang, T("صيغة البيانات غير صحيحة", "invalid data") + ` (${j.err})`, f.code);
+          if (!j.ok) { const sv = lang === "chart" ? "" : salvage(f.code); return sv ? `<div class="wv-fail">${esc(T("بيانات الرسم غير صالحة، فعُرضت كقائمة", "The visual's data was invalid, shown as a list"))}${sv}<details><summary>${T("المصدر", "Source")}</summary><pre dir="ltr">${esc(f.code)}</pre></details></div>` : failed(lang, T("صيغة البيانات غير صحيحة", "invalid data") + ` (${j.err})`, f.code); }
           return ({ chart, compare, steps, timeline, cards })[lang](j.v, f.code);
         }
       } catch (e) { return failed(lang, e.message, f.code); }
@@ -164,6 +200,22 @@
   }
 
   /* charts: drawn here from the rows the answer carries; nothing is drawn from numbers that are not there */
+  let CTX = "";                                  // what the user and the tools actually gave in this conversation (numbers are checked against it)
+  const note = (t, reset) => { CTX = ((reset ? "" : CTX + "\n") + String(t || "")).slice(-60000); };
+  const numbersIn = (t) => {
+    const set = new Set();
+    const norm = String(t).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g, ".").replace(/٬/g, ",")
+      .replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
+    for (const m of norm.matchAll(/\d+(?:\.\d+)?/g)) set.add(String(parseFloat(m[0])));
+    return set;
+  };
+  function provenance(values) {
+    if (!CTX.trim() || !values.length) return "";
+    const have = numbersIn(CTX), hit = values.filter((v) => have.has(String(Math.abs(v)))).length;
+    if (hit === values.length) return `<div class="wv-src ok" dir="auto">${T("✓ كل الأرقام موجودة في رسالتك أو نتائج الأدوات", "✓ every number is in your message or a tool result")}</div>`;
+    if (hit > 0) return `<div class="wv-src warn" dir="auto">${T("بعض الأرقام لم ترد في رسالتك (قد تكون محسوبة منها): راجعها", "Some numbers are not in your message (they may be computed from it): check them")}</div>`;
+    return `<div class="wv-src warn" dir="auto">${T("لم أجد هذه الأرقام في رسالتك ولا في نتائج الأدوات: هي من معرفة النموذج وقد تكون تقريبية. راجع مصدرها قبل الاعتماد عليها", "These numbers are not in your message or any tool result: they come from the model's own knowledge and may be approximate. Check their source before relying on them")}</div>`;
+  }
   const PALETTE = ["var(--wv-c1)", "var(--wv-c2)", "var(--wv-c3)", "var(--wv-c4)", "var(--wv-c5)", "var(--wv-c6)"];
   const fmt = (v) => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(Math.round(v * 100) / 100);
   function validChart(c) {
@@ -190,7 +242,8 @@
     const title = c.title ? `<div class="wv-ctitle" dir="auto">${esc(c.title)}</div>` : "";
     const unit = c.unit ? `<span class="wv-unit" dir="auto">${esc(c.unit)}</span>` : "";
     const legend = v.series.length > 1 || v.type === "pie" ? `<div class="wv-legend">${(v.type === "pie" ? v.labels : v.series.map((s) => s.name || "")).map((n, k) => `<span><i style="background:${PALETTE[k % 6]}"></i>${esc(n)}</span>`).join("")}</div>` : "";
-    const src = c.source ? `<div class="wv-src" dir="auto">${T("المصدر: ", "Source: ")}${inline(String(c.source))}</div>` : `<div class="wv-src warn" dir="auto">${T("المصدر غير مذكور: تحقّق من الأرقام قبل الاعتماد عليها", "No source given: check the numbers before relying on them")}</div>`;
+    const values = v.type === "scatter" ? v.series.flatMap((s) => s.data.flat()) : v.series.flatMap((s) => s.data);
+    const src = (c.source ? `<div class="wv-src" dir="auto">${T("المصدر: ", "Source: ")}${inline(String(c.source))}</div>` : `<div class="wv-src warn" dir="auto">${T("المصدر غير مذكور: تحقّق من الأرقام قبل الاعتماد عليها", "No source given: check the numbers before relying on them")}</div>`) + provenance(values);
     let svg = "";
     const tip = (txt) => `<title>${esc(txt)}</title>`;
     if (v.type === "pie") {
@@ -314,25 +367,29 @@
     if (words <= 3 && !ctx.file && /^(هلا|مرحبا|السلام|hi|hello|hey|شكرا|thanks|تمام|ok)/i.test(t.trim())) return { kinds: [], hint: "" };
     const kinds = RULES.filter((r) => r.re.test(t)).map((r) => r.kind);
     if (ctx.file && /xlsx|xls|csv|جدول|excel|إكسل|اكسل/i.test(ctx.file + " " + t)) { if (!kinds.includes("chart")) kinds.unshift("chart"); }
+    if ((t.match(/[\p{L}]+[\s:：=-]*\d[\d.,٠-٩]*/gu) || []).length >= 3 && !kinds.includes("chart")) kinds.push("chart");
     const uniq = [...new Set(kinds)].slice(0, 3);
     if (!uniq.length) return { kinds: [], hint: "" };
     const why = { compare: "a ```compare block (and a short recommendation fitted to what the user said they need)", steps: "a ```steps block with numbered stages", mermaid: "a ```mermaid diagram of the process or architecture you explain", timeline: "a ```timeline block of the dated events", chart: "a ```chart block ONLY with numbers that are in the user's message, an attached file or a tool result (state the source); with no real numbers use text or a table", math: "a ```math block for the formulas", tree: "a ```tree block of the project's files, plus ```mermaid for its architecture", cards: "a ```cards block of the key points" };
     return { kinds: uniq, hint: "VISUAL PLAN for this request (use only what genuinely helps; plain text is fine when it does not): " + uniq.map((k) => why[k]).join("; ") + "." };
   }
-  const GUIDE = `VISUAL ANSWERS — the chat renders these blocks; use one only when it really helps the user see or understand (most answers stay plain text; never for greetings, short facts or opinions):
-- \`\`\`mermaid for processes, flows, architectures, sequences and decision trees (Mermaid syntax; quote labels that have spaces or Arabic: A["نص"]).
-- \`\`\`chart with JSON {"type":"bar|line|area|pie|scatter","title":"…","labels":[…],"series":[{"name":"…","data":[numbers]}],"unit":"…","source":"where the numbers come from"} — ONLY numbers the user gave, a file holds or a tool returned; never invent, estimate or round up numbers to make a chart.
-- \`\`\`compare with JSON {"title":"…","options":[{"name":"…","summary":"…","pros":[…],"cons":[…]}],"table":{"columns":[…],"rows":[[…]]},"verdict":"…"} for comparing options.
-- \`\`\`steps with JSON {"title":"…","steps":[{"title":"…","text":"…"}]} for how-to and how-it-works stages.
-- \`\`\`timeline with JSON {"items":[{"date":"…","title":"…","text":"…"}]} for dated events.
-- \`\`\`cards with JSON {"items":[{"icon":"one emoji","title":"…","text":"…"}]} for a few key points.
-- \`\`\`tree for a project's file structure (indented names, a trailing / for folders, "# note" after a name).
-- \`\`\`math for formulas (LaTeX, one formula per line).
-- Markdown tables for small exact comparisons; ![caption](https://…) only for real image addresses you were given or found — never made-up links.
-- :::details Title … ::: (on their own lines) for long technical detail a reader may skip.
-Write JSON blocks as valid JSON. Never put a label, number or specification in a visual that is not true. Keep the text around a visual short: what it shows and what to take from it.`;
-
-  const GUIDE_SHORT = "In your final reply the chat can draw: ```mermaid (process/architecture diagrams), ```chart JSON {type,labels,series:[{name,data}],unit,source} (only real numbers from the user, a file or a tool), ```compare, ```steps, ```timeline, ```cards, ```tree (file structure), ```math; use one only when it helps, never with invented data.";
+  const F = "```";
+  const ex = (name, body) => `${F}${name}\n${body}\n${F}`;
+  const GUIDE = [
+    "VISUAL ANSWERS: the chat draws the fenced blocks below. Use one only when it really helps the reader see or understand; most answers stay plain text, and greetings, short facts and opinions never get a visual.",
+    "Write the fence name alone on the opening line and valid, compact JSON (a few short items, no comments, no trailing commas) from the next line on. Examples:",
+    ex("mermaid", 'flowchart LR\n  A["User"] --> B["Server"] --> C{"OK?"}\n  C -->|yes| D["Done"]'),
+    "(mermaid: processes, flows, architectures, sequences, decision trees; quote every label that has spaces or Arabic)",
+    ex("chart", '{"type":"bar","title":"Monthly sales","labels":["Jan","Feb"],"series":[{"name":"2026","data":[120,150]}],"unit":"thousand SAR","source":"the numbers you sent"}'),
+    "(chart types: bar, line, area, pie, scatter. ONLY numbers the user gave, a file holds or a tool returned; never invent, estimate or round numbers to make a chart; with no real numbers use text or a table)",
+    ex("compare", '{"title":"A vs B","options":[{"name":"A","summary":"…","pros":["…"],"cons":["…"]},{"name":"B","summary":"…","pros":["…"],"cons":["…"]}],"table":{"columns":["Criterion","A","B"],"rows":[["…","…","…"]]},"verdict":"…"}'),
+    ex("steps", '{"title":"…","steps":[{"title":"…","text":"…"}]}'),
+    ex("timeline", '{"items":[{"date":"1969","title":"…","text":"…"}]}'),
+    ex("cards", '{"items":[{"icon":"⚡","title":"…","text":"…"}]}'),
+    "Also: a tree block for a project's file structure (indented names, a trailing / for folders, \"# note\" after a name); formulas in LaTeX as $x^2$ inline or $$…$$ on their own lines; Markdown tables for small exact comparisons; ![caption](https://…) only for real image addresses you were given, never made-up links; :::details Title … ::: (on their own lines) for long technical detail a reader may skip.",
+    "Never put a label, number or specification in a visual that is not true. Keep the text around a visual short: what it shows and what to take from it.",
+  ].join("\n");
+  const GUIDE_SHORT = `In your final reply the chat can draw fenced blocks: ${F}mermaid (process/architecture diagrams), ${F}chart (JSON {"type","labels","series":[{"name","data"}],"unit","source"}: only real numbers from the user, a file or a tool), ${F}compare, ${F}steps, ${F}timeline, ${F}cards (JSON), ${F}tree (file structure), LaTeX as $x$ or $$x$$. Put the fence name alone on its line and the JSON on the next lines. Use one only when it helps, never with invented data.`;
 
   /* ------------------------------------------------------------ after insertion: diagrams, math, tooltips, buttons */
   const loaded = {};
@@ -360,11 +417,18 @@ Write JSON blocks as valid JSON. Never put a label, number or specification in a
         } catch (e) {
           el.innerHTML = failed(T("المخطط", "diagram"), String(e && e.message || e).split("\n")[0].slice(0, 160), src);
         }
+      } else if (el.dataset.kind === "imath") {
+        try {
+          loadCss(VENDOR + "katex/katex.min.css");
+          await load(VENDOR + "katex/katex.min.js");
+          el.innerHTML = window.katex.renderToString(src, { displayMode: el.dataset.display === "1", throwOnError: false, trust: false });
+        } catch (e) { /* the formula stays as text */ }
       } else if (el.dataset.kind === "math") {
         try {
           loadCss(VENDOR + "katex/katex.min.css");
           await load(VENDOR + "katex/katex.min.js");
-          el.innerHTML = src.split(/\n{1,}/).filter((l) => l.trim()).map((l) => window.katex.renderToString(l, { displayMode: true, throwOnError: false, trust: false })).join("");
+          const whole = /\\begin\{|\\\\/.test(src), parts = whole ? [src] : src.split(/\n+/).filter((l) => l.trim());
+          el.innerHTML = parts.map((l) => window.katex.renderToString(l, { displayMode: true, throwOnError: false, trust: false })).join("");
         } catch (e) { /* the formula stays as text */ }
       }
     }
@@ -429,5 +493,5 @@ Write JSON blocks as valid JSON. Never put a label, number or specification in a
     STREAMING = !!(opts && opts.streaming);
     try { return `<div class="wv">${blocks(md, opts && opts.codeActions)}</div>`; } finally { STREAMING = false; }
   }
-  window.WV = { VERSION, render, hydrate, plan, GUIDE, GUIDE_SHORT, highlight, validChart };
+  window.WV = { VERSION, render, hydrate, plan, note, GUIDE, GUIDE_SHORT, highlight, validChart };
 })();
