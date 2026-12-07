@@ -1,0 +1,20 @@
+{"id": "reason-01", "split": "dev", "tag": "count", "lang": "ar", "input": "عند أحمد 3 صناديق في كل صندوق 21 قلماً، أعطى صديقه 3 أقلام. كم قلماً بقي معه؟", "expect": {"number": 60}}
+{"id": "reason-02", "split": "test", "tag": "percent", "lang": "en", "input": "A shirt costs 80 riyals. Sara buys 3 shirts with a 10% discount on the total. How many riyals does she pay?", "expect": {"number": 216}}
+{"id": "reason-03", "split": "dev", "tag": "speed", "lang": "ar", "input": "سيارة تسير بسرعة 80 كم في الساعة لمدة 2 ساعات ثم تتوقف ساعة ثم تكمل ساعتين بنفس السرعة. كم كيلومتراً قطعت؟", "expect": {"number": 320}}
+{"id": "reason-04", "split": "test", "tag": "algebra", "lang": "en", "input": "A father is 4 times as old as his son. Together they are 60 years old. How old is the son?", "expect": {"number": 12}}
+{"id": "reason-05", "split": "dev", "tag": "sequence", "lang": "ar", "input": "ما الرقم التالي في المتسلسلة: 4, 9, 14, 19, 24 ؟", "expect": {"number": 29}}
+{"id": "reason-06", "split": "test", "tag": "percent", "lang": "en", "input": "A salary of 2000 increased by 10% and then decreased by 10% of the new value. What is the final salary? (give the whole number)", "expect": {"number": 1980}}
+{"id": "reason-07", "split": "dev", "tag": "sets", "lang": "ar", "input": "في فصل 62 طالباً، نصفهم يحب الرياضيات، و 15 منهم يحب العلوم أيضاً. كم طالباً يحب الرياضيات فقط؟", "expect": {"number": 16}}
+{"id": "reason-08", "split": "test", "tag": "count", "lang": "ar", "input": "عند أحمد 3 صناديق في كل صندوق 10 قلماً، أعطى صديقه 5 أقلام. كم قلماً بقي معه؟", "expect": {"number": 25}}
+{"id": "reason-09", "split": "dev", "tag": "percent", "lang": "en", "input": "A shirt costs 120 riyals. Sara buys 5 shirts with a 50% discount on the total. How many riyals does she pay?", "expect": {"number": 300}}
+{"id": "reason-10", "split": "test", "tag": "speed", "lang": "ar", "input": "سيارة تسير بسرعة 80 كم في الساعة لمدة 2 ساعات ثم تتوقف ساعة ثم تكمل ساعتين بنفس السرعة. كم كيلومتراً قطعت؟", "expect": {"number": 320}}
+{"id": "reason-11", "split": "dev", "tag": "algebra", "lang": "en", "input": "A father is 2 times as old as his son. Together they are 24 years old. How old is the son?", "expect": {"number": 8}}
+{"id": "reason-12", "split": "test", "tag": "sequence", "lang": "ar", "input": "ما الرقم التالي في المتسلسلة: 8, 16, 24, 32, 40 ؟", "expect": {"number": 48}}
+{"id": "reason-13", "split": "dev", "tag": "percent", "lang": "en", "input": "A salary of 500 increased by 10% and then decreased by 10% of the new value. What is the final salary? (give the whole number)", "expect": {"number": 495}}
+{"id": "reason-14", "split": "test", "tag": "sets", "lang": "ar", "input": "في فصل 40 طالباً، نصفهم يحب الرياضيات، و 10 منهم يحب العلوم أيضاً. كم طالباً يحب الرياضيات فقط؟", "expect": {"number": 10}}
+{"id": "reason-15", "split": "dev", "tag": "count", "lang": "ar", "input": "عند أحمد 6 صناديق في كل صندوق 17 قلماً، أعطى صديقه 11 أقلام. كم قلماً بقي معه؟", "expect": {"number": 91}}
+{"id": "reason-16", "split": "test", "tag": "percent", "lang": "en", "input": "A shirt costs 40 riyals. Sara buys 3 shirts with a 20% discount on the total. How many riyals does she pay?", "expect": {"number": 96}}
+{"id": "reason-17", "split": "dev", "tag": "speed", "lang": "ar", "input": "سيارة تسير بسرعة 100 كم في الساعة لمدة 2 ساعات ثم تتوقف ساعة ثم تكمل ساعتين بنفس السرعة. كم كيلومتراً قطعت؟", "expect": {"number": 400}}
+{"id": "reason-18", "split": "test", "tag": "algebra", "lang": "en", "input": "A father is 2 times as old as his son. Together they are 18 years old. How old is the son?", "expect": {"number": 6}}
+{"id": "reason-19", "split": "dev", "tag": "sequence", "lang": "ar", "input": "ما الرقم التالي في المتسلسلة: 7, 12, 17, 22, 27 ؟", "expect": {"number": 32}}
+{"id": "reason-20", "split": "test", "tag": "percent", "lang": "en", "input": "A salary of 500 increased by 10% and then decreased by 10% of the new value. What is the final salary? (give the whole number)", "expect": {"number": 495}}

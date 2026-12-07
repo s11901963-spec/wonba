@@ -67,6 +67,9 @@ class UIServer:
         threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.25},
                          daemon=True, name="wonba-ui").start()
         self.app.audit.record("ui_start", host=self.host, port=self.port)
+        evo = getattr(self.app, "evolution", None)
+        if evo is not None and hasattr(evo, "start_schedule"):
+            evo.start_schedule()
         return self
 
     @property
@@ -1184,3 +1187,129 @@ def _genesis_op(h, q, b, gid, op):
         return g.add(gid, list(b.get("ideas") or []))
     r = g.report(gid)
     return {"ok": True, "path": r.get("path"), "markdown": Path(r["path"]).read_text(encoding="utf-8") if r.get("path") else ""}
+
+
+# ---------------------------------------------------------------------- Evolution lab: measure -> experiment -> approve
+def _evo(h):
+    e = getattr(h.app, "evolution", None)
+    if e is None:
+        raise ModuleMissing("evolution")
+    return e
+
+
+def _suites(b):
+    v = b.get("suites")
+    return [str(x) for x in v] if isinstance(v, list) and v else None
+
+
+@route("GET", r"/api/evolution")
+def _evo_status(h, q, b):
+    e = _evo(h)
+    return {"ok": True, **e.status(), "versions": e.versions(), "runs": e.runs(20), "datasets": e.datasets(),
+            "reports": e.reports(), "jobs": e.job_list(), "checks": e.checks()[:10]}
+
+
+@route("POST", r"/api/evolution/evaluate")
+def _evo_evaluate(h, q, b):
+    e = _evo(h)
+    vid = str(b.get("version") or e.production().get("id"))
+    e.version(vid)
+    return {"ok": True, "job": e.start_job("eval", e.evaluate, vid, _suites(b), str(b.get("split") or "test"), int(b.get("limit") or 0))}
+
+
+@route("GET", r"/api/evolution/run/(run-[0-9a-z-]{8,40})")
+def _evo_run(h, q, b, rid):
+    e = _evo(h)
+    return {"ok": True, "run": e.run(rid), "weaknesses": e.weaknesses(rid)}
+
+
+@route("POST", r"/api/evolution/propose")
+def _evo_propose(h, q, b):
+    e = _evo(h)
+    rid = str(b.get("run") or "")
+    e.run(rid)
+    return {"ok": True, "job": e.start_job("propose", lambda job=None: {"candidates": e.propose(rid)})}
+
+
+@route("POST", r"/api/evolution/experiment")
+def _evo_experiment(h, q, b):
+    e = _evo(h)
+    cand, base = str(b.get("candidate") or ""), str(b.get("baseline") or "")
+    e.version(cand)
+    if base:
+        e.version(base)
+    return {"ok": True, "job": e.start_job("experiment", e.experiment, cand, _suites(b), int(b.get("limit") or 0), baseline=base)}
+
+
+@route("GET", r"/api/evolution/experiment/(exp-[0-9a-z-]{8,40})")
+def _evo_exp(h, q, b, eid):
+    e = _evo(h)
+    exp = json.loads((e.dir / "experiments" / f"{eid}.json").read_text(encoding="utf-8"))
+    rp = e.dir / "reports" / f"{eid}.md"
+    return {"ok": True, "experiment": exp, "markdown": rp.read_text(encoding="utf-8") if rp.exists() else ""}
+
+
+@route("POST", r"/api/evolution/(promote|rollback)")
+def _evo_deploy(h, q, b, op):
+    """Asks for the user's approval (in the approvals card); the job finishes when the user answers."""
+    e = _evo(h)
+    vid = str(b.get("version") or "")
+    e.version(vid)
+    if op == "promote":
+        return {"ok": True, "job": e.start_job("promote", lambda job=None: e.promote(vid, str(b.get("reason") or "")))}
+    return {"ok": True, "job": e.start_job("rollback", lambda job=None: e.rollback(vid))}
+
+
+@route("POST", r"/api/evolution/check")
+def _evo_check(h, q, b):
+    e = _evo(h)
+    return {"ok": True, "job": e.start_job("check", e.regression_check, _suites(b), int(b.get("limit") or 0))}
+
+
+@route("POST", r"/api/evolution/knowledge")
+def _evo_knowledge(h, q, b):
+    return {"ok": True, "version": _evo(h).snapshot_knowledge(str(b.get("note") or ""))}
+
+
+@route("POST", r"/api/evolution/dataset")
+def _evo_dataset(h, q, b):
+    src = [x for x in (b.get("sources") or ["synthetic_screen"]) if x in ("synthetic_screen", "proven_steps")]
+    return {"ok": True, "dataset": _evo(h).build_dataset(tuple(src), int(b.get("synthetic") or 400))}
+
+
+@route("POST", r"/api/evolution/dataset/(ds-[0-9a-z-]{8,40})/approve")
+def _evo_dataset_ok(h, q, b, did):
+    e = _evo(h)
+    return {"ok": True, "job": e.start_job("dataset", lambda job=None: e.approve_dataset(did))}
+
+
+@route("POST", r"/api/evolution/train")
+def _evo_train(h, q, b):
+    e = _evo(h)
+    did = str(b.get("dataset") or "")
+    st = e.training_ready()
+    if not st["ready"]:
+        return {"ok": False, "error": "this computer cannot train yet", **st}
+    return {"ok": True, "job": e.start_job("train", e.train, did, str(b.get("base") or "Qwen/Qwen3-0.6B"),
+                                             float(b.get("epochs") or 1), float(b.get("budget") or 120))}
+
+
+@route("GET", r"/api/evolution/job/([0-9a-f]{8})")
+def _evo_job(h, q, b, jid):
+    return {"ok": True, "job": _evo(h).job(jid)}
+
+
+@route("POST", r"/api/evolution/job/([0-9a-f]{8})/cancel")
+def _evo_job_cancel(h, q, b, jid):
+    return _evo(h).cancel_job(jid)
+
+
+@route("GET", r"/api/evolution/report/((?:exp|run)-[0-9a-z-]{8,40})")
+def _evo_report(h, q, b, rid):
+    p = _evo(h).dir / "reports" / f"{rid}.md"
+    return {"ok": True, "markdown": p.read_text(encoding="utf-8") if p.exists() else ""}
+
+
+@route("POST", r"/api/evolution/options")
+def _evo_options(h, q, b):
+    return _evo(h).set_options(**{k: b[k] for k in ("auto_restore", "tolerance", "check_hours", "check_limit") if k in b})

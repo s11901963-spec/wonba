@@ -284,7 +284,8 @@ class Orchestrator:
         mem = getattr(self.app, "memory", None)
         if mem is not None:
             try:
-                hits = mem.search(goal, limit=4)
+                k = int(((self.app.settings.get("evolution.active", {}) or {}).get("memory_k")) or 4)
+                hits = mem.search(goal, limit=k)
                 if hits:
                     out.append("Relevant notes from memory:\n" + "\n".join(f"- {h['content'][:300]}" for h in hits))
             except Exception:

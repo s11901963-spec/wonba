@@ -1,0 +1,24 @@
+{"id": "tools-01", "split": "dev", "tag": "files", "lang": "ar", "input": "اقرأ لي محتوى الملف notes.txt", "expect": {"tools": ["fs_read"]}}
+{"id": "tools-02", "split": "test", "tag": "files", "lang": "en", "input": "Show me what is inside report.md", "expect": {"tools": ["fs_read"]}}
+{"id": "tools-03", "split": "dev", "tag": "files", "lang": "ar", "input": "اكتب ملف todo.txt فيه: اتصل بالبنك", "expect": {"tools": ["fs_write"]}}
+{"id": "tools-04", "split": "test", "tag": "files", "lang": "ar", "input": "وش الملفات اللي في مجلد المشاريع؟", "expect": {"tools": ["fs_list"]}}
+{"id": "tools-05", "split": "dev", "tag": "files", "lang": "en", "input": "Find every file that mentions 'invoice' in my workspace", "expect": {"tools": ["fs_search"]}}
+{"id": "tools-06", "split": "test", "tag": "office", "lang": "ar", "input": "سوّ لي جدول Excel لمصاريف الشهر مع المجموع", "expect": {"tools": ["excel_build"]}}
+{"id": "tools-07", "split": "dev", "tag": "office", "lang": "en", "input": "Make a spreadsheet of my 5 employees and their salaries", "expect": {"tools": ["excel_build"]}}
+{"id": "tools-08", "split": "test", "tag": "office", "lang": "ar", "input": "اكتب خطاب رسمي في ملف Word لطلب إجازة", "expect": {"tools": ["doc_create_word"]}}
+{"id": "tools-09", "split": "dev", "tag": "office", "lang": "en", "input": "Create a 5-slide PowerPoint about our marketing plan", "expect": {"tools": ["doc_create_pptx"]}}
+{"id": "tools-10", "split": "test", "tag": "screen", "lang": "ar", "input": "افتح المفكرة واكتب فيها قائمة مشتريات واحفظها على سطح المكتب", "expect": {"tools": ["computer_task"]}}
+{"id": "tools-11", "split": "dev", "tag": "screen", "lang": "en", "input": "In Paint, draw a red circle and save the picture", "expect": {"tools": ["computer_task"]}}
+{"id": "tools-12", "split": "test", "tag": "web", "lang": "ar", "input": "افتح موقع wikipedia.org", "expect": {"tools": ["browser_open"]}}
+{"id": "tools-13", "split": "dev", "tag": "web", "lang": "en", "input": "Open https://example.com in the browser", "expect": {"tools": ["browser_open"]}}
+{"id": "tools-14", "split": "test", "tag": "code", "lang": "ar", "input": "ابنِ لي مشروع موقع React جديد اسمه shop", "expect": {"tools": ["project_create"]}}
+{"id": "tools-15", "split": "dev", "tag": "code", "lang": "en", "input": "Start a new Python project called invoices", "expect": {"tools": ["project_create"]}}
+{"id": "tools-16", "split": "test", "tag": "design", "lang": "ar", "input": "افحص جودة التصميم designs/poster", "expect": {"tools": ["design_check"]}}
+{"id": "tools-17", "split": "dev", "tag": "design", "lang": "en", "input": "Check designs/cafe for overflowing text and low contrast", "expect": {"tools": ["design_check"]}}
+{"id": "tools-18", "split": "test", "tag": "design", "lang": "ar", "input": "انشر صفحة designs/cafe برابط على الموقع", "expect": {"tools": ["publish_page"]}}
+{"id": "tools-19", "split": "dev", "tag": "design", "lang": "en", "input": "Publish my page site/index.html online so I can share it", "expect": {"tools": ["publish_page"]}}
+{"id": "tools-20", "split": "test", "tag": "memory", "lang": "ar", "input": "تذكّر إن رقم عميلنا الكبير هو 4521", "expect": {"tools": ["memory_save"]}}
+{"id": "tools-21", "split": "dev", "tag": "memory", "lang": "en", "input": "Remember that my favourite colour for designs is navy blue", "expect": {"tools": ["memory_save"]}}
+{"id": "tools-22", "split": "test", "tag": "memory", "lang": "ar", "input": "وش قلت لك عن رقم العميل الكبير؟", "expect": {"tools": ["memory_search"]}}
+{"id": "tools-23", "split": "dev", "tag": "system", "lang": "ar", "input": "ثبّت Node.js على جهازي", "expect": {"tools": ["tool_install"]}}
+{"id": "tools-24", "split": "test", "tag": "system", "lang": "en", "input": "Install git so you can clone repositories", "expect": {"tools": ["tool_install"]}}

@@ -33,7 +33,7 @@ function openTab(name) {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + name));
   const loaders = { brain: loadBrain, files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
     skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); },
-    code: codeLoad, work: workLoad, design: designLoad, genesis: genLoad };
+    code: codeLoad, work: workLoad, design: designLoad, genesis: genLoad, evo: evoLoad };
   if (loaders[name]) loaders[name]();
 }
 
@@ -393,6 +393,176 @@ $("#gen-improve").onclick = async () => {
   const b = el("button", "primary", "➕ أضف المختار ونفّذه"); b.onclick = async () => { await api("POST", `/api/genesis/${GEN.id}/add`, { ideas: picks.filter(([c]) => c.checked).map(([, i]) => i) }); box.textContent = ""; genOpen(GEN.id); };
   box.appendChild(b);
 };
+/* ---------------- Evolution lab: measure -> weaknesses -> candidates -> experiment -> your approval ---------------- */
+const EVO = { data: null, timers: {}, suites: {}, kinds: {} };
+const EVO_STATUS = { production: "🟢 في العمل الفعلي", candidate: "مرشّح", archived: "مؤرشف" };
+const EVO_VERDICT = { better: "✅ أفضل (مؤكد)", maybe_better: "🟡 أفضل غير مؤكد", not_better: "➖ ليس أفضل", regression: "🔻 تراجع" };
+const EVO_JOB = { eval: "تقييم", propose: "اقتراح تحسينات", experiment: "تجربة مقارنة", promote: "اعتماد (ينتظر موافقتك)", rollback: "استرجاع (ينتظر موافقتك)",
+  check: "فحص تراجع", dataset: "موافقة على بيانات", train: "تدريب" };
+function evoKind(k) { return el("span", "evo-kind " + k, (EVO.kinds[k] || k).split(" — ")[0]); }
+function evoScores(sc) {
+  const d = el("span", "small");
+  Object.entries(sc || {}).forEach(([k, v]) => d.appendChild(el("span", "evo-suite", `${EVO.suites[k] || k}: ${v}`)));
+  return d;
+}
+async function evoLoad() {
+  const r = await api("GET", "/api/evolution");
+  if (!r.ok) { $("#evo-prod").textContent = r.error || "المختبر غير متاح"; return; }
+  EVO.data = r; EVO.suites = r.suite_names || {}; EVO.kinds = r.kinds || {};
+  const p = r.production || {}, box = $("#evo-prod"); box.textContent = "";
+  const row = el("div", "evo-prod-box"), nt = el("span", "small", p.note || ""); nt.dir = "auto"; row.append(el("b", "", p.id || "—"), evoKind(p.kind || "base"), nt); box.appendChild(row);
+  const last = evoLast(p);
+  box.appendChild(el("div", "small", last ? `آخر قياس على قسم الاختبار: ${last.overall}/100 (${Object.keys(last.suites).length} أقسام)` : "لم يُقَس بعد — اضغط «قِس الآن».")); if (last) box.appendChild(evoScores(last.suites));
+  if (p.validated && Object.keys(p.validated).length) { box.appendChild(el("div", "muted small", "الدرجات المعتمدة عند اعتماده:")); box.appendChild(evoScores(p.validated)); }
+  $("#evo-auto").checked = !!r.auto_restore; $("#evo-tol").value = r.tolerance; $("#evo-hours").value = r.check_hours;
+  evoJobs(r.jobs || []); evoRuns(r.runs || []); evoVersions(r.versions || []); evoTrain(r); evoChecks(r.checks || []);
+}
+function evoLast(v) { return (v.evals || []).filter(e => e.split === "test").slice(-1)[0]; }
+function evoJobs(jobs) {
+  const ul = $("#evo-jobs"); ul.textContent = "";
+  const live = jobs.filter(j => j.status === "running" || Date.now() / 1000 - (j.finished || 0) < 600);
+  if (!live.length) ul.appendChild(el("li", "muted", "لا شيء يعمل الآن."));
+  live.forEach(j => {
+    const li = el("li", ""); li.dir = "auto";
+    const st = j.status === "running" ? `⚙️ ${Math.round(100 * (j.progress || 0))}% ${j.now || ""}` : j.status === "done" ? "✅ انتهى" : "❌ " + (j.error || "فشل");
+    li.append(el("b", "", (EVO_JOB[j.kind] || j.kind) + " "), el("span", "", st));
+    const res = j.result || {};
+    if (j.status === "done" && res.ok === false) li.appendChild(el("div", "bad small", res.error || ""));
+    if (j.status === "done" && res.overall !== undefined) li.appendChild(el("span", "small", ` · النتيجة ${res.overall}/100`));
+    if (j.status === "done" && res.compare) li.appendChild(el("span", "small", ` · ${EVO_VERDICT[res.compare.verdict] || ""} (${res.compare.delta >= 0 ? "+" : ""}${res.compare.delta})`));
+    if (j.status === "done" && res.regression !== undefined) li.appendChild(el("span", res.regression ? "bad small" : "small", res.regression ? " · 🔻 تراجع" + (res.restore && res.restore.restored ? ` — رُجّع ${res.restore.to}` : "") : " · لا تراجع"));
+    if (j.status === "done" && res.next) li.appendChild(el("div", "small", res.next));
+    if (j.status === "done" && res.candidates) li.appendChild(el("span", "small", ` · ${res.candidates.length} إصدارات مرشّحة جديدة في سجل الإصدارات`));
+    if (j.status === "running" && ["promote", "rollback", "dataset"].includes(j.kind)) {
+      const go = el("button", "primary", "⚠ وافق أو ارفض (تبويب المحادثة)"); go.onclick = () => openTab("chat"); li.appendChild(go);
+    } else if (j.status === "running") { const c = el("button", "", "إلغاء"); c.onclick = () => api("POST", `/api/evolution/job/${j.id}/cancel`, {}); li.appendChild(c); }
+    if (j.status === "running") evoWatch(j.id);
+    ul.appendChild(li);
+  });
+}
+function evoWatch(id) {
+  if (EVO.timers[id]) return;
+  EVO.timers[id] = setInterval(async () => {
+    const r = await api("GET", "/api/evolution/job/" + id);
+    if (!r.ok || r.job.status !== "running") { clearInterval(EVO.timers[id]); delete EVO.timers[id]; evoLoad(); if (r.ok && r.job.result && r.job.result.report) evoShowReport(r.job.result.id); return; }
+    const d = EVO.data; if (d) { d.jobs = (d.jobs || []).map(j => j.id === id ? r.job : j); evoJobs(d.jobs); }
+  }, 2000);
+}
+async function evoStart(path, body) {
+  const r = await api("POST", path, body || {});
+  if (!r.ok) { alertBox(r.error || "تعذّر"); return null; }
+  await evoLoad(); if (r.job) evoWatch(r.job.id); return r;
+}
+function alertBox(text) { const li = el("li", "bad", text); li.dir = "auto"; $("#evo-jobs").prepend(li); }
+function evoRuns(runs) {
+  const box = $("#evo-runs"); box.textContent = "";
+  if (!runs.length) { box.appendChild(el("p", "muted small", "ما فيه تقييمات بعد.")); return; }
+  const t = el("table"); t.innerHTML = "<tr><th>الوقت</th><th>الإصدار</th><th>القسم</th><th>الإجمالي</th><th>الأقسام</th><th>النموذج</th></tr>";
+  runs.forEach(x => {
+    const tr = el("tr"); tr.style.cursor = "pointer"; tr.onclick = () => evoRun(x.id);
+    tr.append(el("td", "", new Date(x.started * 1000).toLocaleString()), el("td", "", x.version || "—"), el("td", "", x.split === "test" ? "اختبار" : x.split === "dev" ? "تطوير" : x.split),
+      el("td", "score", String(x.overall)), el("td", "note"), el("td", "small", x.model || ""));
+    tr.children[4].appendChild(evoScores(x.suites)); t.appendChild(tr);
+  });
+  const wrap = el("div", "tbl"); wrap.appendChild(t); box.appendChild(wrap);
+}
+async function evoRun(id) {
+  const r = await api("GET", "/api/evolution/run/" + id), box = $("#evo-run-detail"); box.textContent = "";
+  if (!r.ok) { box.appendChild(el("p", "bad", r.error)); return; }
+  box.appendChild(el("h4", "", `نقاط الضعف في ${id} (${r.run.overall}/100)`));
+  r.weaknesses.weakest.forEach(w => {
+    const d = el("div", "md"); d.dir = "auto";
+    d.appendChild(el("b", "", `${w.suite_ar}: ${w.score}/100`));
+    if (w.weak_tags.length) d.appendChild(el("div", "small", "الأضعف: " + w.weak_tags.map(([t, v]) => `${t} ${v}`).join(" · ")));
+    w.failures.forEach(f => d.appendChild(el("div", "muted small", `✗ ${f.id} ${f.tag ? "(" + f.tag + ")" : ""}: ${f.error || f.note || ""} ${f.answer ? "← " + f.answer.slice(0, 120) : ""}`)));
+    box.appendChild(d);
+  });
+  const prod = (EVO.data || {}).production || {};
+  if (r.run.version === prod.id) {
+    const b = el("button", "primary", "💡 اقترح إصدارات تعالج نقاط الضعف");
+    b.onclick = () => evoStart("/api/evolution/propose", { run: id });
+    box.appendChild(b);
+    box.appendChild(el("p", "muted small", "تحسين التعليمات يُبنى من أخطاء «قسم التطوير» فقط، والحكم يكون على «قسم الاختبار» — حتى لا يغش الإصدار الجديد."));
+  }
+}
+function evoVersions(vs) {
+  const box = $("#evo-versions"); box.textContent = "";
+  const t = el("table"); t.innerHTML = "<tr><th>الإصدار</th><th>النوع</th><th>الوصف</th><th>الحالة</th><th>آخر نتيجة</th><th></th></tr>";
+  vs.forEach(v => {
+    const tr = el("tr"), last = evoLast(v), acts = el("td");
+    const st = (EVO_STATUS[v.status] || v.status) + (v.approved ? " · معتمد" : "");
+    tr.append(el("td", "score", v.id), el("td"), el("td", "note", v.note || ""), el("td", "small", st),
+      el("td", "small", (last ? `${last.overall}/100 (${Object.keys(last.suites).length} أقسام)` : "—") + (v.verdict ? " · " + (EVO_VERDICT[v.verdict] || v.verdict) : "")), acts);
+    tr.children[1].appendChild(evoKind(v.kind)); tr.children[2].dir = "auto";
+    if (v.status !== "production") {
+      const ex = el("button", "", "🧪 قارن بالإنتاج"); ex.onclick = () => evoStart("/api/evolution/experiment", { candidate: v.id, limit: $("#evo-quick").checked ? 4 : 0 }); acts.appendChild(ex);
+      if (v.last_experiment && v.verdict !== "regression" && v.status === "candidate") { const ok = el("button", "primary", "✅ اعتمد"); ok.title = "يطلب موافقتك"; ok.onclick = () => evoStart("/api/evolution/promote", { version: v.id }); acts.appendChild(ok); }
+      if (v.approved && v.status === "archived") { const rb = el("button", "", "↩ استرجع"); rb.onclick = () => evoStart("/api/evolution/rollback", { version: v.id }); acts.appendChild(rb); }
+    }
+    if (v.kind === "finetuned") {
+      const base = vs.find(x => x.kind === "model" && ((x.config || {}).model || {}).local_dir === ((v.config || {}).model || {}).base);
+      if (base) { const cb = el("button", "", "⚖ قبل/بعد التدريب"); cb.onclick = () => evoStart("/api/evolution/experiment", { candidate: v.id, baseline: base.id, suites: ["screen"], limit: $("#evo-quick").checked ? 4 : 0 }); acts.appendChild(cb); }
+    }
+    if (v.last_experiment) { const rp = el("button", "", "📄 التقرير"); rp.onclick = () => evoShowReport(v.last_experiment); acts.appendChild(rp); }
+    t.appendChild(tr);
+  });
+  const wrap = el("div", "tbl"); wrap.appendChild(t); box.appendChild(wrap);
+}
+async function evoShowReport(eid) {
+  const r = await api("GET", "/api/evolution/experiment/" + eid), box = $("#evo-report"); box.textContent = "";
+  const md = (r.markdown || r.error || "").split("\n"), d = el("div", "md"); d.dir = "rtl";
+  const head = md.filter(l => !l.startsWith("|")), cut = head.findIndex(l => l.startsWith("**ملاحظة"));
+  const top = el("div"); top.innerHTML = mdToHtml(head.slice(0, cut < 0 ? head.length : cut).join("\n").trim()); d.appendChild(top);
+  const c = (r.experiment || {}).compare;
+  if (c) {
+    const wrap = el("div", "tbl"), t = el("table");
+    t.innerHTML = "<tr><th>القسم</th><th>قبل</th><th>المرشّح</th><th>الفرق</th><th>فوز/خسارة</th><th>p</th></tr>";
+    Object.entries(c.suites).forEach(([s, x]) => {
+      const tr = el("tr"); tr.append(el("td", "", EVO.suites[s] || s), el("td", "", String(x.a)), el("td", "score", String(x.b)),
+        el("td", x.delta > 0 ? "up" : x.delta < 0 ? "down" : "", (x.delta > 0 ? "+" : "") + x.delta), el("td", "", `${x.wins}/${x.losses}`), el("td", "", String(x.p)));
+      t.appendChild(tr);
+    });
+    wrap.appendChild(t); d.appendChild(wrap);
+  }
+  if (cut >= 0) { const end = el("div"); end.innerHTML = mdToHtml(head.slice(cut).join("\n").trim()); d.appendChild(end); }
+  box.appendChild(d);
+}
+function evoTrain(r) {
+  const tr = r.training || {}, box = $("#evo-train-ready"); box.textContent = "";
+  const libs = Object.entries(tr.libraries || {}).map(([k, v]) => `${v ? "✓" : "✗"} ${k}`).join(" · ");
+  box.appendChild(el("div", tr.ready ? "ok" : "muted", (tr.ready ? "✅ هذا الجهاز جاهز للتدريب" : "⚠ هذا الجهاز ما يقدر يدرّب بعد") + ` (${libs}${tr.gpu ? " · GPU" : " · بدون GPU"})`));
+  if (!tr.ready) box.appendChild(el("div", "muted small", tr.how || ""));
+  const ds = $("#evo-datasets"); ds.textContent = "";
+  (r.datasets || []).slice(0, 6).forEach(d => {
+    const row = el("div", "toolbar small"); row.dir = "auto";
+    row.appendChild(el("span", "", `${d.id}: ${d.rows} مثال (${Object.entries(d.sources || {}).map(([k, v]) => k + " " + v).join("، ")}) · بصمة ${d.sha} · ${d.approved ? "✅ موافق عليها" : "⏳ تحتاج موافقتك"}`));
+    if (!d.approved) { const a = el("button", "", "✅ وافق على استخدامها"); a.onclick = () => evoStart(`/api/evolution/dataset/${d.id}/approve`, {}); row.appendChild(a); }
+    else { const t = el("button", "primary", "🏋 درّب"); t.disabled = !tr.ready; t.title = tr.ready ? "" : "ثبّت المكتبات أولاً"; t.onclick = () => evoStart("/api/evolution/train", { dataset: d.id, base: $("#evo-base").value.trim(), budget: +$("#evo-budget").value }); row.appendChild(t); }
+    ds.appendChild(row);
+  });
+}
+function evoChecks(cs) {
+  const ul = $("#evo-checks"); ul.textContent = "";
+  if (!cs.length) ul.appendChild(el("li", "muted", "ما فيه فحوص بعد."));
+  cs.forEach(c => {
+    const li = el("li", c.regression ? "bad" : "");
+    const what = c.note ? "📏 أول قياس: صار هو المرجع لهذا الإصدار" : c.regression ? "🔻 تراجع في " + Object.keys(c.drops || {}).map(s => EVO.suites[s] || s).join("، ") +
+      (c.restore && c.restore.restored ? ` — رُجّع تلقائياً للإصدار ${c.restore.to}` : c.restore && c.restore.recommend ? ` — يُنصح باسترجاع الإصدار ${c.restore.recommend}` : "") : "✅ لا تراجع";
+    li.append(el("b", "", `الإصدار ${c.production}: `), el("span", "", what + " "), el("span", "muted", `(${new Date(c.t * 1000).toLocaleString()})`));
+    ul.appendChild(li);
+  });
+}
+$("#evo-measure").onclick = () => evoStart("/api/evolution/evaluate", { split: "test", limit: $("#evo-quick").checked ? 4 : 0 });
+$("#evo-check").onclick = () => evoStart("/api/evolution/check", { limit: $("#evo-quick").checked ? 4 : 0 });
+$("#evo-snap").onclick = async () => { const r = await api("POST", "/api/evolution/knowledge", {}); if (!r.ok) alertBox(r.error); evoLoad(); };
+$("#evo-build-ds").onclick = async () => {
+  const sources = []; if ($("#evo-src-syn").checked) sources.push("synthetic_screen"); if ($("#evo-src-proven").checked) sources.push("proven_steps");
+  const r = await api("POST", "/api/evolution/dataset", { sources }); if (!r.ok) alertBox(r.error); evoLoad();
+};
+$("#evo-save-opts").onclick = async () => {
+  const r = await api("POST", "/api/evolution/options", { auto_restore: $("#evo-auto").checked, tolerance: +$("#evo-tol").value, check_hours: +$("#evo-hours").value });
+  $("#evo-opts-out").textContent = r.ok ? "✓ حُفظ" : r.error; evoLoad();
+};
 function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; if (cls === "final" || (cls === "" && text)) m.innerHTML = mdToHtml(text); else m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
 $("#chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -427,7 +597,7 @@ function renderApproval(req) {
   if (apprCards.has(req.id)) return;
   const card = el("div", "appr");
   card.appendChild(el("div", "", `${req.tool}`)).appendChild(riskBadges(req.categories));
-  card.appendChild(el("code", "", req.summary || ""));
+  card.appendChild(el("code", "", req.summary || "")).dir = "auto";
   (req.reasons || []).forEach(r => card.appendChild(el("div", "muted small", "• " + r)));
   if (req.details && req.details.args) { const d = el("details"); d.appendChild(el("summary", "", "التفاصيل")); d.appendChild(el("pre", "small", JSON.stringify(req.details.args, null, 2))); card.appendChild(d); }
   const btns = el("div", "btns");

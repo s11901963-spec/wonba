@@ -1,0 +1,49 @@
+# The Evolution lab with a real model on the live server: measure, find weaknesses, build candidates, compare them
+# on the same frozen test items, write honest reports. Nothing is deployed (that needs the user). Weekly and by hand.
+name: evolution-eval
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      level: { description: "level to measure (max|strong|medium|light|fast)", default: "medium" }
+      limit: { description: "items per suite (0 = the whole test split)", default: "0" }
+      candidates: { description: "experiments at most", default: "3" }
+permissions:
+  contents: write
+concurrency: { group: evolution-eval, cancel-in-progress: false }
+jobs:
+  evolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Test account and earlier history
+        run: |
+          pip install -q -r requirements.txt
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          EMAIL="evo-$(date +%s)-$RANDOM@example.com"; PASS="Evo-pass-$RANDOM-$RANDOM-x"
+          curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" -o /dev/null -w 'signup HTTP %{http_code}\n'
+          echo "WONBA_E2E_EMAIL=$EMAIL" >> "$GITHUB_ENV"; echo "WONBA_E2E_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          mkdir -p shots && curl -fsS -o shots/evolution-history.json https://raw.githubusercontent.com/${{ github.repository }}/shots/evolution-history.json || true
+      - name: Measure, find weaknesses, experiment
+        timeout-minutes: 130
+        run: python scripts/evolution_ci.py --level "${{ inputs.level || 'medium' }}" --limit "${{ inputs.limit || '0' }}" --candidates "${{ inputs.candidates || '3' }}" --out shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evolution-lab, path: shots/, if-no-files-found: ignore }
+      - name: Keep the results on the shots branch
+        if: always()
+        run: |
+          ls shots/evolution-latest.json >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp shots/evolution-latest.json shots/evolution-history.json shots/evolution-report.md /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+            cp /tmp/out/* . && git add -A . && git commit -qm "Evolution: real measurement" && git push -q origin shots && break
+            sleep 5
+          done

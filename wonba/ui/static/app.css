@@ -114,3 +114,13 @@ label.btnlike{display:inline-flex;align-items:center;padding:6px 10px;border:1px
 .gen-plan li{margin:6px 0}.gen-plan input{width:calc(100% - 44px)}.gen-stat{margin:6px 0}
 .gen-tasks li{margin:6px 0;padding:6px;border-radius:8px;background:rgba(127,127,127,.08)}.gen-tasks li.running{outline:1px solid #60a5fa}
 .gen-tasks li.done{opacity:.9}.gen-tasks .ok{color:#22c55e}.gen-tasks .bad,.gen .bad{color:#ef4444}.gen-idea{display:block;margin:6px 0}
+
+/* Evolution lab */
+.evo-kind{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin:2px}
+.evo-kind.finetuned{background:#3b1f5f;border-color:#a371f7}.evo-kind.model{background:#11324d;border-color:#2f81f7}
+.evo-kind.agent{background:#1d3b24;border-color:#3fb950}.evo-kind.knowledge{background:#3d2f10;border-color:#d29922}.evo-kind.base{background:#21262d}
+.evo-kinds{line-height:2}.evo .tbl{overflow-x:auto}.evo table td{white-space:nowrap}.evo table td.note{white-space:normal;min-width:200px}
+.evo table td:last-child{white-space:normal}.evo table td:last-child button{margin:2px}
+.evo .score{font-weight:700}.evo .up{color:var(--ok)}.evo .down{color:var(--bad)}.evo .md{background:rgba(127,127,127,.08);padding:8px;border-radius:8px;margin-top:6px}
+.evo-prod-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.evo-suite{display:inline-block;margin:2px 6px 2px 0}
+.evo .gen-opts label.chk{flex-direction:row}.evo .toolbar label.chk{display:flex;margin:0}.evo h3,.evo h4{margin:4px 0}

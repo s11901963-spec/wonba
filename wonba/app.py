@@ -38,6 +38,7 @@ MODULES = [
     ("computer", "wonba.control.computer", "ComputerUse"),
     ("office", "wonba.control.office", "OfficeApps"),
     ("design", "wonba.control.design", "DesignTools"),
+    ("evolution", "wonba.evolution.lab", "EvolutionLab"),
     ("integrations", "wonba.integrations.manager", "IntegrationManager"),
     ("downloads", "wonba.control.downloads", "Downloader"),
 ]

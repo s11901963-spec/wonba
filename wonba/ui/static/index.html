@@ -27,6 +27,7 @@
   <button data-tab="code">💻 البرمجة</button>
   <button data-tab="work">📄 العمل</button>
   <button data-tab="design">🎨 التصميم</button>
+  <button data-tab="evo">🧬 التطور</button>
   <button data-tab="live">🖥️ مراقبة حية</button>
   <button data-tab="brain">🧠 العقل</button>
   <button data-tab="terminal">الطرفية</button>
@@ -116,6 +117,55 @@
         <div id="gen-extra"></div>
       </div>
       <div class="card"><h3>أهدافي</h3><ul id="gen-list" class="list small"></ul></div>
+    </div>
+  </section>
+
+  <section id="tab-evo" class="tab">
+    <div class="gen evo">
+      <div class="card">
+        <h2>🧬 WONBA EVOLUTION Ω — مختبر التحسين</h2>
+        <p class="muted small">يقيس الأداء على اختبارات ثابتة (نفس الأسئلة لكل إصدار)، يكتشف نقاط الضعف، يبني إصدارات مرشّحة ويقارنها بالإصدار الحالي على نفس العناصر، ولا يعتمد أي إصدار للعمل الفعلي إلا بموافقتك. بعد أي تراجع يرجّع أفضل إصدار سبق ووافقت عليه.</p>
+        <div class="evo-kinds small">
+          <span class="evo-kind finetuned">تدريب أوزان حقيقي</span> أوزان جديدة للنموذج ·
+          <span class="evo-kind model">تبديل نموذج</span> نموذج موجود، بدون تدريب ·
+          <span class="evo-kind agent">تحسين الوكيل</span> تعليمات وسير عمل وإعدادات — الأوزان لم تتغير ·
+          <span class="evo-kind knowledge">تحديث معرفة</span> أمثلة وذاكرة ومهارات — الأوزان لم تتغير
+        </div>
+      </div>
+      <div class="card">
+        <div class="toolbar"><h3>الإصدار في العمل الفعلي</h3><span class="spacer"></span>
+          <label class="chk small"><input type="checkbox" id="evo-quick" checked> فحص سريع (4 عناصر لكل قسم)</label>
+          <button id="evo-measure" class="primary">📏 قِس الآن</button><button id="evo-check">🛡 فحص تراجع</button></div>
+        <div id="evo-prod"></div>
+        <details class="small"><summary>الإعدادات</summary>
+          <div class="gen-opts">
+            <label class="chk"><input type="checkbox" id="evo-auto"> استرجاع تلقائي لآخر إصدار معتمد عند التراجع</label>
+            <label>هامش التراجع (نقاط) <input type="number" id="evo-tol" min="1" max="30" step="1" style="width:80px"></label>
+            <label>فحص تلقائي كل (ساعات، 0 = متوقف) <input type="number" id="evo-hours" min="0" max="720" step="1" style="width:80px"></label>
+            <button id="evo-save-opts">حفظ</button><span id="evo-opts-out" class="muted small"></span>
+          </div>
+        </details>
+      </div>
+      <div class="card" id="evo-jobs-card"><h3>المهام الجارية</h3><ul id="evo-jobs" class="list small"></ul></div>
+      <div class="card"><h3>التقييمات</h3><p class="muted small">اضغط على تقييم لترى نقاط الضعف والأخطاء، ثم اطلب تحسينات.</p>
+        <div id="evo-runs"></div><div id="evo-run-detail"></div></div>
+      <div class="card"><div class="toolbar"><h3>سجل الإصدارات</h3><span class="spacer"></span><button id="evo-snap">📸 لقطة معرفة</button></div>
+        <div id="evo-versions"></div><div id="evo-report"></div></div>
+      <div class="card"><h3>تدريب حقيقي لنموذج مفتوح (LoRA)</h3>
+        <div id="evo-train-ready" class="small"></div>
+        <div class="gen-opts">
+          <label class="chk"><input type="checkbox" id="evo-src-syn" checked> أمثلة تحكم بالشاشة مصنّعة (لا تشمل أسئلة الاختبار)</label>
+          <label class="chk"><input type="checkbox" id="evo-src-proven"> خطوات نجحت فعلاً على جهازك</label>
+          <button id="evo-build-ds">🧱 جهّز مجموعة بيانات</button>
+        </div>
+        <div id="evo-datasets"></div>
+        <div class="gen-opts">
+          <label>النموذج الأساسي <input id="evo-base" value="Qwen/Qwen3-0.6B" dir="ltr" style="width:220px"></label>
+          <label>حد الوقت (دقائق) <input type="number" id="evo-budget" value="60" min="1" max="1440" style="width:90px"></label>
+        </div>
+        <p class="muted small">التدريب يغيّر أوزان نموذج مفتوح فعلاً، ويُسجَّل الناتج كإصدار مرشّح يُقارن بالنموذج قبل التدريب على نفس الأسئلة. لا يُستخدم أي بيانات قبل موافقتك عليها.</p>
+      </div>
+      <div class="card"><h3>الفحوص الدورية</h3><ul id="evo-checks" class="list small"></ul></div>
     </div>
   </section>
 

@@ -100,4 +100,4 @@ wonba models connect        # يطلب مفتاح OrcaRouter ثم مفتاح ج�
 ```
 
 ## التوثيق
-[المعمارية](docs/ARCHITECTURE.md) · [الأمان](docs/SECURITY.md) · [المستودعات والتراخيص](docs/THIRD_PARTY.md) · [iPadOS](docs/IPADOS.md) · [بدون إنترنت](docs/OFFLINE.md) · [عقود الوحدات](docs/CONTRACTS.md)
+[مختبر التطور EVOLUTION Ω](docs/EVOLUTION.md) · [المعمارية](docs/ARCHITECTURE.md) · [الأمان](docs/SECURITY.md) · [المستودعات والتراخيص](docs/THIRD_PARTY.md) · [iPadOS](docs/IPADOS.md) · [بدون إنترنت](docs/OFFLINE.md) · [عقود الوحدات](docs/CONTRACTS.md)

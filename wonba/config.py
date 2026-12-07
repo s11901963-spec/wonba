@@ -42,6 +42,7 @@ DEFAULT_SETTINGS = {
         "wonba_state": "block",
         "save_file": "always",          # AI File Operator: every save to the user's folders asks, with a preview
         "purchase": "always",           # buying or paying anything (screen control included)
+        "dataset_use": "always",        # using a dataset to train a model (Evolution lab)
     },
     # visual computer control: assist (every step waits) | supervised (ordinary steps run, sensitive ones ask)
     # | autonomous (an approved workflow runs on its own; per-action approvals for sensitive steps never go away)

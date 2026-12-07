@@ -27,7 +27,7 @@ wonba = "wonba.cli:main"
 include = ["wonba*"]
 
 [tool.setuptools.package-data]
-wonba = ["ui/static/*", "ui/static/vendor/*", "skills/builtin/*/*", "skills/builtin/*/*/*", "control/*.jsonl"]
+wonba = ["ui/static/*", "ui/static/vendor/*", "skills/builtin/*/*", "skills/builtin/*/*/*", "control/*.jsonl", "evolution/suites/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -707,7 +707,8 @@ class ComputerUse:
         vmode = run.get("vision", "auto")
         use_img = not compact and (vmode == "on" or (vmode == "auto" and key not in self._no_vision and self._vision_ok(llm, key)))
         run["_prompt"] = text
-        msgs = [{"role": "system", "content": SYSTEM_COMPACT if compact else SYSTEM}]
+        learned = ((self.app.settings.get("evolution.active", {}) or {}).get("prompt", {}) or {}).get("screen", "")
+        msgs = [{"role": "system", "content": SYSTEM_COMPACT if compact else SYSTEM + ("\n" + learned if learned else "")}]
         n_ex = int(self._cfg("examples", 3) or 0)
         if n_ex and not compact:                     # teach by example: proven steps most like this one
             for pair in pick_examples(text, self._example_pool(), n_ex):

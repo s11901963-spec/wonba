@@ -35,8 +35,14 @@ def is_arabic(text: str) -> bool:
     return bool(re.search(r"[؀-ۿ]", text or ""))
 
 
-def system_prompt(app, extra_sections: list[str]) -> str:
-    extra = "\n".join(s for s in extra_sections if s)
+def system_prompt(app, extra_sections: list[str], learned: str | None = None) -> str:
+    """learned: extra instructions of a version; None = those of the production version chosen in the Evolution lab."""
+    if learned is None:
+        try:
+            learned = (app.settings.get("evolution.active", {}) or {}).get("prompt", {}).get("agent", "")
+        except Exception:  # noqa: BLE001
+            learned = ""
+    extra = "\n".join(s for s in [*extra_sections, learned] if s)
     return SYSTEM.format(platform=app.platform, workspace=app.workspace, offline="ON" if app.offline else "off",
                          extra=("\n" + extra) if extra else "")
 

@@ -1,0 +1,20 @@
+{"id": "mem-01", "split": "dev", "tag": "recall", "lang": "ar", "input": "وش رقم العميل الكبير؟", "expect": {"fact": "رقم العميل الكبير شركة النخبة هو 4521"}}
+{"id": "mem-02", "split": "test", "tag": "recall", "lang": "en", "input": "What's the office Wi-Fi called?", "expect": {"fact": "Our office Wi-Fi network name is WONBA-5G"}}
+{"id": "mem-03", "split": "dev", "tag": "recall", "lang": "ar", "input": "متى اجتماع الفريق؟", "expect": {"fact": "موعد اجتماع الفريق الأسبوعي كل أحد الساعة 10 صباحاً"}}
+{"id": "mem-04", "split": "test", "tag": "recall", "lang": "en", "input": "Which format does Ahmed want for invoices?", "expect": {"fact": "The client Ahmed prefers invoices in PDF, not Word"}}
+{"id": "mem-05", "split": "dev", "tag": "recall", "lang": "ar", "input": "وش لون هويتنا؟", "expect": {"fact": "لون الهوية الأساسي لشركتنا كحلي #1F2A44"}}
+{"id": "mem-06", "split": "test", "tag": "recall", "lang": "en", "input": "When do database backups run?", "expect": {"fact": "Backups of the shop database run every night at 2am"}}
+{"id": "mem-07", "split": "dev", "tag": "recall", "lang": "ar", "input": "مين مورد العطور؟", "expect": {"fact": "مورد العطور الرئيسي اسمه مؤسسة الريحان في جدة"}}
+{"id": "mem-08", "split": "test", "tag": "recall", "lang": "en", "input": "staging server address", "expect": {"fact": "The staging server address is staging.shop.example"}}
+{"id": "mem-09", "split": "dev", "tag": "recall", "lang": "ar", "input": "كم نسبة الضريبة؟", "expect": {"fact": "نسبة ضريبة القيمة المضافة عندنا 15%"}}
+{"id": "mem-10", "split": "test", "tag": "recall", "lang": "en", "input": "Who handles social media?", "expect": {"fact": "Sara is responsible for social media posts"}}
+{"id": "mem-11", "split": "dev", "tag": "recall", "lang": "en", "input": "What framework does the invoices project use?", "expect": {"fact": "The project 'invoices' uses Python 3.12 and FastAPI"}}
+{"id": "mem-12", "split": "test", "tag": "recall", "lang": "ar", "input": "وش اسم مستودع المتجر؟", "expect": {"fact": "مستودع المتجر على GitHub اسمه shop-frontend"}}
+{"id": "mem-13", "split": "dev", "tag": "recall", "lang": "en", "input": "Q1 sales target", "expect": {"fact": "Monthly sales target for Q1 is 120,000 riyals"}}
+{"id": "mem-14", "split": "test", "tag": "recall", "lang": "ar", "input": "وين المستودع الاحتياطي؟", "expect": {"fact": "المستودع الاحتياطي في الرياض حي الملقا"}}
+{"id": "mem-15", "split": "dev", "tag": "recall", "lang": "en", "input": "Which font for Arabic designs?", "expect": {"fact": "The favourite font for Arabic designs is Tajawal"}}
+{"id": "mem-16", "split": "test", "tag": "recall", "lang": "ar", "input": "رقم مدير المبيعات", "expect": {"fact": "اسم مدير المبيعات خالد ورقمه الداخلي 204"}}
+{"id": "mem-17", "split": "dev", "tag": "recall", "lang": "en", "input": "When can we deploy?", "expect": {"fact": "Deploys happen only on Sundays after QA approval"}}
+{"id": "mem-18", "split": "test", "tag": "recall", "lang": "ar", "input": "أكثر عطر مبيعاً", "expect": {"fact": "عطر العود الملكي هو الأكثر مبيعاً هذا الشهر"}}
+{"id": "mem-19", "split": "dev", "tag": "recall", "lang": "en", "input": "support email", "expect": {"fact": "Customer support email is help@shop.example"}}
+{"id": "mem-20", "split": "test", "tag": "recall", "lang": "ar", "input": "كود الخصم الحالي", "expect": {"fact": "كود الخصم الحالي RAMADAN25 ينتهي آخر الشهر"}}
