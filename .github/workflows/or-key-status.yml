@@ -1,0 +1,20 @@
+name: or-key-status
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: OpenRouter key status (never prints the key)
+        env:
+          K: ${{ secrets.MOONSHOT_API_KEY }}
+        run: |
+          curl -sS -m 30 https://openrouter.ai/api/v1/key -H "Authorization: Bearer $K" | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin).get('data',{})
+          print('KEYINFO', {k:d.get(k) for k in ('is_free_tier','usage','usage_daily','limit','limit_remaining','rate_limit')})"
+          curl -sS -m 30 https://openrouter.ai/api/v1/credits -H "Authorization: Bearer $K" | python3 -c "
+          import sys,json
+          print('CREDITS', json.load(sys.stdin))" || true
