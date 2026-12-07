@@ -558,6 +558,25 @@ async function handleStats(req: Request, env: Env): Promise<Response> {
   });
 }
 
+// Every enabled model of every level, tested one by one with a tiny real request (owner accounts only).
+async function handleModelsCheck(req: Request, env: Env): Promise<Response> {
+  const c = await identify(req, env);
+  if (!(c.kind === "owner" || (c.kind === "user" && (await ownerAccount(env, c.email))))) {
+    return fail(req, env, 403, "فحص النماذج لحسابات المالك فقط.");
+  }
+  if (tooFast(`modelscheck:${c.subject}`, 6, 600_000)) return fail(req, env, 429, "انتظر دقائق قبل فحص جديد.");
+  const rows = (await allModels(env)).filter((m) => m.enabled === 1);
+  const results = await Promise.all(rows.map(async (m) => {
+    const t = await testModel(env, m);
+    return { ...t, level: m.tier, priority: m.priority, note: m.note, model: m.model, ok: t["ok"] === true };
+  }));
+  const order: Record<string, number> = { max: 0, strong: 1, medium: 2, light: 3, fast: 4 };
+  results.sort((a, b) => (order[a.level] ?? 9) - (order[b.level] ?? 9) || b.priority - a.priority);
+  const levels = TIERS.map((t) => ({ level: t, answers: results.some((r) => r.level === t && r.ok === true),
+    primary_ok: results.find((r) => r.level === t)?.ok === true }));
+  return reply(req, env, 200, { checked: results.length, working: results.filter((r) => r.ok).length, levels, results });
+}
+
 async function handleOwner(req: Request, env: Env, path: string): Promise<Response> {
   const ip = ipOf(req);
   if (tooFast(`ownerfail:${ip}`, 10, 600_000) && !(await isOwner(env, req.headers.get("x-owner-key") ?? ""))) {
@@ -658,6 +677,7 @@ export default {
       if (path === "/api/usage") return reply(req, env, 200, await usage(env, await identify(req, env)));
       if (path === "/api/ping" && req.method === "POST") return await handlePing(req, env);
       if (path === "/api/stats") return await handleStats(req, env);
+      if (path === "/api/models/check" && req.method === "POST") return await handleModelsCheck(req, env);
       if (path === "/api/levels") {
         // what a customer may pick: the level, whether it is served now and what it costs; never the model
         const live = (await allModels(env)).filter((m) => m.enabled === 1);

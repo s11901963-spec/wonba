@@ -1,0 +1,43 @@
+# Every day: all five levels of the live server answer the same new unseen screen steps; today's scores join the
+# history and the day-by-day chart on the "shots" branch (levels-history.json, levels-chart.png). Also by hand.
+name: levels-daily
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      n: { description: "steps per level", default: "15" }
+permissions:
+  contents: write
+concurrency: { group: levels-daily, cancel-in-progress: false }
+jobs:
+  levels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Test account and yesterday's history
+        run: |
+          pip install -q -r requirements.txt matplotlib
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          EMAIL="levels-$(date +%s)-$RANDOM@example.com"; PASS="Levels-pass-$RANDOM-$RANDOM-x"
+          T=$(curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | jq -r '.token // empty')
+          echo "::add-mask::$T"; echo "WONBA_TOKEN=$T" >> "$GITHUB_ENV"
+          mkdir -p shots && curl -fsS -o shots/levels-history.json https://raw.githubusercontent.com/${{ github.repository }}/shots/levels-history.json || true
+      - name: Score every level
+        run: python scripts/train/levels_daily.py --history shots/levels-history.json --n ${{ inputs.n || '15' }}
+      - name: Keep history and chart on the shots branch
+        if: always()
+        run: |
+          ls shots/levels-* >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp shots/levels-* /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+            cp /tmp/out/* . && git add -A . && git commit -qm "Levels: daily scores" && git push -q origin shots && break
+            sleep 5
+          done

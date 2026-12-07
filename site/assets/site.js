@@ -141,13 +141,24 @@
       const u = me.usage, pct = u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 0;
       box.innerHTML = `<p style="text-align:center;direction:ltr">${me.email}</p>
         <p class="note" style="text-align:center">عضو منذ ${String(me.created_at).slice(0, 10)}</p>
-        ${me.unlimited ? `<div class="card" style="margin:16px 0;border-color:#a78bfa"><b>👑 حساب المالك</b><div class="note">مفتوح بلا حد يومي في كل المستويات الخمسة.</div><div id="ownerStats" class="note" style="margin-top:10px">… أرقام الموقع</div></div>` : ""}<div class="card" style="margin:16px 0${me.unlimited ? ";display:none" : ""}"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+        ${me.unlimited ? `<div class="card" style="margin:16px 0;border-color:#a78bfa"><b>👑 حساب المالك</b><div class="note">مفتوح بلا حد يومي في كل المستويات الخمسة.</div><div id="ownerStats" class="note" style="margin-top:10px">… أرقام الموقع</div><button class="btn" id="mcheck" style="margin-top:10px">🧪 افحص كل النماذج</button><div id="mcheckOut" class="note"></div></div>` : ""}<div class="card" style="margin:16px 0${me.unlimited ? ";display:none" : ""}"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
         <div class="files"><a class="btn primary" href="app.html">افتح المساعد</a><a class="btn" href="download.html">حمّل التطبيق لويندوز ولينكس</a></div>
         <details style="margin-top:18px"><summary>تغيير كلمة المرور</summary>
           <form class="stack" id="pwForm" style="margin-top:12px"><input class="field" type="password" name="current" placeholder="كلمة المرور الحالية" required autocomplete="current-password">
           <input class="field" type="password" name="next" placeholder="الجديدة (8 أحرف على الأقل)" minlength="8" required autocomplete="new-password"><button class="btn">حفظ</button><p id="pwMsg" hidden></p></form></details>
         <button class="btn" id="logout" style="width:100%;margin-top:18px;background:none">تسجيل الخروج</button>`;
-      if (me.unlimited) ownerStats();
+      if (me.unlimited) {
+        ownerStats();
+        $("#mcheck").onclick = async () => {
+          const out = $("#mcheckOut"); out.textContent = "… أجرب كل نموذج برسالة صغيرة حقيقية";
+          try {
+            const r = await api("/api/models/check", { body: {} });
+            const ar = { max: "ماكس", strong: "قوي", medium: "متوسط", light: "خفيف", fast: "سريع" };
+            out.innerHTML = `<b>${r.working} من ${r.checked} نماذج تشتغل</b><br>` + r.levels.map((l) => `${l.answers ? "✅" : "❌"} ${ar[l.level]}${l.answers && !l.primary_ok ? " (يرد من الاحتياطي)" : ""}`).join(" · ") +
+              "<br>" + r.results.map((x) => `${x.ok ? "✅" : "❌"} ${ar[x.level]} · ${x.note || x.model} · ${x.ms}ms${x.ok ? "" : " · " + (x.error || x.status)}`).join("<br>");
+          } catch (e) { out.textContent = "تعذّر: " + e.message; }
+        };
+      }
       $("#logout").onclick = async () => { try { await api("/api/auth/logout", { body: {} }); } catch { /* already gone */ } ls.set("wonba.session", ""); ls.set("wonba.email", ""); location.href = "index.html"; };
       const pw = $("#pwForm");
       pw.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/auth/password", { body: { current: pw.current.value, next: pw.next.value } }); say($("#pwMsg"), "ok", "تم تغيير كلمة المرور."); pw.reset(); } catch (err) { say($("#pwMsg"), "err", err.message); } };
