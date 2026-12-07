@@ -1,0 +1,161 @@
+﻿{
+    "label":  "v1.5.0",
+    "time_utc":  "2026-12-07T15:02:31Z",
+    "machine":  "Microsoft Windows Server 2025 Datacenter 10.0.26100 (GitHub-hosted runner)",
+    "runner_exclusions_removed":  [
+                                      "C:\\",
+                                      "D:\\"
+                                  ],
+    "defender":  {
+                     "service":  true,
+                     "antivirus":  true,
+                     "realtime":  false,
+                     "behavior":  false,
+                     "download_scan":  false,
+                     "engine":  "1.1.26100.4",
+                     "platform":  "4.18.26100.4",
+                     "signatures":  "1.463.651.0",
+                     "signatures_updated":  "12/07/2026 08:01:41"
+                 },
+    "settings":  {
+                     "cloud_lookups":  "2",
+                     "sample_submission":  "2 (2 = never send)",
+                     "cloud_block_level":  "0",
+                     "pua":  "1",
+                     "exclusions_left":  {
+
+                                         }
+                 },
+    "files":  [
+                  {
+                      "file":  "WONBA-Windows-x64-Setup.exe",
+                      "bytes":  55487170,
+                      "sha256":  "027750eefbbb7d1e918bd97ad4f8cb6a4c3794d040e43914e432ea5593a74d9a",
+                      "signature":  "NotSigned",
+                      "signer":  null,
+                      "company":  "WONBA                                                       ",
+                      "product":  "WONBA                                                       ",
+                      "description":  "WONBA Setup                                                 ",
+                      "file_version":  "                    ",
+                      "copyright":  "                                                                                                    ",
+                      "original_name":  "                                                  "
+                  },
+                  {
+                      "file":  "WONBA-Windows-x64.zip",
+                      "bytes":  79077101,
+                      "sha256":  "619481c2588f1f538fc1520d6def0a50b6c66e78a48306c76cabf8b1ef89e887",
+                      "signature":  "UnknownError",
+                      "signer":  null,
+                      "company":  null,
+                      "product":  null,
+                      "description":  null,
+                      "file_version":  null,
+                      "copyright":  null,
+                      "original_name":  null
+                  }
+              ],
+    "app_exe":  {
+                    "file":  "WONBA.exe",
+                    "bytes":  11237383,
+                    "sha256":  "f2584f89ff4e1b7de445740f93f1077d96b66cc46fd10317efd411ee1ac575d1",
+                    "signature":  "NotSigned",
+                    "signer":  null,
+                    "company":  null,
+                    "product":  null,
+                    "description":  null,
+                    "file_version":  null,
+                    "copyright":  null,
+                    "original_name":  null
+                },
+    "portable_counts":  {
+                            "files":  323,
+                            "exe":  401,
+                            "dll_pyd":  401
+                        },
+    "install":  {
+                    "installer":  "WONBA-Windows-x64-Setup.exe",
+                    "exit_code":  0,
+                    "seconds":  13.9,
+                    "installed":  true,
+                    "files":  325,
+                    "start_menu":  true,
+                    "admin_needed":  false,
+                    "autostart_entries":  [
+
+                                          ]
+                },
+    "run":  {
+                "exit_code":  0,
+                "answered":  true,
+                "log_tail":  "smoke OK: http://127.0.0.1:56650/ ()\nWONBA 1.5.0 — واجهة: http://127.0.0.1:56650/?token=XGKL7utNiA7oUxETuIojH6IfplGxvkEk\nإيقاف طارئ من أي مكان: ctrl+alt+shift+x\nCtrl+C للإغلاق."
+            },
+    "uninstall":  {
+                      "uninstaller":  "unins000.exe",
+                      "exit_code":  0,
+                      "app_removed":  true,
+                      "files_left":  [
+
+                                     ],
+                      "start_menu_left":  false
+                  },
+    "scans":  [
+                  {
+                      "what":  "downloaded file",
+                      "path":  "D:\\a\\wonba\\wonba\\files\\WONBA-Windows-x64-Setup.exe",
+                      "exit_code":  0,
+                      "seconds":  0.1,
+                      "threats":  [
+
+                                  ],
+                      "output":  "Scan starting...\r\nScan finished.\r\nScanning D:\\a\\wonba\\wonba\\files\\WONBA-Windows-x64-Setup.exe found no threats."
+                  },
+                  {
+                      "what":  "downloaded file",
+                      "path":  "D:\\a\\wonba\\wonba\\files\\WONBA-Windows-x64.zip",
+                      "exit_code":  0,
+                      "seconds":  8.9,
+                      "threats":  [
+
+                                  ],
+                      "output":  "Scan starting...\r\nScan finished.\r\nScanning D:\\a\\wonba\\wonba\\files\\WONBA-Windows-x64.zip found no threats."
+                  },
+                  {
+                      "what":  "portable folder (unzipped)",
+                      "path":  "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\wonba-portable",
+                      "exit_code":  0,
+                      "seconds":  2.2,
+                      "threats":  [
+
+                                  ],
+                      "output":  "Scan starting...\r\nScan finished.\r\nScanning C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\wonba-portable found no threats."
+                  },
+                  {
+                      "what":  "installed folder",
+                      "path":  "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\WONBA",
+                      "exit_code":  0,
+                      "seconds":  2.3,
+                      "threats":  [
+
+                                  ],
+                      "output":  "Scan starting...\r\nScan finished.\r\nScanning C:\\Users\\runneradmin\\AppData\\Local\\Programs\\WONBA found no threats."
+                  }
+              ],
+    "detections":  [
+
+                   ],
+    "events":  [
+
+               ],
+    "defender_after":  {
+                           "service":  true,
+                           "antivirus":  true,
+                           "realtime":  true,
+                           "behavior":  true,
+                           "download_scan":  true,
+                           "engine":  "1.1.26100.4",
+                           "platform":  "4.18.26100.4",
+                           "signatures":  "1.463.651.0",
+                           "signatures_updated":  "12/07/2026 08:01:41"
+                       },
+    "verdict":  "clean"
+}
