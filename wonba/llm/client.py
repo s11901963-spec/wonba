@@ -47,6 +47,7 @@ class ChatResult:
     model: str = ""
     parsed_from_text: bool = False
     effort: str = ""
+    backup: bool = False        # the WONBA server's free last-resort model answered (the level's own models did not)
 
 
 def is_loopback(url: str) -> bool:
@@ -533,8 +534,10 @@ class LLMClient:
             raw = fn.get("arguments")
             calls.append(ToolCall(tc.get("id") or "call_" + uuid.uuid4().hex[:8], fn.get("name", ""),
                                   _coerce_args(raw), raw if isinstance(raw, str) else json.dumps(raw or {})))
-        return ChatResult(content, calls, ch.get("finish_reason") or "", d.get("usage") or {},
-                          msg.get("reasoning_content") or msg.get("reasoning") or "")
+        res = ChatResult(content, calls, ch.get("finish_reason") or "", d.get("usage") or {},
+                         msg.get("reasoning_content") or msg.get("reasoning") or "")
+        res.backup = d.get("backup") is True
+        return res
 
     def _stream(self, payload, on_delta, stop_event) -> ChatResult:
         resp = self._post(self.v1 + "/chat/completions", payload, stream=True)

@@ -286,6 +286,22 @@ class EvolutionTests(unittest.TestCase):
         self.assertEqual(c["losses"], 0)
         self.assertGreater(c["excluded"], 0)
 
+    def test_backup_answers_are_not_the_levels_answers(self):
+        class BackupSometimes(StandIn):
+            def chat(self, messages, **kw):
+                res = super().chat(messages, **kw)
+                if self.calls % 2 == 0:
+                    res.backup = True                  # the server's free last resort answered this one
+                return res
+        self.app.settings.set("evolution.retry_waits", [])
+        self.app.llm = BackupSometimes()
+        run = self.lab.evaluate("v1", ["tools"], "test")
+        x = run["suites"]["tools"]
+        self.assertEqual(x["errors"], 6)
+        self.assertEqual(x["n_valid"], 6)
+        self.assertEqual(x["score"], 100.0)                              # only the level's own answers are scored
+        self.assertTrue(all("backup" in i["error"] for i in x["items"] if i["error"]))
+
     def test_all_errors_is_inconclusive_and_daily_limit_stops(self):
         self.app.llm = Flaky(daily=True)
         a = self.lab.evaluate("v1", ["tools", "reasoning"], "test")

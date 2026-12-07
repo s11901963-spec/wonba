@@ -34,6 +34,8 @@ def ask(api: str, token: str, level: str, messages: list) -> tuple[str, float]:
         try:
             req = urllib.request.Request(api + "/api/chat", data=body, headers=headers)
             j = json.loads(urllib.request.urlopen(req, timeout=180).read())
+            if j.get("backup") is True:        # the server's free last resort answered, not this level's models
+                return "BACKUP: the level's own models did not answer", time.time() - t0
             return (j.get("choices") or [{}])[0].get("message", {}).get("content") or "", time.time() - t0
         except urllib.error.HTTPError as e:
             msg = e.read()[:300].decode("utf-8", "replace")
@@ -91,7 +93,7 @@ def main():
         res[name + "_score"] = {"valid_json": round(sum(x["valid"] for x in rows) / n, 3),
                                 "right_action": round(sum(x["action"] for x in rows) / n, 3),
                                 "fully_right": round(sum(x["full"] for x in rows) / n, 3),
-                                "errors": sum(1 for x in rows if x["answer"].startswith(("HTTP", "ERROR"))),
+                                "errors": sum(1 for x in rows if x["answer"].startswith(("HTTP", "ERROR", "BACKUP"))),
                                 "avg_seconds": round(sum(x["seconds"] for x in rows) / n, 1)}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -114,7 +116,7 @@ def score_file(api: str, token: str, args):
             msgs += [{"role": "user", "content": "(example)\n" + pair[0]["content"]}, dict(pair[1])]
         text, s = ask(api, token, args.level, msgs + [{"role": "user", "content": user}])
         j = judge(parse_action(text), gold)
-        err = text.startswith(("HTTP", "ERROR"))
+        err = text.startswith(("HTTP", "ERROR", "BACKUP"))
         for k, v in j.items():
             total[k] += int(v)
             per[e.get("scenario", "?")][k] += int(v)

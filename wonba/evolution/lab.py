@@ -70,6 +70,20 @@ TRANSIENT = re.compile(r"HTTP (429|5\d\d)|timed? ?out|Connection|Temporary|Remot
 DAILY_LIMIT = re.compile(r"اليومي|daily limit", re.I)
 
 
+class _LevelOnly:
+    """Measures a level's own models: when the WONBA server's free last-resort model answers instead, that answer is
+    not the level's, so it counts as 'did not answer' (left out of scores and comparisons), never as right or wrong."""
+
+    def __init__(self, inner):
+        self.inner, self.model = inner, getattr(inner, "model", "")
+
+    def chat(self, *a, **kw):
+        res = self.inner.chat(*a, **kw)
+        if getattr(res, "backup", False) is True:
+            raise RuntimeError("backup answered: the level's own models did not answer")
+        return res
+
+
 def regressed(delta: float, wins: int, losses: int, tol: float) -> bool:
     """A drop counts as a regression when it is larger than the tolerance AND at least two more items got worse than
     got better (one flipped item on a small suite is noise, not a regression)."""
@@ -273,7 +287,7 @@ class EvolutionLab:
             cfg, vid = target, ""
         suites = [s for s in (suites or SUITES) if s in SUITES]
         needs_model = any(s != "memory" for s in suites)
-        llm = self._client(cfg) if needs_model else None
+        llm = _LevelOnly(self._client(cfg)) if needs_model else None
         rid = "run-" + time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
         run = {"id": rid, "version": vid, "config": cfg, "config_hash": _sha(cfg), "split": split, "started": _now(),
                "model": getattr(llm, "model", "") if llm is not None else "", "suites": {}, "calls": 0, "errors": 0}

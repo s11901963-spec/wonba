@@ -45,7 +45,7 @@ def main():
             text, s = ask(api, token, lv, [{"role": "system", "content": SYSTEM}, {"role": "user", "content": e["messages"][1]["content"]}])
             j = judge(parse_action(text), json.loads(e["messages"][2]["content"]))
             full, action, valid = full + j["full"], action + j["action"], valid + j["valid"]
-            errors += text.startswith(("HTTP", "ERROR"))
+            errors += text.startswith(("HTTP", "ERROR", "BACKUP"))
             secs.append(s)
             time.sleep(0.5)
         n = max(1, len(items))

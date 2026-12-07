@@ -1,0 +1,42 @@
+# One server level scored on the training round's 100 unseen screen steps (same seeds as train-compare), counting
+# only the level's own answers (the free backup's are left out). The result joins the round on the "shots" branch.
+name: server-score
+on:
+  workflow_dispatch:
+    inputs:
+      level: { description: "server level", default: "max" }
+      test: { description: "unseen test steps (as in the training round)", default: "100" }
+permissions:
+  contents: write
+concurrency: { group: "server-score", cancel-in-progress: false }
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Same steps as the training round, and a test account
+        run: |
+          pip install -q -r requirements.txt
+          python scripts/train/make_dataset.py --out data/train --train 3000 --test "${{ inputs.test }}" --exclude wonba/evolution/suites/screen.jsonl
+          URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
+          EMAIL="score-$(date +%s)-$RANDOM@example.com"; PASS="Score-pass-$RANDOM-$RANDOM-x"
+          T=$(curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | jq -r '.token // empty')
+          echo "::add-mask::$T"; echo "WONBA_TOKEN=$T" >> "$GITHUB_ENV"
+      - name: Score the level
+        run: python scripts/train/eval_server.py --data data/train/test.jsonl --level "${{ inputs.level }}" --shots 3 --out "results/eval-server-${{ inputs.level }}.json"
+      - name: Keep it with the training round on the shots branch
+        if: always()
+        run: |
+          ls results/*.json >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp results/*.json /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+            mkdir -p train && cp /tmp/out/* train/ && git add -A train && git commit -qm "Server level scored on the training round's steps" && git push -q origin shots && break
+            sleep 5
+          done
