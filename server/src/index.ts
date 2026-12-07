@@ -22,6 +22,13 @@ interface Raw {
   GROQ_API_KEY?: string;
   CEREBRAS_API_KEY?: string;
   MOONSHOT_API_KEY?: string;
+  HF_TOKEN?: string;
+  SAMBANOVA_API_KEY?: string;
+  MISTRAL_API_KEY?: string;
+  GH_MODELS_TOKEN?: string;
+  TOGETHER_API_KEY?: string;
+  DEEPSEEK_API_KEY?: string;
+  FIREWORKS_API_KEY?: string;
   KEY_SECRET?: string;
   AI?: AiBinding;              // Workers AI in this account: the last-resort model (free allocation only)
   AI_DAILY_NEURONS?: string;
@@ -199,7 +206,8 @@ async function openKey(env: Env, sealed: string): Promise<string | null> {
   }
 }
 const ENV_KEYS = ["ORCAROUTER_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY", "GROQ_API_KEY",
-  "CEREBRAS_API_KEY", "MOONSHOT_API_KEY"] as const;
+  "CEREBRAS_API_KEY", "MOONSHOT_API_KEY",
+  "HF_TOKEN", "SAMBANOVA_API_KEY", "MISTRAL_API_KEY", "GH_MODELS_TOKEN", "TOGETHER_API_KEY", "DEEPSEEK_API_KEY", "FIREWORKS_API_KEY"] as const;
 type EnvKey = (typeof ENV_KEYS)[number];
 const isEnvKey = (name: string): name is EnvKey => (ENV_KEYS as ReadonlyArray<string>).includes(name);
 async function keyOf(env: Env, m: StoredModel): Promise<string | null> {

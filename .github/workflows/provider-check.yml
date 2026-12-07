@@ -19,6 +19,13 @@ jobs:
           K_GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           K_CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           K_MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
+          K_HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          K_SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          K_MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          K_GH_MODELS_TOKEN: ${{ secrets.GH_MODELS_TOKEN }}
+          K_TOGETHER_API_KEY: ${{ secrets.TOGETHER_API_KEY }}
+          K_DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          K_FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
           K_GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           K_ORCAROUTER: ${{ secrets.ORCAROUTER }}
           K_ORCAROUTER_KEY: ${{ secrets.ORCAROUTER_KEY }}

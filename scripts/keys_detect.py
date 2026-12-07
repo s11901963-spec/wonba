@@ -28,8 +28,15 @@ PROVIDERS = {
     "GOOGLE_API_KEY": (r"^(AIza|AQ\.)", "https://generativelanguage.googleapis.com/v1beta", "gemini-flash-lite-latest"),
     "ORCAROUTER_API_KEY": (r"^sk-", "https://api.orcarouter.ai/v1", "kimi/kimi-k3.1-pro"),
     "MOONSHOT_API_KEY": (r"^sk-", "https://api.moonshot.ai/v1", "kimi-k3"),
+    "HF_TOKEN": (r"^hf_", "https://router.huggingface.co/v1", "openai/gpt-oss-120b"),
+    "SAMBANOVA_API_KEY": (r"^$", "https://api.sambanova.ai/v1", "gpt-oss-120b"),
+    "MISTRAL_API_KEY": (r"^$", "https://api.mistral.ai/v1", "mistral-medium-latest"),
+    "GH_MODELS_TOKEN": (r"^(github_pat_|ghp_)", "https://models.github.ai/inference", "openai/gpt-4.1"),
+    "TOGETHER_API_KEY": (r"^$", "https://api.together.xyz/v1", "openai/gpt-oss-120b"),
+    "DEEPSEEK_API_KEY": (r"^$", "https://api.deepseek.com/v1", "deepseek-chat"),
+    "FIREWORKS_API_KEY": (r"^fw_", "https://api.fireworks.ai/inference/v1", "accounts/fireworks/models/gpt-oss-120b"),
 }
-OTHER = {r"^hf_": "Hugging Face", r"^sk-ant-": "Anthropic", r"^sk-proj-": "OpenAI", r"^xai-": "xAI", r"^fw_": "Fireworks"}
+OTHER = {r"^sk-ant-": "Anthropic", r"^sk-proj-": "OpenAI", r"^xai-": "xAI"}
 SKIP = re.compile(r"^(github_token|GITHUB_TOKEN|CLOUDFLARE_.*|OWNER_KEY|WONBA_SIGN_.*|ACTIONS_.*)$")
 UA = "WONBA-keys-check/1.0"
 
@@ -109,6 +116,8 @@ def main(argv=None) -> int:
         if SKIP.match(name) or not isinstance(value, str) or len(value.strip()) < 16:
             continue
         canon, note = detect(value)
+        if not canon and name in PROVIDERS:        # the secret is named after the provider: take it as that provider
+            canon, note = name, ""
         row = {"secret": name, "provider": canon or "-", "note": note}
         if canon:
             code, how = tiny_answer(canon, value.strip())
