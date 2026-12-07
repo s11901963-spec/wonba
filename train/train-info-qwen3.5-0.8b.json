@@ -1,0 +1,22 @@
+{
+ "base": "Qwen/Qwen3.5-0.8B",
+ "kind": "causal",
+ "examples_seen": 22,
+ "examples": 48,
+ "planned": 48,
+ "epochs_done": 0.46,
+ "lr": 0.0002,
+ "rank": 16,
+ "minutes": 3.0,
+ "stopped_early": true,
+ "device": "cpu",
+ "trainable_params": 10822656,
+ "total_params": 763215680,
+ "loss_log": [
+  {
+   "step": 20,
+   "loss": 2.1217,
+   "minutes": 2.7
+  }
+ ]
+}

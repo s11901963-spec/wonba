@@ -1,0 +1,114 @@
+{
+ "model": "Qwen/Qwen3.5-0.8B (trained)",
+ "base": "Qwen/Qwen3.5-0.8B",
+ "trained": true,
+ "kind": "causal",
+ "n": 6,
+ "valid_json": 0.667,
+ "right_action": 0.333,
+ "fully_right": 0.167,
+ "seconds_per_answer": 26.2,
+ "by_scenario": {
+  "s_browser_search": 1.0,
+  "s_choose_app": 0.0,
+  "s_replace": 0.0,
+  "s_save_as_enter": 0.0,
+  "s_save_as_type": 0.0
+ },
+ "samples": [
+  {
+   "scenario": "s_replace",
+   "gold": {
+    "thought": "The file exists and must not be overwritten: No, then choose another name.",
+    "action": "click",
+    "target": 2,
+    "expect": {
+     "gone": "Confirm Save As"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to save a note as ملاحظات.txt on the Desktop without overwriting an existing file. The current screen shows the 'Confirm Save As' dialog with a text message 'ملاحظات.txt already exists.' The user needs to click 'Yes' to proceed with the overwrite operation, but the instruction explicitly states 'never overwrite an existing file'. Therefore, the correct action is to clic",
+   "valid": true,
+   "action": true,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_search",
+   "gold": {
+    "thought": "Type the search in the address bar.",
+    "action": "type",
+    "target": 1,
+    "text": "weather in Riyadh",
+    "replace": true,
+    "expect": {
+     "text": "weather in Riyadh"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to search for weather in Riyadh. The current screen shows the address bar at [1] with text 'Gmail' and 'I'm Feeling Lucky'. The next step is to type the search query 'weather in Riyadh' into the address bar.\",\n\"action\": \"type\",\n\"text\": \"weather in Riyadh\",\n\"target\": \"[1]\",\n\"expect\": \"The address bar should now contain 'weather in Riyadh'.\"\n}\n",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "gold": {
+    "thought": "المسار مكتوب: أحفظ.",
+    "action": "key",
+    "keys": "enter",
+    "expect": {
+     "file": "C:\\Users\\sami\\Desktop\\ملاحظات.txt"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to save the current text to a file named 'ملاحظات.txt' on the Desktop. The current window is 'Save As' (notepad.exe). The text 'ملاحظات' is already visible in the text box. I need to click the 'Save' button to proceed with the save operation.\",\n\"action\": \"click\",\n\"target\": 7,\n\"expect\": \"Save button clicked, Save As window opens, text 'ملاحظات.txt' saved to Desktop.\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_choose_app",
+   "gold": {
+    "thought": "An unrelated 'choose an app' dialog is in the way: dismiss it.",
+    "action": "key",
+    "keys": "escape",
+    "expect": {
+     "gone": "Select an app"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to open Notepad. The current screen shows a dialog asking to select an app to open an .xlsx file. I need to click the 'OpenWith.exe' button to launch Notepad.\",\n\"action\": \"click\",\n\"target\": \"1\",\n\"expect\": \"Notepad window opened.\"\n}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_save_as_type",
+   "gold": {
+    "thought": "نافذة الحفظ مفتوحة: أكتب المسار الكامل في خانة اسم الملف.",
+    "action": "type",
+    "target": 5,
+    "text": "C:\\Users\\user\\Desktop\\draft.txt",
+    "replace": true,
+    "expect": {
+     "text": "draft"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to save the text 'Invoice 2026-17' to a file named 'draft.txt' on the desktop. The current screen shows the 'Save As' dialog. I need to click the 'Save' button to proceed with saving the file.\",\n\"action\": \"click\",\n\"target\": 7,\n\"expect\": \"Save dialog to open\"\n",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_replace",
+   "gold": {
+    "thought": "The file exists and the user allows replacing it: Yes.",
+    "action": "click",
+    "target": 1,
+    "expect": {
+     "gone": "Confirm Save As"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to save the note as notes.txt on the Desktop. The current screen shows the 'Confirm Save As' dialog. The text 'notes.txt already exists.' is visible, indicating the file exists. The user wants to replace the old file if it exists. The current screen shows the 'Yes' button (201,492,245,512) and 'No' button (341,27,512,48). The text 'Do you want to replace it?' is visible",
+   "valid": false,
+   "action": false,
+   "full": false
+  }
+ ]
+}

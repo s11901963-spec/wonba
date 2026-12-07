@@ -1,0 +1,116 @@
+{
+ "model": "WONBA server: level max",
+ "base": "wonba-max",
+ "trained": false,
+ "server": true,
+ "shots": 3,
+ "n": 6,
+ "errors": 6,
+ "valid_json": 0.0,
+ "right_action": 0.0,
+ "fully_right": 0.0,
+ "seconds_per_answer": 33.9,
+ "by_scenario": {
+  "s_browser_search": 0.0,
+  "s_choose_app": 0.0,
+  "s_replace": 0.0,
+  "s_save_as_enter": 0.0,
+  "s_save_as_type": 0.0
+ },
+ "samples": [
+  {
+   "scenario": "s_replace",
+   "gold": {
+    "thought": "The file exists and must not be overwritten: No, then choose another name.",
+    "action": "click",
+    "target": 2,
+    "expect": {
+     "gone": "Confirm Save As"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_search",
+   "gold": {
+    "thought": "Type the search in the address bar.",
+    "action": "type",
+    "target": 1,
+    "text": "weather in Riyadh",
+    "replace": true,
+    "expect": {
+     "text": "weather in Riyadh"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "gold": {
+    "thought": "المسار مكتوب: أحفظ.",
+    "action": "key",
+    "keys": "enter",
+    "expect": {
+     "file": "C:\\Users\\sami\\Desktop\\ملاحظات.txt"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_choose_app",
+   "gold": {
+    "thought": "An unrelated 'choose an app' dialog is in the way: dismiss it.",
+    "action": "key",
+    "keys": "escape",
+    "expect": {
+     "gone": "Select an app"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_save_as_type",
+   "gold": {
+    "thought": "نافذة الحفظ مفتوحة: أكتب المسار الكامل في خانة اسم الملف.",
+    "action": "type",
+    "target": 5,
+    "text": "C:\\Users\\user\\Desktop\\draft.txt",
+    "replace": true,
+    "expect": {
+     "text": "draft"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_replace",
+   "gold": {
+    "thought": "The file exists and the user allows replacing it: Yes.",
+    "action": "click",
+    "target": 1,
+    "expect": {
+     "gone": "Confirm Save As"
+    }
+   },
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  }
+ ]
+}

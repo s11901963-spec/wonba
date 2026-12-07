@@ -1,0 +1,114 @@
+{
+ "model": "Qwen/Qwen3.5-2B",
+ "base": "Qwen/Qwen3.5-2B",
+ "trained": false,
+ "kind": "causal",
+ "n": 6,
+ "valid_json": 0.833,
+ "right_action": 0.333,
+ "fully_right": 0.167,
+ "seconds_per_answer": 47.6,
+ "by_scenario": {
+  "s_browser_search": 0.0,
+  "s_choose_app": 0.0,
+  "s_replace": 0.5,
+  "s_save_as_enter": 0.0,
+  "s_save_as_type": 0.0
+ },
+ "samples": [
+  {
+   "scenario": "s_replace",
+   "gold": {
+    "thought": "The file exists and must not be overwritten: No, then choose another name.",
+    "action": "click",
+    "target": 2,
+    "expect": {
+     "gone": "Confirm Save As"
+    }
+   },
+   "answer": "{\"thought\": \"The user wants to save a note as 'ملاحظات.txt' on the Desktop without overwriting an existing file. The 'Confirm Save As' window is open, and there is a text message stating the file already exists. The next logical step is to click 'No' to prevent overwriting and proceed to save the file.\", \"action\": \"click\", \"target\": 2, \"expect\": \"The 'No' button is clicked, and the 'Confirm Save A",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_search",
+   "gold": {
+    "thought": "Type the search in the address bar.",
+    "action": "type",
+    "target": 1,
+    "text": "weather in Riyadh",
+    "replace": true,
+    "expect": {
+     "text": "weather in Riyadh"
+    }
+   },
+   "answer": "{\"thought\": \"I need to click on the address bar to start typing the search query for weather in Riyadh.\", \"action\": \"click\", \"target\": 1}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "gold": {
+    "thought": "المسار مكتوب: أحفظ.",
+    "action": "key",
+    "keys": "enter",
+    "expect": {
+     "file": "C:\\Users\\sami\\Desktop\\ملاحظات.txt"
+    }
+   },
+   "answer": "{\"thought\": \"The user has typed the file path 'C:\\\\Users\\\\sami\\\\Desktop\\\\ملاحظات.txt' into the 'File name:' field. The next logical step is to confirm this path by clicking the 'Save' button to save the file.\", \"action\": \"click\", \"target\": 7, \"expect\": \"File saved successfully\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_choose_app",
+   "gold": {
+    "thought": "An unrelated 'choose an app' dialog is in the way: dismiss it.",
+    "action": "key",
+    "keys": "escape",
+    "expect": {
+     "gone": "Select an app"
+    }
+   },
+   "answer": "{\"thought\": \"I need to open Notepad. The current screen shows an 'OpenWith.exe' dialog asking to select an app for an .xlsx file. I should click the 'Just once' button to dismiss this dialog and proceed to find Notepad.\", \"action\": \"click\", \"target\": 2, \"expect\": \"The 'Select an app to open this .xlsx file' dialog should close, and the screen should return to the desktop or previous window, allowi",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_save_as_type",
+   "gold": {
+    "thought": "نافذة الحفظ مفتوحة: أكتب المسار الكامل في خانة اسم الملف.",
+    "action": "type",
+    "target": 5,
+    "text": "C:\\Users\\user\\Desktop\\draft.txt",
+    "replace": true,
+    "expect": {
+     "text": "draft"
+    }
+   },
+   "answer": "{\"thought\": \"I need to type the filename 'draft.txt' into the 'File name:' field (element [5]) and then click the 'Save' button (element [7]) to save the file.\", \"action\": \"type\", \"target\": 5, \"text\": \"draft.txt\"}\n",
+   "valid": true,
+   "action": true,
+   "full": false
+  },
+  {
+   "scenario": "s_replace",
+   "gold": {
+    "thought": "The file exists and the user allows replacing it: Yes.",
+    "action": "click",
+    "target": 1,
+    "expect": {
+     "gone": "Confirm Save As"
+    }
+   },
+   "answer": "{\"thought\": \"The user is at step 3 of the save process. The 'Confirm Save As' window is open, and the text 'notes.txt already exists' is displayed. The next logical step is to confirm the replacement by clicking the 'Yes' button.\", \"action\": \"click\", \"target\": 1, \"expect\": \"User clicks 'Yes' to confirm replacing the existing file.\", \"action_complete\": true, \"next_step\": \"Verify if the file was sav",
+   "valid": true,
+   "action": true,
+   "full": true
+  }
+ ]
+}
