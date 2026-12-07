@@ -93,16 +93,27 @@ class OfficeApps:
 
     ASK_APP = re.compile(r"select an app|how do you want to open|open with|choose an app|اختر تطبيق|كيف تريد فتح|فتح باستخدام", re.I)
 
-    def _window_for(self, path: Path, wait: float = 30.0):
-        """The title of the window showing this file, or ('ask', title) when the system asks which program to use."""
+    def _handles(self) -> set:
+        desk = getattr(self.app, "desktop", None)
+        try:
+            return {w.get("handle") for w in desk.window_list(300)["windows"]} if desk is not None else set()
+        except Exception:  # noqa: BLE001
+            return set()
+
+    def _window_for(self, path: Path, wait: float = 30.0, before: set | None = None):
+        """The title of a NEW window showing this file, or ('ask', title, handle) when the system asks which program
+        to use. Windows that were already open never count (a short name could match any old title)."""
         desk = getattr(self.app, "desktop", None)
         if desk is None:
             return None
+        before = before or set()
         stem = path.stem.lower()
         end = time.time() + wait
         while time.time() < end:
             try:
-                for w in desk.window_list(60)["windows"]:
+                for w in desk.window_list(300)["windows"]:
+                    if w.get("handle") in before:
+                        continue
                     t = w.get("title") or ""
                     if stem in t.lower():
                         return t
@@ -115,6 +126,7 @@ class OfficeApps:
 
     def open_default(self, path: Path) -> dict:
         """Open a file in the program this computer uses for it, then look for its window."""
+        before = self._handles()
         try:
             if os.name == "nt":
                 os.startfile(str(path))                          # noqa: S606 - the user's own file, by its type
@@ -128,7 +140,7 @@ class OfficeApps:
                                  start_new_session=True)
         except OSError as e:
             return {"opened": False, "why": f"no program is set to open {path.suffix} files: {e}"}
-        title = self._window_for(path)
+        title = self._window_for(path, before=before)
         if isinstance(title, tuple):                  # the system asks which program: none is set for this type
             try:
                 self.app.desktop.window_manage("close", handle=title[2])   # the dialog this call itself opened

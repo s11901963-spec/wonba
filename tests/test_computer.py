@@ -379,11 +379,11 @@ class OfficeTests(unittest.TestCase):
 
     def test_opening_reports_honestly_when_no_program_opens_it(self):
         import shutil as sh
+        if sh.which("xdg-open") or sys.platform in ("win32", "darwin"):
+            self.skipTest("this machine may open .xlsx files (a real program or a 'choose an app' dialog)")
         self.out.mkdir(parents=True)
-        self.app.office.excel(str(self.out / "b.xlsx"), [{"rows": [["a", "b"], [1, 2]]}], open_after=False)
-        if sh.which("xdg-open"):
-            self.skipTest("this machine has a file opener")
-        r = self.app.office.open_file(str(self.out / "b.xlsx"))
+        self.app.office.excel(str(self.out / "wonba_open_check.xlsx"), [{"rows": [["a", "b"], [1, 2]]}], open_after=False)
+        r = self.app.office.open_file(str(self.out / "wonba_open_check.xlsx"))
         self.assertFalse(r["ok"])
         self.assertTrue(r["read_back"]["ok"])
         self.assertIn("error", r)
