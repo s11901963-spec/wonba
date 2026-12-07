@@ -1,6 +1,6 @@
-# Read-only health of the live server, for the owner: today's answers, "busy" refusals and backup use,
-# then one tiny real question to every enabled model to see which levels answer right now.
-# Prints counts and status codes only (no model names, no personal data: these logs are public).
+# Read-only health of the live server: one tiny real question to every level, the way a visitor asks
+# (shows whether it answered, whether the free backup answered, or the refusal). With the OWNER_KEY secret set,
+# also today's owner numbers. Prints counts and status only (no model names, no personal data: these logs are public).
 name: server-status
 on:
   workflow_dispatch:
@@ -12,14 +12,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Today's numbers, then every model now
+      - name: Every level, one tiny question
+        run: |
+          URL=$(jq -r .api site/server.json)
+          curl -sS -m 20 "$URL/api/levels" | jq -c '[.levels[] | {id, available}]'
+          for lv in fast light medium strong max; do
+            body=$(jq -nc --arg m "wonba-$lv" '{model:$m, messages:[{role:"user", content:"ردّ بكلمة واحدة فقط: تم"}], max_tokens:16}')
+            out=$(curl -sS -m 150 -w '\n%{http_code} %{time_total}s' -X POST "$URL/api/chat" -H 'content-type: application/json' -d "$body")
+            code=$(echo "$out" | tail -1); json=$(echo "$out" | sed '$d')
+            echo "$lv: HTTP $code | backup=$(echo "$json" | jq -r '.backup // false' 2>/dev/null) | $(echo "$json" | jq -r '(.choices[0].message.content // .error // .message // "-")' 2>/dev/null | head -c 120)"
+            sleep 3
+          done
+      - name: Today's owner numbers (only when the OWNER_KEY secret is set)
         env:
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
         run: |
+          [ -n "$OWNER_KEY" ] || { echo "OWNER_KEY secret is not set: skipped"; exit 0; }
           URL=$(jq -r .api site/server.json)
-          echo "== today (UTC day)"
           curl -sS -m 30 "$URL/api/stats" -H "x-owner-key: $OWNER_KEY" \
             | jq '{answers_today, busy_today, failed_today, backup_answers_today, backup_neurons_today, messages_today, new_accounts_today}'
-          echo "== every enabled model, one tiny real question"
-          curl -sS -m 150 -X POST "$URL/api/models/check" -H "x-owner-key: $OWNER_KEY" -H "content-type: application/json" -d '{}' \
-            | jq '{checked, working, levels, backup: (.backup | {ok, neurons_today, cap}), models: [.results[] | {level, priority, ok, status, ms}]}'
