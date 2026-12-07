@@ -20,6 +20,7 @@ jobs:
           K_CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           K_MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
           K_ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          K_LLM7_API_KEY: ${{ secrets.LLM7_API_KEY }}
           K_COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           K_NOVITA_API_KEY: ${{ secrets.NOVITA_API_KEY }}
           K_SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}

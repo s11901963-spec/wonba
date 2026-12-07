@@ -25,6 +25,7 @@ CANDIDATES = {
     "mistral": ["mistral-large-latest", "mistral-medium-latest"],
     "sambanova": ["DeepSeek-V3.1", "gpt-oss-120b"],
     "together": ["moonshotai/Kimi-K2-Instruct", "openai/gpt-oss-120b"],
+    "llm7": ["kimi-k3.1-pro", "kimi-k2.6", "gpt-oss:120b", "Qwen3.8-Flash"],
     "siliconflow": ["deepseek-ai/DeepSeek-V3.1", "Qwen/Qwen3-235B-A22B-Instruct-2507"],
     "novita": ["deepseek/deepseek-v3.1", "qwen/qwen3-235b-a22b-instruct-2507"],
     "cohere": ["command-a-03-2025", "command-r-plus"],
@@ -40,7 +41,7 @@ LABEL = {"openrouter": "OpenRouter", "nvidia": "NVIDIA", "groq": "Groq", "cerebr
          "github": "GitHub Models", "fireworks": "Fireworks", "mistral": "Mistral", "sambanova": "SambaNova",
          "together": "Together", "orcarouter": "OrcaRouter", "kimi": "Moonshot (Kimi)", "deepseek": "DeepSeek",
          "openai": "OpenAI", "gemini": "Google", "siliconflow": "SiliconFlow", "novita": "Novita AI", "cohere": "Cohere",
-         "glm": "Zhipu (GLM)"}
+         "glm": "Zhipu (GLM)", "llm7": "LLM7"}
 
 
 def detect(key: str, chosen: str = "") -> tuple[str, str]:
