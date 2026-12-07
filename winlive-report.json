@@ -2,168 +2,46 @@
  "platform": "windows",
  "live": "strong",
  "goal": "افتح المفكرة Notepad واكتب فيها: WONBA test 123 مرحبا من وونبا\nثم احفظ الملف على سطح المكتب باسم wonba_live.txt (المسار الكامل C:\\Users\\runneradmin\\Desktop\\wonba_live.txt) وتأكد أنه انحفظ، ثم أغلق المفكرة.",
- "status": "done",
- "result": "تم فتح المفكرة، كتابة النص، حفظ الملف باسم wonba_live.txt على سطح المكتب، والتأكد من إغلاق البرنامج بنجاح.",
- "seconds": 48.0,
+ "status": "blocked",
+ "result": "4 steps in a row did not work; last: no visible effect",
+ "seconds": 78.0,
  "file": "C:\\Users\\runneradmin\\Desktop\\wonba_live.txt",
- "file_exists": true,
- "file_text": "WONBA test 123 مرحبا من وونبا",
- "approvals_asked": [
-  {
-   "summary": "🖥️ open explorer — open program explorer ",
-   "categories": [
-    "execute",
-    "system_change"
-   ]
-  }
- ],
+ "file_exists": false,
+ "file_text": null,
+ "approvals_asked": [],
  "vision_error": null,
  "steps": [
   {
    "n": 1,
-   "say": "open notepad",
-   "outcome": "ok, verified (window 'Notepad' open)",
-   "alerts": [
-    "new window appeared: 'Untitled - Notepad'"
-   ],
-   "thought": "افتح تطبيق المفكرة (Notepad)",
-   "think_s": 4.1
+   "say": "click 'Notepad'",
+   "outcome": "ran but NOT verified (window 'Notepad' open) [recovery: clicked again through UI Automation (still no effect)]",
+   "alerts": [],
+   "thought": "يوجد حوار 'OpenWith' مفتوح. سأختار 'Notepad' لفتحه.",
+   "think_s": 10.3
   },
   {
    "n": 2,
-   "say": "press escape",
-   "outcome": "ok, verified (window 'Notepad' open)",
-   "alerts": [
-    "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
-   ],
-   "thought": "Notepad is open behind an 'OpenWith' dialog. Let's focus Notepad or click escape to dismiss the dialog.",
-   "think_s": 1.2
+   "say": "click 'Notepad'",
+   "outcome": "ran but NOT verified (window 'Notepad' open) [recovery: clicked again through UI Automation (still no effect)]",
+   "alerts": [],
+   "thought": "المستخدم يريد فتح المفكرة، ولكن تظهر نافذة 'فتح باستخدام' لملف xlsx. سأختار Notepad من القائمة.",
+   "think_s": 13.5
   },
   {
    "n": 3,
-   "say": "switch to 'Notepad'",
-   "outcome": "ok, verified (window 'Notepad' open)",
-   "alerts": [
-    "active window is now 'Untitled - Notepad'"
-   ],
-   "thought": "Focus on the Notepad window to bring it to the foreground.",
-   "think_s": 1.1
+   "say": "click 'Notepad'",
+   "outcome": "ran but NOT verified (window 'Notepad' open) [recovery: clicked again through UI Automation (still no effect)]",
+   "alerts": [],
+   "thought": "سأقوم باختيار 'Notepad' من قائمة التطبيقات لفتحها.",
+   "think_s": 9.9
   },
   {
    "n": 4,
-   "say": "type 'WONBA test 123 مرحبا من وونبا'",
-   "outcome": "ok, verified (text 'WONBA test 123' visible; typed text visible)",
-   "alerts": [
-    "active window is now '*Untitled - Notepad'"
-   ],
-   "thought": "Type the required text into Notepad",
-   "think_s": 1.0
-  },
-  {
-   "n": 5,
-   "say": "press ctrl+s",
-   "outcome": "ok, verified (text 'Save As' visible)",
-   "alerts": [
-    "active window is now 'Save As'"
-   ],
-   "thought": "Press ctrl+s to save the file.",
-   "think_s": 1.0
-  },
-  {
-   "n": 6,
-   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
-   "outcome": "ok, verified (text 'wonba_live.txt' visible; typed text visible)",
+   "say": "click 'Notepad'",
+   "outcome": "ran but NOT verified (window 'Notepad' open) [recovery: clicked again through UI Automation (still no effect)]",
    "alerts": [],
-   "thought": "Type the full path 'C:\\Users\\runneradmin\\Desktop\\wonba_live.txt' in the file name field and save.",
-   "think_s": 1.1
-  },
-  {
-   "n": 7,
-   "say": "click 'Save'",
-   "outcome": "ran but NOT verified (text 'wonba_live.txt' visible) [recovery: looked again after a pause: still no effect]",
-   "alerts": [
-    "active window is now 'wonba_live - Notepad'"
-   ],
-   "thought": "Click the Save button in the Save As dialog to save the file.",
-   "think_s": 1.1
-  },
-  {
-   "n": 8,
-   "say": "press ctrl+s",
-   "outcome": "ran but NOT verified (text 'Save As' visible) [recovery: looked again after a pause: still no effect]",
-   "alerts": [],
-   "thought": "We need to save the file properly. Let's use the keyboard shortcut Ctrl+S to open the Save As dialog reliably.",
-   "think_s": 1.1
-  },
-  {
-   "n": 9,
-   "say": "press ctrl+shift+s",
-   "outcome": "ok, verified (text 'Save As' visible)",
-   "alerts": [
-    "active window is now 'Save As'"
-   ],
-   "thought": "Use keyboard shortcut ctrl+shift+s to open Save As directly in Notepad.",
-   "think_s": 1.1
-  },
-  {
-   "n": 10,
-   "say": "click 'Save'",
-   "outcome": "ran but NOT verified ('Save As' gone) [recovery: found the text again and clicked its new place (still no effect)]",
-   "alerts": [
-    "active window is now 'Confirm Save As'"
-   ],
-   "thought": "Click the Save button to save the file",
-   "think_s": 1.1
-  },
-  {
-   "n": 11,
-   "say": "click 'Yes'",
-   "outcome": "ok, verified ('Confirm Save As' gone)",
-   "alerts": [
-    "active window is now 'wonba_live - Notepad'"
-   ],
-   "thought": "The file already exists, and Notepad is asking if we want to replace it. Click 'Yes' to overwrite it.",
-   "think_s": 1.2
-  },
-  {
-   "n": 12,
-   "say": "click 'File'",
-   "outcome": "ok, verified (text 'Save' visible)",
-   "alerts": [],
-   "thought": "We need to save the file properly. Let's use File -> Save As from the menu since ctrl+s might be acting weird or the file already exists. Click 'File' [20].",
-   "think_s": 1.2
-  },
-  {
-   "n": 13,
-   "say": "press alt+f4",
-   "outcome": "ok, verified ('wonba_live - Notepad' gone)",
-   "alerts": [
-    "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
-   ],
-   "thought": "The file is already saved as wonba_live.txt and the changes are done, now let's close Notepad to finish.",
-   "think_s": 1.1
-  },
-  {
-   "n": 14,
-   "say": "open explorer",
-   "outcome": "error: the program exited immediately with code 1",
-   "alerts": [
-    "new window appeared: 'Home - File Explorer'",
-    "active window is now 'Home - File Explorer'"
-   ],
-   "thought": "لقد حفظنا الملف وأغلقنا المفكرة، دعنا نتحقق من وجود الملف على سطح المكتب.",
-   "think_s": 0.9
-  },
-  {
-   "n": 15,
-   "say": "done: تم فتح المفكرة، كتابة النص، حفظ الملف باسم wonba_live.txt على سطح المكتب، والتأكد من إغلاق البرنامج بنجاح.",
-   "outcome": "ok, verified (file C:\\Users\\runneradmin\\Desktop\\wonba_live.txt exists)",
-   "alerts": [
-    "new window appeared: 'Home - File Explorer'",
-    "active window is now 'Home - File Explorer'"
-   ],
-   "thought": "We successfully saved and closed Notepad, and now we can verify the file exists on the desktop by checking it or completing the goal.",
-   "think_s": 1.1
+   "thought": "المفكرة موجودة في القائمة، سأختارها.",
+   "think_s": 27.0
   }
  ]
 }

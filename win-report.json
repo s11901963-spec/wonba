@@ -4,7 +4,7 @@
  "goal": "افتح المفكرة Notepad واكتب فيها: WONBA test 123 مرحبا من وونبا\nثم احفظ الملف على سطح المكتب باسم wonba_e2e.txt (المسار الكامل C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt) وتأكد أنه انحفظ، ثم أغلق المفكرة.",
  "status": "done",
  "result": "saved, then closed without saving the extra text",
- "seconds": 14.0,
+ "seconds": 20.0,
  "file": "C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt",
  "file_exists": true,
  "file_text": "WONBA test 123 مرحبا من وونبا",
@@ -35,7 +35,7 @@
   {
    "n": 3,
    "say": "press ctrl+s",
-   "outcome": "ok, verified (window 'Save' open)",
+   "outcome": "ok, verified (window 'Save' open) [recovery: slow: it showed after a short wait]",
    "alerts": [
     "active window is now 'Save As'"
    ],
