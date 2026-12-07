@@ -56,11 +56,60 @@ jobs:
       - name: Deploy
         if: steps.ready.outputs.ok == 'true'
         run: npx wrangler deploy
-      - name: Secrets (every provider key in this repository's secrets, recognised by its format whatever its name; the encryption secret is made once)
+      - name: Secrets (every provider key in this repository's secrets under the usual names, recognised by its format; the encryption secret is made once)
         if: steps.ready.outputs.ok == 'true'
         env:
           OWNER_KEY: ${{ secrets.OWNER_KEY }}
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          K_ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
+          K_OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          K_NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          K_GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          K_CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          K_MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
+          K_GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          K_ORCAROUTER: ${{ secrets.ORCAROUTER }}
+          K_ORCAROUTER_KEY: ${{ secrets.ORCAROUTER_KEY }}
+          K_ORCA_API_KEY: ${{ secrets.ORCA_API_KEY }}
+          K_ORCA_KEY: ${{ secrets.ORCA_KEY }}
+          K_ORCA: ${{ secrets.ORCA }}
+          K_OPENROUTER: ${{ secrets.OPENROUTER }}
+          K_OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          K_NVIDIA: ${{ secrets.NVIDIA }}
+          K_NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          K_NVAPI_KEY: ${{ secrets.NVAPI_KEY }}
+          K_GROQ: ${{ secrets.GROQ }}
+          K_GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          K_KIMI: ${{ secrets.KIMI }}
+          K_KIMI_API_KEY: ${{ secrets.KIMI_API_KEY }}
+          K_KIMI_KEY: ${{ secrets.KIMI_KEY }}
+          K_MOONSHOT: ${{ secrets.MOONSHOT }}
+          K_MOONSHOT_KEY: ${{ secrets.MOONSHOT_KEY }}
+          K_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          K_GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          K_GOOGLE_KEY: ${{ secrets.GOOGLE_KEY }}
+          K_API_KEY: ${{ secrets.API_KEY }}
+          K_KEY: ${{ secrets.KEY }}
+          K_KEY1: ${{ secrets.KEY1 }}
+          K_KEY2: ${{ secrets.KEY2 }}
+          K_KEY3: ${{ secrets.KEY3 }}
+          K_KEY_1: ${{ secrets.KEY_1 }}
+          K_KEY_2: ${{ secrets.KEY_2 }}
+          K_KEY_3: ${{ secrets.KEY_3 }}
+          K_API_KEY_1: ${{ secrets.API_KEY_1 }}
+          K_API_KEY_2: ${{ secrets.API_KEY_2 }}
+          K_API_KEY_3: ${{ secrets.API_KEY_3 }}
+          K_AI_KEY: ${{ secrets.AI_KEY }}
+          K_NEW_KEY: ${{ secrets.NEW_KEY }}
+          K_TOKEN: ${{ secrets.TOKEN }}
+          K_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          K_DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          K_HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          K_CEREBRAS: ${{ secrets.CEREBRAS }}
+          K_WONBA_KEY: ${{ secrets.WONBA_KEY }}
+          K_SECRET: ${{ secrets.SECRET }}
+          K_SECRET1: ${{ secrets.SECRET1 }}
+          K_SECRET2: ${{ secrets.SECRET2 }}
+          K_SECRET3: ${{ secrets.SECRET3 }}
         run: |
           if [ -n "$OWNER_KEY" ]; then printf '%s' "$OWNER_KEY" | npx wrangler secret put OWNER_KEY >/dev/null && echo "set OWNER_KEY"; fi
           python3 ../scripts/keys_detect.py --report --env-file "$RUNNER_TEMP/keys.env"

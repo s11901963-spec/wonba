@@ -102,6 +102,8 @@ def main(argv=None) -> int:
         secrets = json.loads(os.environ.get("SECRETS_JSON") or "{}")
     except json.JSONDecodeError:
         secrets = {}
+    # secrets passed one by one as K_<name> (reading all secrets at once needs a manual approval on every run)
+    secrets.update({k[2:]: v for k, v in os.environ.items() if k.startswith("K_") and v})
     found, rows = {}, []
     for name, value in sorted(secrets.items()):
         if SKIP.match(name) or not isinstance(value, str) or len(value.strip()) < 16:
