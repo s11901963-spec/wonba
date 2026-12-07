@@ -462,6 +462,20 @@ def _setup_local(h, q, b):
     return {"ok": True, "started": True, "tier": tiers[0], "tiers": tiers}
 
 
+@route("POST", r"/api/setup/import")
+def _setup_import(h, q, b):
+    """Add a big model: a Hugging Face repo/file, a GitHub release link or your own https link (.gguf, split parts included)."""
+    m = h.app.models
+    if m is None:
+        raise ModuleMissing("models")
+    source = str(b.get("source") or "").strip()
+    if not source or len(source) > 400:
+        raise ValueError("source required")
+    tier = str(b.get("tier") or "")
+    _bg(lambda: m.embedded.import_url(source, tier, str(b.get("sha256") or "")))
+    return {"ok": True, "started": True, "progress": "/api/setup"}
+
+
 @route("POST", r"/api/setup/cloud")
 def _setup_cloud(h, q, b):
     m = h.app.models

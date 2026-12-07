@@ -55,6 +55,10 @@ CATALOG = {
 }
 
 
+_SPLIT = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$", re.I)
+_SPLIT_REST = re.compile(r"-(?!00001-)\d{5}-of-\d{5}\.gguf$", re.I)      # a split part other than the first
+
+
 class EmbeddedError(Exception):
     pass
 
@@ -328,8 +332,8 @@ class EmbeddedModels:
                 changed = True
         if self.weights_dir.is_dir():
             for f in sorted(self.weights_dir.glob("*.gguf")):
-                if f.name in known or not _is_gguf(f):
-                    continue
+                if f.name in known or _SPLIT_REST.search(f.name) or not _is_gguf(f):
+                    continue            # parts 2..N of a split model belong to part 1
                 t = next((x for x in TIERS if CATALOG[x]["file"].lower() == f.name.lower()), tier_for_size(f.stat().st_size))
                 if t not in m["models"]:
                     m["models"][t] = {"file": f.name, "size": f.stat().st_size, "sha256": "", "source": "local-file",
@@ -389,6 +393,86 @@ class EmbeddedModels:
         self._changed()
         return {"ok": True, "tier": tier, "file": dest.name, "size": dest.stat().st_size, "sha256": sha}
 
+    def _resolve_source(self, source: str) -> tuple[str, list[tuple[str, str]]]:
+        """source -> (repo label, [(url, file name)]). Accepts `owner/repo`, `owner/repo/file.gguf`, a Hugging Face
+        file link, or any direct https link to a .gguf (GitHub release, your own server). Split models (-00001-of-0000N)
+        bring all their parts."""
+        src = source.strip()
+        if src.startswith("hf:"):
+            src = src[3:]
+        m = re.match(r"^https://huggingface\.co/([\w.-]+/[\w.-]+)/(?:blob|resolve)/([\w.-]+)/(.+\.gguf)(?:\?.*)?$", src, re.I)
+        if m:
+            repo, rev, fn = m.groups()
+            src = f"{repo}/{fn}@{rev}"
+        elif src.startswith(("https://", "http://")):
+            fn = src.split("?", 1)[0].rsplit("/", 1)[-1]
+            if not fn.lower().endswith(".gguf"):
+                raise EmbeddedError("الرابط يجب أن ينتهي بملف .gguf")
+            if src.startswith("http://") and not _is_loopback(src):
+                raise EmbeddedError("روابط http غير مقبولة إلا على الجهاز نفسه؛ استخدم https")
+            return fn, self._parts(src, fn)
+        rev = "main"
+        if "@" in src:
+            src, rev = src.rsplit("@", 1)
+        bits = src.split("/")
+        if len(bits) < 2 or not all(re.fullmatch(r"[\w.-]+", b) for b in bits):
+            raise EmbeddedError("صيغة المصدر: owner/repo أو owner/repo/file.gguf أو رابط https لملف .gguf")
+        repo = "/".join(bits[:2])
+        files = [f for f in ("/".join(bits[2:]),) if f]
+        if not files:                                       # repo only: pick the Q4_K_M quant (best size/quality), else the smallest
+            info = self._http_json(f"{self.hf_base}/api/models/{repo}")
+            ggufs = sorted(x["rfilename"] for x in info.get("siblings", []) if x.get("rfilename", "").lower().endswith(".gguf"))
+            if not ggufs:
+                raise EmbeddedError(f"لا توجد ملفات GGUF في {repo}")
+            first = [g for g in ggufs if not _SPLIT_REST.search(g)]
+            files = [next((g for g in first if "q4_k_m" in g.lower()), first[0])]
+        fn = files[0]
+        url = f"{self.hf_base}/{repo}/resolve/{rev}/{fn}"
+        return repo, self._parts(url, fn.rsplit("/", 1)[-1])
+
+    @staticmethod
+    def _parts(url: str, fn: str) -> list[tuple[str, str]]:
+        m = _SPLIT.search(fn)
+        if not m or m.group(1) != "00001":
+            return [(url, fn)]
+        n = int(m.group(2))
+        out = []
+        for i in range(1, n + 1):
+            tag = f"-{i:05d}-of-{n:05d}.gguf"
+            out.append((url[: -len(m.group(0))] + tag, fn[: -len(m.group(0))] + tag))
+        return out
+
+    def import_url(self, source: str, tier: str = "", sha256: str = "", task_id: str = "") -> dict:
+        """Download any GGUF model (Hugging Face repo/file, GitHub release link, your own https link) into the models
+        folder after the usual approval, resumable, verified, split parts included, and register it on a tier."""
+        try:
+            label, parts = self._resolve_source(source)
+            self._ask({"download"}, f"تنزيل نموذج مخصّص ({label}، {len(parts)} ملف)", {"urls": [u for u, _ in parts], "tier": tier}, task_id)
+            self.weights_dir.mkdir(parents=True, exist_ok=True)
+            total = 0
+            first_hash = ""
+            for i, (url, fn) in enumerate(parts):
+                safe = re.sub(r"[^A-Za-z0-9._-]", "_", fn)
+                info = self._download(url, self.weights_dir / safe, sha256=sha256 if len(parts) == 1 else "",
+                                      label=f"{label} {i + 1}/{len(parts)}", require_gguf=True)
+                total += info["size"]
+                first_hash = first_hash or info["sha256"]
+        except PermissionError as e:
+            return {"ok": False, "denied": True, "error": str(e)}
+        except EmbeddedError as e:
+            return {"ok": False, "error": str(e)}
+        main = re.sub(r"[^A-Za-z0-9._-]", "_", parts[0][1])
+        tier = tier or tier_for_size(total)
+        if tier not in TIERS:
+            return {"ok": False, "error": f"tier must be one of {TIERS}"}
+        m = self._load()
+        m["models"][tier] = {"file": main, "size": total, "sha256": first_hash, "source": parts[0][0], "parts": len(parts),
+                             "license": "", "ts": int(time.time())}
+        self._save(m)
+        self._rec("embedded_model_imported", tier=tier, file=main, size=total, parts=len(parts))
+        self._changed()
+        return {"ok": True, "tier": tier, "file": main, "size": total, "parts": len(parts), "sha256": first_hash}
+
     def remove_model(self, tier: str) -> dict:
         m = self._load()
         rec = m["models"].pop(tier, None)
@@ -396,6 +480,10 @@ class EmbeddedModels:
             return {"ok": False, "error": "not installed"}
         self.stop(tier)
         (self.weights_dir / rec["file"]).unlink(missing_ok=True)
+        sp = _SPLIT.search(rec["file"])
+        if sp:
+            for i in range(2, int(sp.group(2)) + 1):
+                (self.weights_dir / (rec["file"][: -len(sp.group(0))] + f"-{i:05d}-of-{sp.group(2)}.gguf")).unlink(missing_ok=True)
         self._save(m)
         self._changed()
         return {"ok": True}

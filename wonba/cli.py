@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -388,7 +389,8 @@ def _embedded_cli(args) -> int:
             res["steps"].append({"model": r})
             res["ok"] = bool(r.get("ok"))
     elif sub == "import":
-        res = emb.import_model(args.id, _etier(args))
+        res = emb.import_url(args.id, _etier(args)) if re.match(r"^(https?://|hf:|[\w.-]+/[\w.-]+)", args.id) and not os.path.exists(args.id) \
+            else emb.import_model(args.id, _etier(args))
         if res.get("ok") and not emb.runtime_binary():
             res["note"] = "الملف جاهز؛ ما زال محرك llama.cpp غير مثبّت: wonba models embedded install --binary <llama-server> أو بدون --binary للتنزيل"
     elif sub == "status":
