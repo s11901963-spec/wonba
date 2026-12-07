@@ -21,7 +21,7 @@ import urllib.request
 
 # canonical name -> (how its keys look, API base, a model for the tiny test)
 PROVIDERS = {
-    "OPENROUTER_API_KEY": (r"^sk-or-", "https://openrouter.ai/api/v1", "moonshotai/kimi-k2.6:free"),
+    "OPENROUTER_API_KEY": (r"^sk-or-", "https://openrouter.ai/api/v1", "nvidia/nemotron-3-ultra-550b-a55b:free"),
     "NVIDIA_API_KEY": (r"^nvapi-", "https://integrate.api.nvidia.com/v1", "moonshotai/kimi-k2.6"),
     "GROQ_API_KEY": (r"^gsk_", "https://api.groq.com/openai/v1", "moonshotai/kimi-k2-instruct"),
     "CEREBRAS_API_KEY": (r"^csk-", "https://api.cerebras.ai/v1", ""),
