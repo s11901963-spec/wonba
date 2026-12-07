@@ -11,6 +11,6 @@ jobs:
       - run: |
           URL=$(jq -r .api site/server.json)
           echo "URL $URL"
-          curl -sS -m 30 "$URL/api/levels" | head -c 700
+          curl -sS -m 30 -D - "$URL/api/levels" | grep -iE "^(HTTP|x-wonba-error)|error"
           echo; echo ---
           curl -sS -m 30 -i "$URL/api/health" | head -c 400

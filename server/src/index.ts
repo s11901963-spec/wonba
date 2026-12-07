@@ -852,8 +852,12 @@ export default {
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);
       if (path.startsWith("/api/owner/")) return await handleOwner(req, env, path);
       return fail(req, env, 404, "غير موجود.");
-    } catch {
-      return fail(req, env, 500, "خطأ في الخادم. حاول بعد قليل.");
+    } catch (e) {
+      // the reason goes to the log and, as a short code, to the response header (no secrets: an error class and its first words)
+      console.error("server error", e instanceof Error ? e.message : String(e));
+      const r = fail(req, env, 500, "خطأ في الخادم. حاول بعد قليل.");
+      r.headers.set("x-wonba-error", (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).replace(/[^\x20-\x7e]/gu, "?").slice(0, 180));
+      return r;
     }
   },
 } satisfies ExportedHandler<Raw>;
