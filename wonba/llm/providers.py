@@ -300,17 +300,17 @@ class ProviderManager:
         return self._secrets().get(p.get("key_from") or pid, "")      # key_from: share another provider's key
 
     # ---------------------------------------------------------------- clients, routing, metering
-    def _build(self, pid: str) -> MeteredClient:
+    def _build(self, pid: str, level: str = "") -> MeteredClient:
         p = self._cfg()["items"][pid]
         g = lambda k, d=None: self.s.get("llm." + k, d)  # noqa: E731
         if p.get("kind") == "embedded":
             emb = self.embedded
-            c = LLMClient(emb.base_url(), p.get("model", ""), "", g("timeout", 600), g("temperature", 0.2),
+            c = LLMClient(emb.base_url(emb.tier_for_level(level)), p.get("model", ""), "", g("timeout", 600), g("temperature", 0.2),
                           g("max_tokens", 1200), g("native_tools", True))
 
             def pre():                                        # lazy start on first use, restart if it died
                 try:
-                    url = emb.ensure_running()
+                    url = emb.ensure_running(emb.tier_for_level(level))
                 except Exception as e:  # noqa: BLE001
                     raise LLMError(str(e)) from e
                 if c.v1 != url.rstrip("/"):
@@ -360,7 +360,7 @@ class ProviderManager:
             items = self._cfg()["items"]
             if not items.get("embedded", {}).get("enabled", True) or "embedded" not in items:
                 return None
-            cl = self._build("embedded")           # one local model: the level sets its thinking and length
+            cl = self._build("embedded", normalize(level) or "medium")   # the level picks the local model, its thinking and length
             cl.set_level(normalize(level) or "medium")
             return cl
         cl = self._build(have[got][0])

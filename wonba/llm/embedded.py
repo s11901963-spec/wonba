@@ -67,6 +67,12 @@ def pick_tier(ram_gb: float) -> str:
     return "light"
 
 
+def best_two(ram_gb: float) -> list:
+    """The strongest model this machine can hold and the next one down (for ماكس and قوي)."""
+    fit = [t for t in TIERS if ram_gb >= CATALOG[t]["min_ram_gb"]]
+    return fit[:2] if fit else ["light"]
+
+
 def machine_ram_gb() -> float:
     try:
         import psutil
@@ -482,13 +488,25 @@ class EmbeddedModels:
         procs = {t: {"running": self._alive(t), "port": self._procs[t]["port"]} for t in self._procs}
         return {"root": str(self.root), "runtime": {"installed": binp is not None, "binary": str(binp or ""),
                                                     **{k: v for k, v in self._load()["runtime"].items() if k in ("tag", "source")}},
-                "ram_gb": round(ram, 1), "recommended_tier": pick_tier(ram),
+                "ram_gb": round(ram, 1), "recommended_tier": pick_tier(ram), "recommended_pair": best_two(ram),
                 "models": {t: {**v, "label": TIER_AR[t], "running": procs.get(t, {}).get("running", False)} for t, v in inst.items()},
                 "catalog": {t: {k: c[k] for k in ("label", "repo", "file", "size_gb", "license", "min_ram_gb")} for t, c in CATALOG.items()},
                 "ready": binp is not None and bool(inst), "processes": procs, "progress": self.progress}
 
     def ready(self) -> bool:
         return self.runtime_binary() is not None and bool(self.installed())
+
+    def tier_for_level(self, level: str = "") -> str:
+        """The local model a level uses: ماكس the strongest installed one, قوي the second strongest, then down to the
+        smallest for خفيف and سريع. With one model installed every level uses it."""
+        inst = self.installed()
+        have = [t for t in TIERS if t in inst]                       # strongest first
+        if not have:
+            return ""
+        slot = {"max": 0, "strong": 1, "medium": 1, "light": len(have) - 1, "fast": len(have) - 1}.get(level or "", -1)
+        if slot < 0:
+            return self.default_tier()
+        return have[min(slot, len(have) - 1)]
 
     def default_tier(self) -> str:
         inst = self.installed()

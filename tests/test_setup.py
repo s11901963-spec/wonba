@@ -131,13 +131,13 @@ class SetupTests(unittest.TestCase):
         cfg["items"]["embedded"] = {"kind": "embedded", "base_url": "http://127.0.0.1:1/v1", "model": "", "enabled": True}
         self.m._save(cfg)
         ui._SETUP.update(state="running", step="runtime", error="", tier="fast")
-        ui._setup_local_job(self.app, "fast")
+        ui._setup_local_job(self.app, ["fast"])
         self.assertEqual(ui._SETUP["state"], "done", ui._SETUP)
         self.assertEqual(calls, ["runtime", "model:fast", "register", "start:fast"])
         self.assertEqual(self.m._cfg()["default"], "embedded")
         emb.install_model = lambda tier, *a, **k: {"ok": False, "error": "رفض المستخدم التحميل"}
         ui._SETUP.update(state="running", step="runtime", error="", tier="fast")
-        ui._setup_local_job(self.app, "fast")
+        ui._setup_local_job(self.app, ["fast"])
         self.assertEqual((ui._SETUP["state"], ui._SETUP["error"]), ("failed", "رفض المستخدم التحميل"))
         ui._SETUP.update(state="idle", step="", error="", tier="")
 

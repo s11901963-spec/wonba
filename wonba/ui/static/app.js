@@ -1091,8 +1091,10 @@ async function loadSetup() {
   if (c.connected) setSt("#cloud-st", "✅ متصل بخوادم WONBA", "ok");
   else if (r.cloud_trying) setSt("#cloud-st", "… أبحث عن الخادم");
   else setSt("#cloud-st", c.server ? "الخادم لا يرد الآن" : "الخادم غير متاح بعد", "bad");
-  const l = r.local || {}, cat = (l.catalog || {})[l.recommended] || {};
-  if (l.recommended) $("#local-desc").textContent = `يشتغل بدون إنترنت بعد التحميل. المناسب لجهازك (${l.ram_gb} GB ذاكرة): «${cat.label}» بحجم ${cat.size_gb} GB.`;
+  const l = r.local || {}, ct = l.catalog || {};
+  const pair = (l.recommended_pair || [l.recommended]).filter((t) => ct[t]);
+  if (pair.length) $("#local-desc").textContent = `يشتغل بدون إنترنت بعد التحميل. المناسب لجهازك (${l.ram_gb} GB ذاكرة): ` +
+    pair.map((t, i) => `«${ct[t].label}» (${ct[t].size_gb} GB) لمستوى ${i ? "قوي" : "ماكس"}`).join(" و");
   const p = l.progress || {}, pct = p.total ? Math.min(100, Math.round(p.done * 100 / p.total)) : 0;
   $("#local-bar").classList.toggle("hidden", !running);
   $("#local-bar > div").style.width = (j.step === "model" ? pct : j.step === "start" ? 100 : 5) + "%";

@@ -396,7 +396,7 @@ def _cloud_try(app):
         _CLOUD["trying"] = False
 
 
-def _setup_local_job(app, tier):
+def _setup_local_job(app, tiers):
     """Download the llama.cpp engine and one free open model, then make it this app's model (asks before downloading)."""
     m = app.models
     emb = m.embedded
@@ -405,16 +405,17 @@ def _setup_local_job(app, tier):
             r = emb.install_runtime()
             if not r.get("ok"):
                 raise RuntimeError(r.get("error") or "engine download failed")
-        _SETUP.update(step="model")
-        if tier not in emb.installed():
-            r = emb.install_model(tier)
-            if not r.get("ok"):
-                raise RuntimeError(r.get("error") or "model download failed")
+        for tier in tiers:                       # the strongest the computer can hold (ماكس), then the next one (قوي)
+            _SETUP.update(step="model", tier=tier)
+            if tier not in emb.installed():
+                r = emb.install_model(tier)
+                if not r.get("ok"):
+                    raise RuntimeError(r.get("error") or "model download failed")
         _SETUP.update(step="start")
         m.register_embedded()
         m.set_default("embedded")
         app.llm = m.client("chat")
-        emb.ensure_running(tier)
+        emb.ensure_running(tiers[0])
         _SETUP.update(state="done", step="")
         app.events.emit("providers_changed")
     except Exception as e:  # noqa: BLE001
@@ -437,7 +438,7 @@ def _setup_status(h, q, b):
     out["provider"] = {"id": d, "kind": (cfg["items"].get(d) or {}).get("kind", "")}
     out["cloud"] = m.cloud_status()
     st = m.embedded.status()
-    out["local"] = {"recommended": st["recommended_tier"], "ram_gb": st["ram_gb"], "installed": sorted(st["models"]),
+    out["local"] = {"recommended": st["recommended_tier"], "recommended_pair": st["recommended_pair"], "ram_gb": st["ram_gb"], "installed": sorted(st["models"]),
                     "runtime": st["runtime"]["installed"], "progress": st["progress"],
                     "catalog": {t: {"label": c["label"], "size_gb": c["size_gb"]} for t, c in st["catalog"].items()}}
     return out
@@ -448,16 +449,17 @@ def _setup_local(h, q, b):
     app, m = h.app, h.app.models
     if m is None:
         raise ModuleMissing("models")
-    from ..llm.embedded import CATALOG
-    tier = str(b.get("tier") or "") or m.embedded.status()["recommended_tier"]
-    if tier not in CATALOG:
+    from ..llm.embedded import CATALOG, best_two
+    tier = str(b.get("tier") or "")
+    if tier and tier not in CATALOG:
         raise ValueError("unknown model size")
+    tiers = [tier] if tier else best_two(m.embedded.status()["ram_gb"])     # default: the best two this computer can hold
     with _SETUP_LOCK:
         if _SETUP["state"] == "running":
             return {"ok": True, "already_running": True, "tier": _SETUP["tier"]}
-        _SETUP.update(state="running", step="runtime", error="", tier=tier)
-    _bg(_setup_local_job, app, tier)
-    return {"ok": True, "started": True, "tier": tier}
+        _SETUP.update(state="running", step="runtime", error="", tier=tiers[0])
+    _bg(_setup_local_job, app, tiers)
+    return {"ok": True, "started": True, "tier": tiers[0], "tiers": tiers}
 
 
 @route("POST", r"/api/setup/cloud")
