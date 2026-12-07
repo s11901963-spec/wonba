@@ -1,5 +1,5 @@
 {
- "day": "2026-12-07 11:06 UTC",
+ "day": "2026-12-07 12:53 UTC",
  "models": [
   {
    "model": "Qwen/Qwen3.5-0.8B",
@@ -57,9 +57,10 @@
    "model": "WONBA server: level max",
    "n": 6,
    "errors": 6,
-   "fully_right": 0.0,
-   "right_action": 0.0,
-   "valid_json": 0.0,
+   "answered": 0,
+   "fully_right": null,
+   "right_action": null,
+   "valid_json": null,
    "seconds_per_answer": 33.9,
    "shots": 3
   }
