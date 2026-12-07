@@ -318,6 +318,13 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
   return last;
 }
 
+// For diagnosis: which routes of the level failed and with what (provider note, HTTP status, first words of the reason; no keys).
+async function triedSummary(env: Env, tier: Tier): Promise<string> {
+  const rows = (await env.DB.prepare("SELECT m.note AS note, h.last_status AS st, h.last_error AS er FROM model_health h JOIN models m ON m.id = h.model_id " +
+    "WHERE m.tier = ? ORDER BY m.priority DESC LIMIT 12").bind(tier).all<{ note: string; st: number; er: string }>()).results;
+  return rows.map((r) => `${r.note.split(" · ")[0]}:${r.st}:${r.er.slice(0, 24)}`).join(" | ").replace(/[^\x20-\x7e]/gu, "?").slice(0, 600);
+}
+
 // Workers AI on Cloudflare's GPUs in this account, only while today's use stays inside the free allocation.
 async function lastResort(env: Env, tier: Tier, input: ChatInput): Promise<ChatOutcome | null> {
   if (env.AI === undefined) return null;
@@ -570,7 +577,9 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
     // nothing answered and the free backup's allocation for today is used up: say that, not "key missing" or "busy"
     const used = (await env.DB.prepare("SELECT neurons FROM ai_usage WHERE day = ?").bind(today()).first<{ neurons: number }>())?.neurons ?? 0;
     if (used >= aiCap(env.AI_DAILY_NEURONS)) {
-      return fail(req, env, 503, "النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوقيت السعودية (منتصف الليل UTC).");
+      const r = fail(req, env, 503, "النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوقيت السعودية (منتصف الليل UTC).");
+      r.headers.set("x-wonba-tried", await triedSummary(env, tier));
+      return r;
     }
   }
   return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);

@@ -11,6 +11,6 @@ jobs:
       - run: |
           URL=$(jq -r .api site/server.json)
           echo "URL $URL"
-          curl -sS -m 30 -D - "$URL/api/levels" | grep -iE "^(HTTP|x-wonba-error)|error"
+          curl -sS -m 60 -D - -X POST "$URL/api/chat" -H "content-type: application/json" -H "x-wonba-purpose: test" -d "{\"model\":\"wonba-medium\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":8}" | grep -iE "^(HTTP|x-wonba-)"
           echo; echo ---
           curl -sS -m 30 -i "$URL/api/health" | head -c 400
