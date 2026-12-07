@@ -124,8 +124,7 @@ def main(argv=None):
         p_ids = tok(chat_prompt(tok, msgs[:-1]), add_special_tokens=False).input_ids
         t_ids = tok(msgs[-1]["content"] + eos, add_special_tokens=False).input_ids
         ids = (p_ids + t_ids)[-args.max_len:]
-        labels = ([-100] * len(p_ids) + t_ids)[-args.max_len:]
-        data.append((ids, labels))
+        data.append((ids, min(len(t_ids), len(ids) - 1)))      # (tokens, how many at the end are the answer)
     planned = math.ceil(len(data) * args.epochs)
     order = []
     while len(order) < planned:
@@ -144,6 +143,18 @@ def main(argv=None):
                       "trainable": trainable, "total": total, "avg_tokens": sum(len(d[0]) for d in data) // max(1, len(data))}),
           flush=True)
 
+    import torch.nn.functional as F
+
+    def answer_loss(ids, n_ans):
+        """Loss on the answer tokens only. The output layer runs only where answers are predicted (a 250k-word
+        vocabulary over the whole screen text would take most of the memory and a third of the time)."""
+        x = torch.tensor([ids], device=dev)
+        try:
+            logits = model(input_ids=x, logits_to_keep=n_ans + 1).logits[:, :-1, :]
+        except TypeError:                                   # a model without logits_to_keep: whole sequence
+            logits = model(input_ids=x).logits[:, -n_ans - 1:-1, :]
+        return F.cross_entropy(logits.reshape(-1, logits.shape[-1]).float(), x[:, -n_ans:].reshape(-1))
+
     model.train()
     t0, done, run_loss, log = time.time(), 0, 0.0, []
     budget_s = args.budget * 60
@@ -152,10 +163,8 @@ def main(argv=None):
     while i < plan["steps"]:
         k = order[i]
         i += 1
-        ids, labels = data[k]
-        x = torch.tensor([ids], device=dev)
-        y = torch.tensor([labels], device=dev)
-        loss = model(input_ids=x, labels=y).loss / args.accum
+        ids, n_ans = data[k]
+        loss = answer_loss(ids, n_ans) / args.accum
         loss.backward()
         run_loss += loss.item() * args.accum
         if i % args.accum == 0 or i == plan["steps"]:

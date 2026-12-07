@@ -9,10 +9,11 @@ on:
       train: { description: "training steps generated (the run stops at the time budget)", default: "3000" }
       test: { description: "unseen test steps", default: "100" }
       budget: { description: "minutes of training at most per model", default: "280" }
-      server_level: { description: "server level scored on the same steps (empty = none)", default: "max" }
+      server_level: { description: "server level scored on the same steps (none = skip)", default: "max" }
+      skip_base: { description: "skip scoring the untrained models (already scored in another round): yes/no", default: "no" }
 permissions:
   contents: write
-concurrency: { group: train-compare, cancel-in-progress: false }
+concurrency: { group: "train-compare-${{ inputs.models }}", cancel-in-progress: false }
 env: { PYTHONUTF8: "1", HF_HUB_DISABLE_PROGRESS_BARS: "1", TOKENIZERS_PARALLELISM: "false" }
 jobs:
   data:
@@ -39,6 +40,7 @@ jobs:
 
   base:
     needs: data
+    if: inputs.skip_base != 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.data.outputs.matrix) }}" }
@@ -117,7 +119,7 @@ jobs:
 
   server:
     needs: data
-    if: inputs.server_level != ''
+    if: inputs.server_level != '' && inputs.server_level != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -152,6 +154,15 @@ jobs:
         with: { pattern: "eval-*", path: results, merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { pattern: "info-*", path: results, merge-multiple: true }
+      - name: Earlier scores of this round kept on the shots branch (other models, the server)
+        run: |
+          mkdir -p results/earlier
+          if git fetch -q origin shots; then
+            for f in $(git ls-tree --name-only FETCH_HEAD train/ | grep -E '\.json$' | grep -v train-compare); do
+              n=$(basename "$f"); [ -e "results/$n" ] || git show "FETCH_HEAD:$f" > "results/earlier/$n"
+            done
+          fi
+          ls results results/earlier
       - name: Comparison
         run: python scripts/train/compare_report.py results shots
       - uses: actions/upload-artifact@v4
