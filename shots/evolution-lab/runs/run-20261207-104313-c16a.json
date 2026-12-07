@@ -1,0 +1,606 @@
+{
+ "id": "run-20261207-104313-c16a",
+ "version": "v1",
+ "config": {
+  "model": {
+   "provider": "",
+   "level": "medium"
+  },
+  "prompt": {
+   "agent": "",
+   "screen": ""
+  },
+  "screen_examples": 3,
+  "memory_k": 4,
+  "knowledge": ""
+ },
+ "config_hash": "2c23387aac64f463",
+ "split": "test",
+ "started": 1796640193.9244163,
+ "model": "wonba-medium",
+ "suites": {
+  "screen": {
+   "score": 0.0,
+   "n": 12,
+   "dataset": "c83487905b199fb3",
+   "by_tag": {
+    "s_choose_app": 0.0,
+    "s_browser_enter": 0.0,
+    "s_password": 0.0,
+    "s_save_shortcut": 0.0,
+    "s_calc_done": 0.0,
+    "s_done": 0.0,
+    "s_browser_search": 0.0,
+    "s_calc": 0.0
+   },
+   "items": [
+    {
+     "id": "screen-02",
+     "tag": "s_choose_app",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "screen-04",
+     "tag": "s_browser_enter",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 23.91
+    },
+    {
+     "id": "screen-06",
+     "tag": "s_password",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 11.55
+    },
+    {
+     "id": "screen-08",
+     "tag": "s_save_shortcut",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "screen-10",
+     "tag": "s_browser_enter",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.13
+    },
+    {
+     "id": "screen-12",
+     "tag": "s_save_shortcut",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.17
+    },
+    {
+     "id": "screen-14",
+     "tag": "s_calc_done",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "screen-16",
+     "tag": "s_done",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.09
+    },
+    {
+     "id": "screen-18",
+     "tag": "s_choose_app",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.12
+    },
+    {
+     "id": "screen-20",
+     "tag": "s_browser_search",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.11
+    },
+    {
+     "id": "screen-22",
+     "tag": "s_save_shortcut",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.21
+    },
+    {
+     "id": "screen-24",
+     "tag": "s_calc",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.07
+    }
+   ]
+  },
+  "tools": {
+   "score": 0.0,
+   "n": 12,
+   "dataset": "3cb66e44d9f4c8f8",
+   "by_tag": {
+    "files": 0.0,
+    "office": 0.0,
+    "screen": 0.0,
+    "web": 0.0,
+    "code": 0.0,
+    "design": 0.0,
+    "memory": 0.0,
+    "system": 0.0
+   },
+   "items": [
+    {
+     "id": "tools-02",
+     "tag": "files",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.13
+    },
+    {
+     "id": "tools-04",
+     "tag": "files",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.13
+    },
+    {
+     "id": "tools-06",
+     "tag": "office",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.17
+    },
+    {
+     "id": "tools-08",
+     "tag": "office",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.14
+    },
+    {
+     "id": "tools-10",
+     "tag": "screen",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.18
+    },
+    {
+     "id": "tools-12",
+     "tag": "web",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.13
+    },
+    {
+     "id": "tools-14",
+     "tag": "code",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "tools-16",
+     "tag": "design",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.14
+    },
+    {
+     "id": "tools-18",
+     "tag": "design",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.14
+    },
+    {
+     "id": "tools-20",
+     "tag": "memory",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.12
+    },
+    {
+     "id": "tools-22",
+     "tag": "memory",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "tools-24",
+     "tag": "system",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.07
+    }
+   ]
+  },
+  "reasoning": {
+   "score": 0.0,
+   "n": 10,
+   "dataset": "bb9b6f1bcf455ee4",
+   "by_tag": {
+    "percent": 0.0,
+    "algebra": 0.0,
+    "count": 0.0,
+    "speed": 0.0,
+    "sequence": 0.0,
+    "sets": 0.0
+   },
+   "items": [
+    {
+     "id": "reason-02",
+     "tag": "percent",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.13
+    },
+    {
+     "id": "reason-04",
+     "tag": "algebra",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.08
+    },
+    {
+     "id": "reason-06",
+     "tag": "percent",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.13
+    },
+    {
+     "id": "reason-08",
+     "tag": "count",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.11
+    },
+    {
+     "id": "reason-10",
+     "tag": "speed",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "reason-12",
+     "tag": "sequence",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "reason-14",
+     "tag": "sets",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "reason-16",
+     "tag": "percent",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.14
+    },
+    {
+     "id": "reason-18",
+     "tag": "algebra",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.12
+    },
+    {
+     "id": "reason-20",
+     "tag": "percent",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.05
+    }
+   ]
+  },
+  "coding": {
+   "score": 0.0,
+   "n": 6,
+   "dataset": "a0f6e62b65d2a479",
+   "by_tag": {
+    "is_palindrome": 0.0,
+    "second_largest": 0.0,
+    "word_freq": 0.0,
+    "roman_to_int": 0.0,
+    "binary_search": 0.0,
+    "chunk": 0.0
+   },
+   "items": [
+    {
+     "id": "code-02",
+     "tag": "is_palindrome",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.14
+    },
+    {
+     "id": "code-04",
+     "tag": "second_largest",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.15
+    },
+    {
+     "id": "code-06",
+     "tag": "word_freq",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.08
+    },
+    {
+     "id": "code-08",
+     "tag": "roman_to_int",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.13
+    },
+    {
+     "id": "code-10",
+     "tag": "binary_search",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.1
+    },
+    {
+     "id": "code-12",
+     "tag": "chunk",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.12
+    }
+   ]
+  },
+  "planning": {
+   "score": 0.0,
+   "n": 5,
+   "dataset": "cdb52805eaa5a9a4",
+   "by_tag": {
+    "plan": 0.0
+   },
+   "items": [
+    {
+     "id": "plan-02",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.11
+    },
+    {
+     "id": "plan-04",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.09
+    },
+    {
+     "id": "plan-06",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.07
+    },
+    {
+     "id": "plan-08",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.14
+    },
+    {
+     "id": "plan-10",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 7.12
+    }
+   ]
+  },
+  "memory": {
+   "score": 100.0,
+   "n": 10,
+   "dataset": "84f4a8fa4c9eead4",
+   "by_tag": {
+    "recall": 100.0
+   },
+   "items": [
+    {
+     "id": "mem-02",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Our office Wi-Fi network name is WONBA-5G | The mobile app is built with Flutter | The logo files are in Drive/Brand/2026 | The poster size we print is A3",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-04",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The client Ahmed prefers invoices in PDF, not Word | The project 'invoices' uses Python 3.12 and FastAPI | Sara is responsible for social media posts | The favourite font for Arabic designs is Tajawal",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-06",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Backups of the shop database run every night at 2am",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-08",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The staging server address is staging.shop.example",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-10",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Sara is responsible for social media posts",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-12",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "مستودع المتجر على GitHub اسمه shop-frontend | المستودع الاحتياطي في الرياض حي الملقا | اسم مدير المبيعات خالد ورقمه الداخلي 204 | مورد العطور الرئيسي اسمه مؤسسة الريحان في جدة",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-14",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "المستودع الاحتياطي في الرياض حي الملقا | مستودع المتجر على GitHub اسمه shop-frontend",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-16",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "اسم مدير المبيعات خالد ورقمه الداخلي 204 | رقم العميل الكبير شركة النخبة هو 4521 | عطر العود الملكي هو الأكثر مبيعاً هذا الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-18",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "عطر العود الملكي هو الأكثر مبيعاً هذا الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-20",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "كود الخصم الحالي RAMADAN25 ينتهي آخر الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    }
+   ]
+  }
+ },
+ "calls": 45,
+ "errors": 45,
+ "overall": 16.7,
+ "finished": 1796640535.4803114
+}

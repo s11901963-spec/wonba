@@ -1,0 +1,235 @@
+{
+ "versions": {
+  "v1": {
+   "id": "v1",
+   "kind": "base",
+   "kind_ar": "الإصدار الأساسي",
+   "config": {
+    "model": {
+     "provider": "",
+     "level": "medium"
+    },
+    "prompt": {
+     "agent": "",
+     "screen": ""
+    },
+    "screen_examples": 3,
+    "memory_k": 4,
+    "knowledge": ""
+   },
+   "note": "الإنتاج: مستوى medium بالإعدادات الافتراضية",
+   "parent": "",
+   "status": "production",
+   "approved": true,
+   "created": 1796638914.4843218,
+   "evals": [
+    {
+     "run": "run-20261207-102155-bcb8",
+     "split": "test",
+     "overall": 88.9,
+     "suites": {
+      "screen": 83.3,
+      "tools": 66.7,
+      "reasoning": 100.0,
+      "coding": 83.3,
+      "planning": 100.0,
+      "memory": 100.0
+     },
+     "t": 1796639141.4874792
+    },
+    {
+     "run": "run-20261207-102541-a6d0",
+     "split": "dev",
+     "overall": 100.0,
+     "suites": {
+      "tools": 100.0
+     },
+     "t": 1796639175.338687
+    },
+    {
+     "run": "run-20261207-102615-e7eb",
+     "split": "dev",
+     "overall": 87.5,
+     "suites": {
+      "screen": 87.5
+     },
+     "t": 1796639233.5892055
+    },
+    {
+     "run": "run-20261207-102715-9d57",
+     "split": "test",
+     "overall": 92.5,
+     "suites": {
+      "screen": 91.7,
+      "tools": 83.3,
+      "reasoning": 100.0,
+      "coding": 100.0,
+      "planning": 80.0,
+      "memory": 100.0
+     },
+     "t": 1796639474.5572069
+    },
+    {
+     "run": "run-20261207-103447-dad8",
+     "split": "test",
+     "overall": 94.5,
+     "suites": {
+      "screen": 91.7,
+      "tools": 75.0,
+      "reasoning": 100.0,
+      "coding": 100.0,
+      "planning": 100.0,
+      "memory": 100.0
+     },
+     "t": 1796639918.937767
+    },
+    {
+     "run": "run-20261207-104313-c16a",
+     "split": "test",
+     "overall": 16.7,
+     "suites": {
+      "screen": 0.0,
+      "tools": 0.0,
+      "reasoning": 0.0,
+      "coding": 0.0,
+      "planning": 0.0,
+      "memory": 100.0
+     },
+     "t": 1796640535.4803114
+    }
+   ],
+   "validated": {}
+  },
+  "v2": {
+   "id": "v2",
+   "kind": "agent",
+   "kind_ar": "تحسين الوكيل (تعليمات/سير عمل/اختيار أدوات) — الأوزان لم تتغير",
+   "config": {
+    "model": {
+     "provider": "",
+     "level": "medium"
+    },
+    "prompt": {
+     "agent": "",
+     "screen": ""
+    },
+    "screen_examples": 0,
+    "memory_k": 4,
+    "knowledge": ""
+   },
+   "note": "التحكم بالشاشة بدون أمثلة مشابهة",
+   "parent": "v1",
+   "status": "candidate",
+   "approved": false,
+   "created": 1796639235.5710905,
+   "evals": [
+    {
+     "run": "run-20261207-103114-0913",
+     "split": "test",
+     "overall": 93.0,
+     "suites": {
+      "screen": 83.3,
+      "tools": 75.0,
+      "reasoning": 100.0,
+      "coding": 100.0,
+      "planning": 100.0,
+      "memory": 100.0
+     },
+     "t": 1796639687.5876317
+    }
+   ],
+   "validated": {},
+   "from_run": "run-20261207-102155-bcb8",
+   "last_experiment": "exp-20261207-103447-c6a5",
+   "verdict": "maybe_better"
+  },
+  "v3": {
+   "id": "v3",
+   "kind": "agent",
+   "kind_ar": "تحسين الوكيل (تعليمات/سير عمل/اختيار أدوات) — الأوزان لم تتغير",
+   "config": {
+    "model": {
+     "provider": "",
+     "level": "medium"
+    },
+    "prompt": {
+     "agent": "",
+     "screen": "Extra rules (learned from evaluation):\n- Verify the active window matches the target application before reopening it.\n- Wait for loading states to fully resolve instead of assuming failure prematurely.\n- Check the list of open windows before deciding an application failed to launch.\n- Do not repeat an action that was already confirmed successful in a previous step.\n- Rely on system window states rather than temporary on-screen loading text to judge app availability."
+    },
+    "screen_examples": 3,
+    "memory_k": 4,
+    "knowledge": ""
+   },
+   "note": "تعليمات محسّنة لـ التحكم بالشاشة (مولّدة من أخطاء قسم التطوير فقط)",
+   "parent": "v1",
+   "status": "candidate",
+   "approved": false,
+   "created": 1796639235.5733716,
+   "evals": [
+    {
+     "run": "run-20261207-103838-a74e",
+     "split": "test",
+     "overall": 64.7,
+     "suites": {
+      "screen": 91.7,
+      "tools": 66.7,
+      "reasoning": 80.0,
+      "coding": 50.0,
+      "planning": 0.0,
+      "memory": 100.0
+     },
+     "t": 1796640193.9194205
+    }
+   ],
+   "validated": {},
+   "from_run": "run-20261207-102155-bcb8",
+   "last_experiment": "exp-20261207-104313-5096",
+   "verdict": "regression"
+  },
+  "v4": {
+   "id": "v4",
+   "kind": "model",
+   "kind_ar": "تبديل إلى نموذج موجود — بدون تدريب",
+   "config": {
+    "model": {
+     "provider": "",
+     "level": "strong"
+    },
+    "prompt": {
+     "agent": "",
+     "screen": ""
+    },
+    "screen_examples": 3,
+    "memory_k": 4,
+    "knowledge": ""
+   },
+   "note": "تجربة مستوى «strong» الموجود بدل «medium» (بدون تدريب)",
+   "parent": "v1",
+   "status": "candidate",
+   "approved": false,
+   "created": 1796639235.5745041,
+   "evals": [
+    {
+     "run": "run-20261207-104855-9ae6",
+     "split": "test",
+     "overall": 16.7,
+     "suites": {
+      "screen": 0.0,
+      "tools": 0.0,
+      "reasoning": 0.0,
+      "coding": 0.0,
+      "planning": 0.0,
+      "memory": 100.0
+     },
+     "t": 1796640870.4394827
+    }
+   ],
+   "validated": {},
+   "from_run": "run-20261207-102155-bcb8",
+   "last_experiment": "exp-20261207-105430-67fb",
+   "verdict": "not_better"
+  }
+ },
+ "production": "v1",
+ "history": []
+}

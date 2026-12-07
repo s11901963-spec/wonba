@@ -1,0 +1,78 @@
+{
+ "id": "exp-20261207-105430-67fb",
+ "production": "v1",
+ "baseline_is_production": true,
+ "candidate": "v4",
+ "runs": [
+  "run-20261207-104313-c16a",
+  "run-20261207-104855-9ae6"
+ ],
+ "compare": {
+  "a": "run-20261207-104313-c16a",
+  "b": "run-20261207-104855-9ae6",
+  "suites": {
+   "planning": {
+    "a": 0.0,
+    "b": 0.0,
+    "delta": 0.0,
+    "n": 5,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+   },
+   "coding": {
+    "a": 0.0,
+    "b": 0.0,
+    "delta": 0.0,
+    "n": 6,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+   },
+   "tools": {
+    "a": 0.0,
+    "b": 0.0,
+    "delta": 0.0,
+    "n": 12,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+   },
+   "screen": {
+    "a": 0.0,
+    "b": 0.0,
+    "delta": 0.0,
+    "n": 12,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+   },
+   "reasoning": {
+    "a": 0.0,
+    "b": 0.0,
+    "delta": 0.0,
+    "n": 10,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+   },
+   "memory": {
+    "a": 100.0,
+    "b": 100.0,
+    "delta": 0.0,
+    "n": 10,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0
+   }
+  },
+  "wins": 0,
+  "losses": 0,
+  "ties": 55,
+  "delta": 0.0,
+  "p": 1.0,
+  "regressions": [],
+  "verdict": "not_better"
+ },
+ "t": 1796640870.4423456
+}

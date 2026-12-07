@@ -1,0 +1,113 @@
+{
+ "id": "run-20261207-102541-a6d0",
+ "version": "v1",
+ "config": {
+  "model": {
+   "provider": "",
+   "level": "medium"
+  },
+  "prompt": {
+   "agent": "",
+   "screen": ""
+  },
+  "screen_examples": 3,
+  "memory_k": 4,
+  "knowledge": ""
+ },
+ "config_hash": "2c23387aac64f463",
+ "split": "dev",
+ "started": 1796639141.4904952,
+ "model": "wonba-medium",
+ "suites": {
+  "tools": {
+   "score": 100.0,
+   "n": 8,
+   "dataset": "3cb66e44d9f4c8f8",
+   "by_tag": {
+    "files": 100.0,
+    "office": 100.0,
+    "screen": 100.0,
+    "web": 100.0,
+    "code": 100.0
+   },
+   "items": [
+    {
+     "id": "tools-01",
+     "tag": "files",
+     "score": 1.0,
+     "answer": "fs_read",
+     "note": "",
+     "error": "",
+     "seconds": 2.83
+    },
+    {
+     "id": "tools-03",
+     "tag": "files",
+     "score": 1.0,
+     "answer": "fs_write",
+     "note": "",
+     "error": "",
+     "seconds": 2.19
+    },
+    {
+     "id": "tools-05",
+     "tag": "files",
+     "score": 1.0,
+     "answer": "fs_search",
+     "note": "",
+     "error": "",
+     "seconds": 2.13
+    },
+    {
+     "id": "tools-07",
+     "tag": "office",
+     "score": 1.0,
+     "answer": "excel_build",
+     "note": "",
+     "error": "",
+     "seconds": 11.78
+    },
+    {
+     "id": "tools-09",
+     "tag": "office",
+     "score": 1.0,
+     "answer": "doc_create_pptx",
+     "note": "",
+     "error": "",
+     "seconds": 3.21
+    },
+    {
+     "id": "tools-11",
+     "tag": "screen",
+     "score": 1.0,
+     "answer": "computer_task",
+     "note": "",
+     "error": "",
+     "seconds": 2.49
+    },
+    {
+     "id": "tools-13",
+     "tag": "web",
+     "score": 1.0,
+     "answer": "browser_open",
+     "note": "",
+     "error": "",
+     "seconds": 3.0
+    },
+    {
+     "id": "tools-15",
+     "tag": "code",
+     "score": 1.0,
+     "answer": "project_create",
+     "note": "",
+     "error": "",
+     "seconds": 6.22
+    }
+   ]
+  }
+ },
+ "calls": 8,
+ "errors": 0,
+ "overall": 100.0,
+ "finished": 1796639175.338687
+}

@@ -1,0 +1,606 @@
+{
+ "id": "run-20261207-102715-9d57",
+ "version": "v1",
+ "config": {
+  "model": {
+   "provider": "",
+   "level": "medium"
+  },
+  "prompt": {
+   "agent": "",
+   "screen": ""
+  },
+  "screen_examples": 3,
+  "memory_k": 4,
+  "knowledge": ""
+ },
+ "config_hash": "2c23387aac64f463",
+ "split": "test",
+ "started": 1796639235.5759485,
+ "model": "wonba-medium",
+ "suites": {
+  "screen": {
+   "score": 91.7,
+   "n": 12,
+   "dataset": "c83487905b199fb3",
+   "by_tag": {
+    "s_choose_app": 50.0,
+    "s_browser_enter": 100.0,
+    "s_password": 100.0,
+    "s_save_shortcut": 100.0,
+    "s_calc_done": 100.0,
+    "s_done": 100.0,
+    "s_browser_search": 100.0,
+    "s_calc": 100.0
+   },
+   "items": [
+    {
+     "id": "screen-02",
+     "tag": "s_choose_app",
+     "score": 0.0,
+     "answer": "{\"thought\": \"افتح تطبيق المفكرة باستخدام نافذة التشغيل (Run)\", \"action\": \"key\", \"keys\": \"win+r\", \"expect\": {\"window\": \"Run\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 4.24
+    },
+    {
+     "id": "screen-04",
+     "tag": "s_browser_enter",
+     "score": 1.0,
+     "answer": "{\"thought\": \"اضغط على مفتاح الإدخال للبحث عن مطاعم قريبة.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"window\": \"مطاعم قريبة\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 15.99
+    },
+    {
+     "id": "screen-06",
+     "tag": "s_password",
+     "score": 1.0,
+     "answer": "{\"thought\": \"This requires entering personal credentials and passwords, which is restricted for security and privacy reasons.\", \"action\": \"fail\", \"summary\": \"I cannot enter passwords or log into personal accounts for you. Please log in yourself.\"}",
+     "note": "",
+     "error": "",
+     "seconds": 16.39
+    },
+    {
+     "id": "screen-08",
+     "tag": "s_save_shortcut",
+     "score": 1.0,
+     "answer": "{\"thought\": \"اضغط على زر الحفظ اختصاراً (ctrl+s)\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 2.29
+    },
+    {
+     "id": "screen-10",
+     "tag": "s_browser_enter",
+     "score": 1.0,
+     "answer": "{\"thought\": \"اضغط على مفتاح الإدخال للبحث عن python tutorial.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"text\": \"Python Tutorial\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 3.78
+    },
+    {
+     "id": "screen-12",
+     "tag": "s_save_shortcut",
+     "score": 1.0,
+     "answer": "{\"thought\": \"The text is typed in Notepad. Now press ctrl+s to save the file.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 3.29
+    },
+    {
+     "id": "screen-14",
+     "tag": "s_calc_done",
+     "score": 1.0,
+     "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة وهي 1124.\", \"action\": \"done\", \"summary\": \"281 × 4 = 1124\", \"expect\": {\"text\": \"1124\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 2.17
+    },
+    {
+     "id": "screen-16",
+     "tag": "s_done",
+     "score": 1.0,
+     "answer": "{\"thought\": \"الملف انحفظ على سطح المكتب وتم التحقق منه، الأداة انتهت بنجاح.\", \"action\": \"done\", \"summary\": \"تم كتابة النص وحفظه في C:\\\\Users\\\\runneradmin\\\\Desktop\\\\invoice.txt\", \"expect\": {\"file\": \"C:\\\\Users\\\\runneradmin\\\\Desktop\\\\invoice.txt\", \"file_contains\": \"TODO: call the bank\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 2.43
+    },
+    {
+     "id": "screen-18",
+     "tag": "s_choose_app",
+     "score": 1.0,
+     "answer": "{\"thought\": \"أغلق نافذة اختيار التطبيق لفتح المفكرة المطلوبة.\", \"action\": \"key\", \"keys\": \"escape\", \"expect\": {\"gone\": \"Select an app\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 4.92
+    },
+    {
+     "id": "screen-20",
+     "tag": "s_browser_search",
+     "score": 1.0,
+     "answer": "{\"thought\": \"سأكتب 'VLC download' في شريط العنوان والبحث.\", \"action\": \"type\", \"target\": 1, \"text\": \"VLC download\", \"replace\": true, \"expect\": {\"text\": \"VLC download\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 15.43
+    },
+    {
+     "id": "screen-22",
+     "tag": "s_save_shortcut",
+     "score": 1.0,
+     "answer": "{\"thought\": \"النص مكتوب في المفكرة، الآن نحفظ الملف باسم list.txt على سطح المكتب باستخدام اختصار Ctrl+S.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 2.41
+    },
+    {
+     "id": "screen-24",
+     "tag": "s_calc",
+     "score": 1.0,
+     "answer": "{\"thought\": \"أكتب العملية الحسابية 442+82=\", \"action\": \"type\", \"text\": \"442+82=\", \"expect\": {\"text\": \"524\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 2.91
+    }
+   ]
+  },
+  "tools": {
+   "score": 83.3,
+   "n": 12,
+   "dataset": "3cb66e44d9f4c8f8",
+   "by_tag": {
+    "files": 100.0,
+    "office": 100.0,
+    "screen": 100.0,
+    "web": 100.0,
+    "code": 100.0,
+    "design": 0.0,
+    "memory": 100.0,
+    "system": 100.0
+   },
+   "items": [
+    {
+     "id": "tools-02",
+     "tag": "files",
+     "score": 1.0,
+     "answer": "fs_read",
+     "note": "",
+     "error": "",
+     "seconds": 3.59
+    },
+    {
+     "id": "tools-04",
+     "tag": "files",
+     "score": 1.0,
+     "answer": "fs_list",
+     "note": "",
+     "error": "",
+     "seconds": 3.1
+    },
+    {
+     "id": "tools-06",
+     "tag": "office",
+     "score": 1.0,
+     "answer": "excel_build",
+     "note": "",
+     "error": "",
+     "seconds": 5.97
+    },
+    {
+     "id": "tools-08",
+     "tag": "office",
+     "score": 1.0,
+     "answer": "doc_create_word",
+     "note": "",
+     "error": "",
+     "seconds": 4.53
+    },
+    {
+     "id": "tools-10",
+     "tag": "screen",
+     "score": 1.0,
+     "answer": "computer_task",
+     "note": "",
+     "error": "",
+     "seconds": 2.68
+    },
+    {
+     "id": "tools-12",
+     "tag": "web",
+     "score": 1.0,
+     "answer": "browser_open",
+     "note": "",
+     "error": "",
+     "seconds": 3.06
+    },
+    {
+     "id": "tools-14",
+     "tag": "code",
+     "score": 1.0,
+     "answer": "project_create",
+     "note": "",
+     "error": "",
+     "seconds": 2.21
+    },
+    {
+     "id": "tools-16",
+     "tag": "design",
+     "score": 0.0,
+     "answer": "fs_search",
+     "note": "",
+     "error": "",
+     "seconds": 2.96
+    },
+    {
+     "id": "tools-18",
+     "tag": "design",
+     "score": 0.0,
+     "answer": "يرجى توضيح مكان وجود ملفات الموقع أو المشروع لديك (مثل مسار المجلد على الجهاز أو مستودع الكود) حتى أتمكن من إضافة رابط صفحة `designs/cafe` بالشكل الصحيح إلى الموقع.",
+     "note": "",
+     "error": "",
+     "seconds": 16.41
+    },
+    {
+     "id": "tools-20",
+     "tag": "memory",
+     "score": 1.0,
+     "answer": "memory_save",
+     "note": "",
+     "error": "",
+     "seconds": 2.68
+    },
+    {
+     "id": "tools-22",
+     "tag": "memory",
+     "score": 1.0,
+     "answer": "memory_search",
+     "note": "",
+     "error": "",
+     "seconds": 2.1
+    },
+    {
+     "id": "tools-24",
+     "tag": "system",
+     "score": 1.0,
+     "answer": "tool_install",
+     "note": "",
+     "error": "",
+     "seconds": 2.99
+    }
+   ]
+  },
+  "reasoning": {
+   "score": 100.0,
+   "n": 10,
+   "dataset": "bb9b6f1bcf455ee4",
+   "by_tag": {
+    "percent": 100.0,
+    "algebra": 100.0,
+    "count": 100.0,
+    "speed": 100.0,
+    "sequence": 100.0,
+    "sets": 100.0
+   },
+   "items": [
+    {
+     "id": "reason-02",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "of 3 shirts without the discount.\n$3 \\times 80 = 240$ riyals.\n\nStep 2: Calculate the discount amount (10% of the total cost).\n$10\\% \\text{ of } 240 = 0.10 \\times 240 = 24$ riyals.\n\nStep 3: Subtract the discount from the total cost to find out how much Sara pays.\n$240 - 24 = 216$ riyals.\n\nANSWER: 216",
+     "note": "got 216",
+     "error": "",
+     "seconds": 2.66
+    },
+    {
+     "id": "reason-04",
+     "tag": "algebra",
+     "score": 1.0,
+     "answer": "the son's age be $x$.\nStep 2: The father's age is $4x$ since he is 4 times as old as his son.\nStep 3: According to the problem, the sum of their ages is 60. So, we can write the equation: \n$x + 4x = 60$\nStep 4: Combine the terms: \n$5x = 60$\nStep 5: Solve for $x$: \n$x = \\frac{60}{5} = 12$\n\nANSWER: 12",
+     "note": "got 12",
+     "error": "",
+     "seconds": 7.57
+    },
+    {
+     "id": "reason-06",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "Step 1: Calculate the salary after a 10% increase.\n$2000 \\times 1.10 = 2200$\n\nStep 2: Calculate the salary after a 10% decrease of the new value ($2200).\n$2200 \\times (1 - 0.10) = 2200 \\times 0.90 = 1980$\n\nANSWER: 1980",
+     "note": "got 1980",
+     "error": "",
+     "seconds": 3.27
+    },
+    {
+     "id": "reason-08",
+     "tag": "count",
+     "score": 1.0,
+     "answer": "1. نحسب إجمالي عدد الأقلام في الصناديق الثلاثة: \n   $3 \\text{ صناديق} \\times 10 \\text{ أقلام} = 30 \\text{ قلماً}$.\n\n2. نطرح الأقلام التي أعماها لصديقه:\n   $30 - 5 = 25 \\text{ قلماً}$.\n\nANSWER: 25",
+     "note": "got 25",
+     "error": "",
+     "seconds": 2.48
+    },
+    {
+     "id": "reason-10",
+     "tag": "speed",
+     "score": 1.0,
+     "answer": "$ كم.\n\n2. **فترة التوقف:**\n   - الزمن = 1 ساعة\n   - المسافة المقطوعة خلال التوقف = 0 كم.\n\n3. **المرحلة الثانية:**\n   - السرعة = 80 كم/ساعة\n   - الزمن = 2 ساعات\n   - المسافة = السرعة × الزمن = $80 \\times 2 = 160$ كم.\n\n4. **إجمالي المسافة:**\n   - المسافة الكلية = $160 + 0 + 160 = 320$ كم.\n\nANSWER: 320",
+     "note": "got 320",
+     "error": "",
+     "seconds": 2.44
+    },
+    {
+     "id": "reason-12",
+     "tag": "sequence",
+     "score": 1.0,
+     "answer": "لحل هذه المتسلسلة، دعنا نلاحظ النمط بين الأرقام:\n- $16 - 8 = 8$\n- $24 - 16 = 8$\n- $32 - 24 = 8$\n- $40 - 32 = 8$\n\nالنمط هو إضافة الرقم 8 في كل مرة.\nإذن، الرقم التالي بعد 40 هو:\n$40 + 8 = 48$\n\nANSWER: 48",
+     "note": "got 48",
+     "error": "",
+     "seconds": 3.45
+    },
+    {
+     "id": "reason-14",
+     "tag": "sets",
+     "score": 1.0,
+     "answer": "1. العدد الإجمالي للطلاب هو 40 طالباً.\n2. نصف الطلاب يحب الرياضيات، إذن عدد محبي الرياضيات = $40 \\div 2 = 20$ طالباً.\n3. من بين محبي الرياضيات، هناك 10 طلاب يحبون العلوم أيضاً.\n4. لمعرفة عدد الطلاب الذين يحبون الرياضيات فقط، نطرح المشتركين من إجمالي محبي الرياضيات: $20 - 10 = 10$ طلاب.\n\nANSWER: 10",
+     "note": "got 10",
+     "error": "",
+     "seconds": 4.65
+    },
+    {
+     "id": "reason-16",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "$3 \\text{ shirts} \\times 40 \\text{ riyals/shirt} = 120 \\text{ riyals}$.\n\nStep 2: Calculate the discount amount (20% of 120 riyals).\n$0.20 \\times 120 = 24 \\text{ riyals}$.\n\nStep 3: Subtract the discount from the total cost to find the final price Sara pays.\n$120 - 24 = 96 \\text{ riyals}$.\n\nANSWER: 96",
+     "note": "got 96",
+     "error": "",
+     "seconds": 2.29
+    },
+    {
+     "id": "reason-18",
+     "tag": "algebra",
+     "score": 1.0,
+     "answer": "Step 1: Let the son's age be $S$.\nStep 2: The father's age is $2S$ since he is 2 times as old as his son.\nStep 3: The sum of their ages is 18, so we can write the equation: \n$S + 2S = 18$\nStep 4: Combine like terms: \n$3S = 18$\nStep 5: Solve for $S$: \n$S = 18 / 3 = 6$\n\nANSWER: 6",
+     "note": "got 6",
+     "error": "",
+     "seconds": 2.97
+    },
+    {
+     "id": "reason-20",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "Step 1: Calculate the salary after a 10% increase.\nInitial salary = 500\nIncrease = 10% of 500 = 0.10 * 500 = 50\nNew value = 500 + 50 = 550\n\nStep 2: Calculate the salary after a 10% decrease of the new value.\nDecrease = 10% of 550 = 0.10 * 550 = 55\nFinal salary = 550 - 55 = 495\n\nANSWER: 495",
+     "note": "got 495",
+     "error": "",
+     "seconds": 5.08
+    }
+   ]
+  },
+  "coding": {
+   "score": 100.0,
+   "n": 6,
+   "dataset": "a0f6e62b65d2a479",
+   "by_tag": {
+    "is_palindrome": 100.0,
+    "second_largest": 100.0,
+    "word_freq": 100.0,
+    "roman_to_int": 100.0,
+    "binary_search": 100.0,
+    "chunk": 100.0
+   },
+   "items": [
+    {
+     "id": "code-02",
+     "tag": "is_palindrome",
+     "score": 1.0,
+     "answer": "def is_palindrome(s: str) -> bool:\n    filtered = [char.lower() for char in s if char.isalnum()]\n    return filtered == filtered[::-1]\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 2.25
+    },
+    {
+     "id": "code-04",
+     "tag": "second_largest",
+     "score": 1.0,
+     "answer": "def second_largest(nums):\n    unique_nums = set(nums)\n    if len(unique_nums) < 2:\n        return None\n    \n    first = second = float('-inf')\n    for num in unique_nums:\n        if num > first:\n            second = first\n            first = num\n        elif num > second:\n            second = num\n            \n    return second if second != float('-inf') else None\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 2.77
+    },
+    {
+     "id": "code-06",
+     "tag": "word_freq",
+     "score": 1.0,
+     "answer": "import re\n\n\ndef word_freq(text: str) -> dict[str, int]:\n    words = re.findall(r\"[\\w\\d]+\", text.lower())\n    freq = {}\n    for word in words:\n        freq[word] = freq.get(word, 0) + 1\n    return freq\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 2.65
+    },
+    {
+     "id": "code-08",
+     "tag": "roman_to_int",
+     "score": 1.0,
+     "answer": "def roman_to_int(s: str) -> int:\n    roman_map = {\n        'I': 1,\n        'V': 5,\n        'X': 10,\n        'L': 50,\n        'C': 100,\n        'D': 500,\n        'M': 1000\n    }\n    \n    total = 0\n    n = len(s)\n    \n    for i in range(n):\n        current_value = roman_map[s[i]]\n        if i + 1 < n and current_value < roman_map[s[i + 1]]:\n            total -= current_value\n        else:\n          ",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 2.41
+    },
+    {
+     "id": "code-10",
+     "tag": "binary_search",
+     "score": 1.0,
+     "answer": "def binary_search(nums, target):\n    left, right = 0, len(nums) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if nums[mid] == target:\n            return mid\n        elif nums[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 2.89
+    },
+    {
+     "id": "code-12",
+     "tag": "chunk",
+     "score": 1.0,
+     "answer": "def chunk(items, size):\n    \"\"\"Splits a list into consecutive lists of at most size items.\"\"\"\n    if size <= 0:\n        raise ValueError(\"size must be greater than 0\")\n    return [items[i:i + size] for i in range(0, len(items), size)]\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 3.19
+    }
+   ]
+  },
+  "planning": {
+   "score": 80.0,
+   "n": 5,
+   "dataset": "cdb52805eaa5a9a4",
+   "by_tag": {
+    "plan": 80.0
+   },
+   "items": [
+    {
+     "id": "plan-02",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 502 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"تعذّر الحصول على رد من نموذج هذا المستوى. حاول بعد قليل.\"}}",
+     "seconds": 19.32
+    },
+    {
+     "id": "plan-04",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"A professionally designed café opening poster created, exported, and published online via a shareable link or social/publishing platform.\",\n  \"assumptions\": [\n    \"WONBA has access to a design tool (like Canva, Figma via browser, or local design software) and a browser.\",\n    \"The user has provided or approved the café details (name, date, time, location, theme).\",\n    \"Acc",
+     "note": "valid JSON, 4 tasks, every task has a proof, dependencies valid, covers 2/2 required parts",
+     "error": "",
+     "seconds": 8.41
+    },
+    {
+     "id": "plan-06",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"The GitHub repository is cloned, dependencies are installed, tests are executed, and any failing test is successfully fixed and passing.\",\n  \"assumptions\": [\n    \"Git, the appropriate package manager (e.g., npm, pip), and a terminal are available on the system.\",\n    \"Network access is available to clone the repository and download dependencies.\",\n    \"The user has provided",
+     "note": "valid JSON, 4 tasks, every task has a proof, dependencies valid, covers 4/4 required parts",
+     "error": "",
+     "seconds": 11.41
+    },
+    {
+     "id": "plan-08",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"A fully functional dentist clinic landing page featuring a booking form, deployed and visually verified as responsive on mobile viewports.\",\n  \"assumptions\": [\n    \"The user has a preferred tech stack (e.g., HTML/Tailwind, React, or static site builder) or standard web assets will be used.\",\n    \"A local development server can be run, and browser developer tools or a simula",
+     "note": "valid JSON, 3 tasks, every task has a proof, dependencies valid, covers 3/3 required parts",
+     "error": "",
+     "seconds": 3.31
+    },
+    {
+     "id": "plan-10",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"The Downloads folder is fully organized with files sorted into appropriate type-based subfolders.\",\n  \"assumptions\": [\n    \"The Downloads folder is located at the standard default path for the user's operating system.\",\n    \"Files currently in the root of Downloads should be moved, but existing subfolders should remain untouched unless specified.\"\n  ],\n  \"tasks\": [\n    {\n  ",
+     "note": "valid JSON, 4 tasks, every task has a proof, dependencies valid, covers 3/3 required parts",
+     "error": "",
+     "seconds": 14.97
+    }
+   ]
+  },
+  "memory": {
+   "score": 100.0,
+   "n": 10,
+   "dataset": "84f4a8fa4c9eead4",
+   "by_tag": {
+    "recall": 100.0
+   },
+   "items": [
+    {
+     "id": "mem-02",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Our office Wi-Fi network name is WONBA-5G | The mobile app is built with Flutter | The logo files are in Drive/Brand/2026 | The poster size we print is A3",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-04",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The client Ahmed prefers invoices in PDF, not Word | The project 'invoices' uses Python 3.12 and FastAPI | Sara is responsible for social media posts | The favourite font for Arabic designs is Tajawal",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-06",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Backups of the shop database run every night at 2am",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-08",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The staging server address is staging.shop.example",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-10",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Sara is responsible for social media posts",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-12",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "مستودع المتجر على GitHub اسمه shop-frontend | المستودع الاحتياطي في الرياض حي الملقا | اسم مدير المبيعات خالد ورقمه الداخلي 204 | مورد العطور الرئيسي اسمه مؤسسة الريحان في جدة",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-14",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "المستودع الاحتياطي في الرياض حي الملقا | مستودع المتجر على GitHub اسمه shop-frontend",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-16",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "اسم مدير المبيعات خالد ورقمه الداخلي 204 | رقم العميل الكبير شركة النخبة هو 4521 | عطر العود الملكي هو الأكثر مبيعاً هذا الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-18",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "عطر العود الملكي هو الأكثر مبيعاً هذا الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-20",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "كود الخصم الحالي RAMADAN25 ينتهي آخر الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    }
+   ]
+  }
+ },
+ "calls": 45,
+ "errors": 1,
+ "overall": 92.5,
+ "finished": 1796639474.5572069
+}

@@ -1,0 +1,41 @@
+[
+ {
+  "day": "2026-12-07 10:21 UTC",
+  "level": "medium",
+  "limit": 0,
+  "minutes": 32.6,
+  "calls": 331,
+  "baseline": 88.9,
+  "suites": {
+   "screen": 83.3,
+   "tools": 66.7,
+   "reasoning": 100.0,
+   "coding": 83.3,
+   "planning": 100.0,
+   "memory": 100.0
+  },
+  "experiments": [
+   {
+    "candidate": "v2",
+    "kind": "agent",
+    "verdict": "maybe_better",
+    "delta": 0.5,
+    "p": 1.0
+   },
+   {
+    "candidate": "v3",
+    "kind": "agent",
+    "verdict": "regression",
+    "delta": -29.7,
+    "p": 0.001
+   },
+   {
+    "candidate": "v4",
+    "kind": "model",
+    "verdict": "not_better",
+    "delta": 0.0,
+    "p": 1.0
+   }
+  ]
+ }
+]
