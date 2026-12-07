@@ -49,7 +49,9 @@ DEFAULT_SETTINGS = {
     "computer": {"mode": "supervised", "max_steps": 40, "vision": "auto", "step_delay": 0.6},
     "approval_timeout": 900,
     "ui": {"host": "127.0.0.1", "port": 8765, "open_browser": True},
-    "agent": {"max_steps": 40, "require_verification": True, "tool_output_chars": 6000},
+    # a long task ("work on it for 8 hours", "طول الليل") runs on a time budget instead of the step limit
+    "agent": {"max_steps": 40, "require_verification": True, "tool_output_chars": 6000,
+              "long_hours": 8, "max_hours": 72, "long_max_steps": 5000},
     "sandbox": {"level": "restricted", "memory_mb": 4096, "cpu_seconds": 1800, "file_mb": 2048},
     "terminal": {"cols": 120, "rows": 32, "default_timeout": 900},
     "hotkey": "ctrl+alt+shift+x",

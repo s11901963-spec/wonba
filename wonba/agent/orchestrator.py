@@ -11,6 +11,7 @@ import uuid
 from . import intents
 from .prompts import VERIFY_NUDGE, VERIFY_NUDGE_AR, is_arabic, report_text, system_prompt
 from .tools import Tool, ToolContext
+from .budget import over as budget_over, plan as task_budget
 
 MODIFY_CATS = {"write", "write_outside", "delete", "install", "install_project", "system_change", "privileged",
                "persistence", "destructive", "service_control", "download"}
@@ -328,9 +329,19 @@ class Orchestrator:
         limit = int(app.settings.get("agent.tool_output_chars", 6000))
         nudges, final = 0, ""
         llm = self._llm_for(task)
-        for _ in range(int(app.settings.get("agent.max_steps", 40))):
+        if not task.get("budget"):
+            task["budget"] = task_budget(goal, app.settings)
+            if task["budget"]["long"]:
+                app.events.emit("task_step", task_id=tid, step="budget", status="running",
+                                title=(f"مهمة طويلة: حتى {task['budget']['hours']:g} ساعة (زر الإيقاف يعمل في أي لحظة)" if ar else
+                                       f"Long task: up to {task['budget']['hours']:g} hours (Stop works at any moment)"))
+        for _ in range(int(task["budget"]["max_steps"])):
             if app.stop.stopped:
                 return self._finalize(task, "stopped", final)
+            if budget_over(task["budget"]):
+                return self._finalize(task, "stopped", (final + "\n\n" if final else "") + (
+                    f"انتهى الوقت المحدد للمهمة ({task['budget']['hours']:g} ساعة)." if ar else
+                    f"The task's time budget ({task['budget']['hours']:g} hours) has ended."))
             try:
                 res = llm.chat(self._trim(task["messages"]), tools=schemas, stream=True,
                                    on_delta=lambda d: app.events.emit("assistant_delta", task_id=tid, text=d),

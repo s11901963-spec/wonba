@@ -32,6 +32,7 @@ from pathlib import Path
 from ..agent.tools import Tool, ToolContext
 from ..core.risk import Assessment
 from .desktop import norm_text
+from ..agent.budget import plan as task_budget
 
 MODES = ("assist", "supervised", "autonomous")
 ACTIONS = ("click", "double_click", "right_click", "move", "drag", "scroll", "type", "key", "focus_window",
@@ -465,8 +466,10 @@ class ComputerUse:
         if mode not in MODES:
             return {"ok": False, "error": f"mode must be one of {', '.join(MODES)}"}
         rid = "cu-" + time.strftime("%Y%m%d%H%M%S") + "-" + uuid.uuid4().hex[:6]
+        budget = task_budget(goal, self.app.settings)          # "for 8 hours" = a time budget instead of the step limit
         run = {"id": rid, "goal": goal, "mode": mode, "level": level, "status": "starting", "created": time.time(),
-               "max_steps": int(max_steps or self._cfg("max_steps", 40)), "steps": [], "result": "",
+               "max_steps": int(max_steps or (budget["max_steps"] if budget["long"] else self._cfg("max_steps", 40))),
+               "deadline": budget["deadline"], "hours": budget["hours"], "steps": [], "result": "",
                "fails": 0, "vision": str(self._cfg("vision", "auto"))}
         with self._lock:
             self.runs[rid] = run
@@ -577,6 +580,8 @@ class ComputerUse:
                     return self._end(run, "stopped", "stopped by user" if run.get("_stop") else "emergency stop")
                 if len(run["steps"]) >= run["max_steps"]:
                     return self._end(run, "blocked", f"reached the step limit ({run['max_steps']}) before the goal was proven")
+                if run.get("deadline") and time.time() >= run["deadline"]:
+                    return self._end(run, "blocked", f"the time budget ({run['hours']:g} hours) ended before the goal was proven")
                 if not fresh or time.time() - obs["t"] > 4:
                     obs = self.observe(obs)
                 fresh = False
