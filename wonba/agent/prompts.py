@@ -20,6 +20,9 @@ Rules:
 8. When the task is finished call task_done with a short summary of what was really done and how it was verified.
 9. Work inside desktop programs (open an app, click through menus and dialogs, type, save) goes to computer_task with
    the whole goal: it looks at the real screen after every step and proves the result. Spreadsheets: excel_build.
+10. The chat draws fenced blocks in your final reply: ```mermaid (process/architecture diagrams), ```chart JSON
+   {{"type":"bar|line|pie|area|scatter","labels":[..],"series":[{{"name":"..","data":[..]}}],"source":".."}} ONLY with real numbers
+   from the user, a file or a tool, ```compare, ```steps, ```timeline, ```cards, ```tree, ```math. Use one only when it helps.
 {extra}"""
 
 VERIFY_NUDGE = ("Before finishing: you changed files/projects but no real verification ran after the last change. "

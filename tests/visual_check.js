@@ -1,0 +1,23 @@
+// Runs the chat's visual renderer outside a browser and prints JSON results for tests/test_visual.py.
+global.window = {}; global.document = { documentElement: { lang: "ar" }, currentScript: null, addEventListener() {}, body: null };
+global.MutationObserver = class { observe() {} };
+require(process.argv[2]);
+const WV = window.WV;
+const prompts = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const out = { plan: prompts.map((p) => WV.plan(p).kinds) };
+const R = (s) => WV.render(s);
+out.xss = R('<script>alert(1)</script> <img src=x onerror=alert(1)> [x](javascript:alert(1)) ![a](http://insecure/x.png)');
+out.badChart = R('```chart\n{"type":"bar","labels":["a","b"],"series":[{"data":[1]}]}\n```');
+out.textChart = R('```chart\n{"type":"bar","labels":["a"],"series":[{"data":["9"]}]}\n```');
+out.goodChart = R('```chart\n{"type":"line","labels":["a","b"],"series":[{"name":"s","data":[1,2]}],"source":"user"}\n```');
+out.noSource = R('```chart\n{"type":"pie","labels":["a","b"],"series":[{"data":[1,2]}]}\n```');
+out.badJson = R('```compare\n{"options":[\n```');
+out.mermaid = R('```mermaid\nflowchart LR\n A-->B\n```');
+out.streamMermaid = WV.render('```mermaid\nflowchart LR\n A-->B\n```', { streaming: true });
+out.open = R('text\n```python\nprint(1)');
+out.table = R('| a | b |\n|---|---|\n| 1 | <b>x</b> |');
+out.gallery = R('![one](https://example.com/1.png)\n![two](https://example.com/2.png)');
+out.details = R(':::details More\nhidden **text**\n:::');
+out.nested = R('- a\n  - b\n- [x] done');
+out.steps = R('```steps\n{"steps":[{"title":"one","text":"t"},{"title":"two"}]}\n```');
+console.log(JSON.stringify(out));

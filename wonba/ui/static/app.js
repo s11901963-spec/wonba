@@ -40,7 +40,10 @@ function openTab(name) {
 /* ---------------- chat ---------------- */
 const messages = $("#messages");
 /* safe Markdown for answers: everything is escaped first; code blocks get a copy button; only http(s) links */
-function mdToHtml(src) {
+/* answers are drawn by the visual renderer (assets/visual.js): rich markdown, diagrams, charts, comparisons, steps; the plain one stays as a fallback */
+const mdActs = (lang, code) => ((/^(html?|svg)$/i.test(lang || "") || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(code)) ? '<button type="button" class="md-prev">▶ معاينة</button>' : "") + '<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button>';
+function mdToHtml(src) { return window.WV ? window.WV.render(src, { codeActions: mdActs }) : mdPlain(src); }
+function mdPlain(src) {
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const blocks = [];
   let s = String(src || "").replace(/```([\w+-]*)[ \t]*\n?([\s\S]*?)```/g, (_, lang, code) => { blocks.push({ lang, code: code.replace(/\n$/, "") }); return `\u0000${blocks.length - 1}\u0000`; });
@@ -1029,9 +1032,11 @@ function handle(ev) {
     case "user_message": addMsg("user", ev.text); break;
     case "assistant_delta": {
       let m = deltas.get(ev.task_id); if (!m) { m = addMsg("", ""); deltas.set(ev.task_id, m); }
-      m.textContent += ev.text || ""; break; }
+      m._raw = (m._raw || "") + (ev.text || "");                // progressive: redraw the growing answer a few times a second
+      if (!m._tick) m._tick = setTimeout(() => { m._tick = 0; if (deltas.get(ev.task_id) === m) { m.innerHTML = window.WV ? window.WV.render(m._raw, { codeActions: mdActs, streaming: true }) : ""; if (!window.WV) m.textContent = m._raw; messages.scrollTop = messages.scrollHeight; } }, 120);
+      break; }
     case "assistant_message": {
-      const m = deltas.get(ev.task_id); if (m) { m.innerHTML = mdToHtml(ev.text); deltas.delete(ev.task_id); if (ev.final) m.classList.add("final"); }
+      const m = deltas.get(ev.task_id); if (m) { clearTimeout(m._tick); m._tick = 0; m.innerHTML = mdToHtml(ev.text); deltas.delete(ev.task_id); if (ev.final) m.classList.add("final"); }
       else addMsg(ev.final ? "final" : "", ev.text); break; }
     case "tool_start": {
       const m = el("div", "msg tool", `🔧 ${ev.tool} — ${ev.summary || ""} `); m.dir = "auto"; m.appendChild(riskBadges(ev.risk && ev.risk.categories));

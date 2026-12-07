@@ -1,0 +1,42 @@
+# Real prompts (32, many domains) asked to the live server and drawn by the chat's visual renderer.
+# Pictures and the report go to the "shots" branch under visual/.
+name: visual-check
+on:
+  workflow_dispatch:
+    inputs:
+      level: { description: "max | strong | medium | light | fast", default: "strong" }
+      limit: { description: "how many prompts (0 = all)", default: "0" }
+permissions:
+  contents: write
+concurrency: { group: visual-check, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Browser, server address and a test account
+        run: |
+          pip install -q playwright && python -m playwright install --with-deps chromium
+          URL=$(jq -r .api site/server.json); echo "WONBA_API=$URL" >> "$GITHUB_ENV"
+          EMAIL="visual-$(date +%s)-$RANDOM@example.com"; PASS="Visual-pass-$RANDOM-$RANDOM-x"
+          T=$(curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" | jq -r '.token // empty')
+          echo "::add-mask::$T"; echo "WONBA_TOKEN=$T" >> "$GITHUB_ENV"
+      - name: Ask and draw
+        env: { LEVEL: "${{ inputs.level }}", LIMIT: "${{ inputs.limit }}" }
+        run: python scripts/visual_live.py
+      - name: Keep pictures and report on the shots branch
+        if: always()
+        run: |
+          ls shots/visual/*.png >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp -r shots/visual /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin shots && git checkout -q -B shots FETCH_HEAD || { git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; }
+            rm -rf visual && cp -r /tmp/out/visual . && git add -A visual && git commit -qm "Visual answers checked on the live server" && git push -q origin shots && break
+            sleep 5
+          done

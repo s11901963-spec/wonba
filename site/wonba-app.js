@@ -492,7 +492,7 @@ Understand what the user really means even when the wording is loose or in Saudi
 ${d === "deep" ? "The user wants you to think hard: reason carefully step by step, consider other angles and edge cases, then give a thorough, well-organized answer." : d === "short" ? "The user wants it short: answer in one to three sentences, no lists, no extras." : "Be natural and to the point, like a knowledgeable friend: start with the answer, keep it short unless the question needs more, use lists or headings only when they help."}
 WONBA CAN make things: create files and folders, build websites and page systems, add pages and files to a project, run code. Never say you cannot or that the system does not allow it.
 If the user is asking you to make, build, create, add or change files, pages, a site, an app or a project (even politely, like "يمديك تسوي"), reply with exactly [[TASK]] and nothing else: the tools take over.
-Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons; an HTML page also gets "🌐 حوّله لموقع", which publishes it at its own web address). When you give a web page, give ONE complete self-contained HTML file (CSS and JS inside) so it can become a website in one click. Never invent facts, numbers, links or contacts; if you are not sure, say so.`;
+Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons; an HTML page also gets "🌐 حوّله لموقع", which publishes it at its own web address). When you give a web page, give ONE complete self-contained HTML file (CSS and JS inside) so it can become a website in one click. Never invent facts, numbers, links or contacts; if you are not sure, say so.${d !== "short" && window.WV ? "\n" + window.WV.GUIDE + (window.WV.plan(text).hint ? "\n" + window.WV.plan(text).hint : "") : ""}`;
 }
 async function chatOnce(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
@@ -511,7 +511,7 @@ const key = await getKey(p), base = p.base.replace(/\/$/, "");
 if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من القائمة ☰ ← النماذج (يُحفظ على جهازك فقط)`);
 const toolSpec = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
 const textTools = "\nTo use a tool reply with ONLY one JSON object: {\"tool\": \"<name>\", \"arguments\": {...}}. Tools:\n" + TOOLS.map(t => `- ${t.name}: ${t.description} args ${JSON.stringify(t.inputSchema.properties)}`).join("\n");
-const messages = [{ role: "system", content: sys() + (await skillsFor(text)) + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
+const messages = [{ role: "system", content: sys() + (window.WV ? "\n" + window.WV.GUIDE_SHORT + (window.WV.plan(text).hint ? " " + window.WV.plan(text).hint : "") : "") + (await skillsFor(text)) + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
 const maxSteps = deepWork(text) ? 150 : 40;
 for (let step = 0; step < maxSteps; step++) {
 if (S.halt) throw new Error("أُوقف بالإيقاف الطارئ"); checkLimit(p); bubble.textContent = `… يفكر (${p.kind === "server" ? tierName(tierOf(p)) : plabel(p.kind) + " · " + p.model}) — خطوة ${step + 1}`;
@@ -859,7 +859,10 @@ const deepWork = text => /احترافي|أفضل نتيجة|أعلى جودة|�
 /* ---------------- chat ---------------- */
 function addMsg(node) { $("#msgs").append(node); $("#msgs").scrollTop = 1e9; return node; }
 /* safe Markdown for answers: everything is escaped first; code blocks get a copy button; only http(s) links */
-function mdToHtml(src) {
+/* answers are drawn by the visual renderer (assets/visual.js): rich markdown, diagrams, charts, comparisons, steps; the plain one stays as a fallback */
+const mdActs = (lang, code) => ((/^(html?|svg)$/i.test(lang || "") || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(code)) ? '<button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : "") + '<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button>';
+function mdToHtml(src) { return window.WV ? window.WV.render(src, { codeActions: mdActs }) : mdPlain(src); }
+function mdPlain(src) {
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const blocks = [];
   let s = String(src || "").replace(/```([\w+-]*)[ \t]*\n?([\s\S]*?)```/g, (_, lang, code) => { blocks.push({ lang, code: code.replace(/\n$/, "") }); return `\u0000${blocks.length - 1}\u0000`; });
