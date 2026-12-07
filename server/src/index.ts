@@ -211,10 +211,29 @@ async function runModel(env: Env, m: StoredModel, input: ChatInput): Promise<Cha
     .bind(m.tier, m.id, out.ok ? 1 : 0, out.status, out.ms, out.resolvedModel.slice(0, 120), out.error.slice(0, 120)).run();
   return out;
 }
-// The tier's enabled models in priority order until one answers (the owner's own backups).
+// A provider said "too many requests" or did not answer in time: worth another try elsewhere.
+function busy(o: ChatOutcome): boolean {
+  return !o.ok && (o.status === 429 || o.status === 504 || o.status === 502 || o.status === 503);
+}
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+// The tier's enabled models in priority order until one answers (the owner's own backups). When they are all busy,
+// the free Google backups of the other levels are tried too (never a paid model of another level), and once more
+// after a short pause, so a visitor rarely sees "busy".
 async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOutcome | null> {
   const all = (await allModels(env)).filter((m) => m.enabled === 1);
   let rows = all.filter((m) => m.tier === tier);
+  if (input.search !== true) {
+    const own = new Set(rows.map((m) => `${m.kind}|${m.base_url}|${m.model}`));
+    const free = all.filter((m) => m.tier !== tier && m.kind === "gemini" && !own.has(`${m.kind}|${m.base_url}|${m.model}`));
+    const seen = new Set<string>();
+    rows = [...rows, ...free.filter((m) => {
+      const k = `${m.kind}|${m.base_url}|${m.model}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })];
+  }
   if (input.search === true) {
     // only Google's models search the web: this level's Google model, else any level's. Google gives free keys
     // search only on its 2.5 models (none on 3.x), so those are tried first with the same key.
@@ -224,9 +243,15 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
     rows = first === undefined ? [] : [...SEARCH_MODELS.map((model) => ({ ...first, model })), ...base];
   }
   let last: ChatOutcome | null = null;
-  for (const m of rows) {
-    last = await runModel(env, m, input);
-    if (last.ok) return last;
+  for (let round = 0; round < 2; round += 1) {
+    let anyBusy = false;
+    for (const m of rows) {
+      last = await runModel(env, m, input);
+      if (last.ok) return last;
+      if (busy(last)) anyBusy = true;
+    }
+    if (!anyBusy) break;
+    await sleep(2500);                       // something was only busy: one more round after a short pause
   }
   return last;
 }
@@ -492,6 +517,47 @@ async function handleAuth(req: Request, env: Env, path: string): Promise<Respons
   return fail(req, env, 404, "غير موجود.");
 }
 
+/* ---------------- who is on the site: a random id per browser, no IP and no account ---------------- */
+async function handlePing(req: Request, env: Env): Promise<Response> {
+  if (tooFast(`ping:${ipOf(req)}`, 40)) return reply(req, env, 200, { ok: true });
+  const p = z.object({ v: z.string().regex(/^[A-Za-z0-9_-]{8,40}$/u), page: z.string().max(40).optional() }).safeParse(await body(req));
+  if (!p.success) return fail(req, env, 400, "طلب غير صالح.");
+  await env.DB.prepare("INSERT INTO presence (visitor, at, page) VALUES (?, ?, ?) ON CONFLICT (visitor) DO UPDATE SET at = excluded.at, page = excluded.page")
+    .bind(p.data.v, new Date().toISOString(), (p.data.page ?? "").replace(/[^\w.-]/gu, "").slice(0, 40)).run();
+  if (Math.random() < 0.01) {
+    await env.DB.prepare("DELETE FROM presence WHERE at < ?").bind(new Date(Date.now() - 3 * 86_400_000).toISOString()).run();
+  }
+  return reply(req, env, 200, { ok: true });
+}
+
+// Numbers for the owner's accounts only: who is here now, today's visitors, accounts, messages, busy answers.
+async function handleStats(req: Request, env: Env): Promise<Response> {
+  const c = await identify(req, env);
+  if (!(c.kind === "owner" || (c.kind === "user" && (await ownerAccount(env, c.email))))) {
+    return fail(req, env, 403, "هذه الأرقام لحسابات المالك فقط.");
+  }
+  const n = async (sql: string, ...args: Array<string | number>): Promise<number> =>
+    (await env.DB.prepare(sql).bind(...args).first<{ n: number | null }>())?.n ?? 0;
+  const ago = (ms: number): string => new Date(Date.now() - ms).toISOString();
+  const day = today();
+  const pages = (await env.DB.prepare("SELECT page, count(*) AS n FROM presence WHERE at > ? GROUP BY page ORDER BY n DESC LIMIT 8")
+    .bind(ago(2 * 60_000)).all<{ page: string; n: number }>()).results;
+  return reply(req, env, 200, {
+    online_now: await n("SELECT count(*) AS n FROM presence WHERE at > ?", ago(2 * 60_000)),
+    online_pages: pages,
+    visitors_today: await n("SELECT count(*) AS n FROM presence WHERE at >= ?", `${day}T00:00:00`),
+    visitors_7d: await n("SELECT count(*) AS n FROM presence WHERE at > ?", ago(7 * 86_400_000)),
+    accounts: await n("SELECT count(*) AS n FROM users"),
+    new_accounts_today: await n("SELECT count(*) AS n FROM users WHERE created_at >= ?", `${day} 00:00:00`),
+    chatting_today: await n("SELECT count(*) AS n FROM usage WHERE day = ?", day),
+    messages_today: await n("SELECT sum(count) AS n FROM usage WHERE day = ?", day),
+    answers_today: await n("SELECT count(*) AS n FROM model_log WHERE ok = 1 AND created_at >= ?", `${day} 00:00:00`),
+    busy_today: await n("SELECT count(*) AS n FROM model_log WHERE status = 429 AND created_at >= ?", `${day} 00:00:00`),
+    failed_today: await n("SELECT count(*) AS n FROM model_log WHERE ok = 0 AND created_at >= ?", `${day} 00:00:00`),
+    since: "presence counting started with this update",
+  });
+}
+
 async function handleOwner(req: Request, env: Env, path: string): Promise<Response> {
   const ip = ipOf(req);
   if (tooFast(`ownerfail:${ip}`, 10, 600_000) && !(await isOwner(env, req.headers.get("x-owner-key") ?? ""))) {
@@ -590,6 +656,8 @@ export default {
       if (path === "/" || path === "/health") return reply(req, env, 200, { ok: true, service: "wonba-api" });
       if (path === "/api/chat" && req.method === "POST") return await handleChat(req, env);
       if (path === "/api/usage") return reply(req, env, 200, await usage(env, await identify(req, env)));
+      if (path === "/api/ping" && req.method === "POST") return await handlePing(req, env);
+      if (path === "/api/stats") return await handleStats(req, env);
       if (path === "/api/levels") {
         // what a customer may pick: the level, whether it is served now and what it costs; never the model
         const live = (await allModels(env)).filter((m) => m.enabled === 1);

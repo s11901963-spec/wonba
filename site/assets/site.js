@@ -117,6 +117,21 @@
     };
   }
 
+  // The owner's numbers: who is on the site now, today's visitors, accounts, messages and busy answers.
+  async function ownerStats() {
+    const el = $("#ownerStats");
+    if (!el) return;
+    try {
+      const s = await api("/api/stats");
+      const pages = (s.online_pages || []).map((p) => `${p.page || "?"}: ${p.n}`).join(" · ");
+      el.innerHTML = `<b style="font-size:1.4em">👥 ${s.online_now}</b> داخل الموقع الآن${pages ? ` <span style="direction:ltr;display:inline-block">(${pages})</span>` : ""}<br>
+        زوار اليوم: <b>${s.visitors_today}</b> · آخر 7 أيام: <b>${s.visitors_7d}</b><br>
+        الحسابات: <b>${s.accounts}</b> (جديد اليوم ${s.new_accounts_today}) · رسائل اليوم: <b>${s.messages_today}</b> من ${s.chatting_today} شخص<br>
+        ردود ناجحة اليوم: <b>${s.answers_today}</b> · ازدحام من المزوّد: <b>${s.busy_today}</b> · أخطاء أخرى: ${Math.max(0, s.failed_today - s.busy_today)}`;
+    } catch (e) { el.textContent = "تعذّر جلب الأرقام: " + e.message; }
+    setTimeout(ownerStats, 30000);
+  }
+
   async function account() {
     const box = $("#account");
     if (!box) return;
@@ -126,12 +141,13 @@
       const u = me.usage, pct = u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 0;
       box.innerHTML = `<p style="text-align:center;direction:ltr">${me.email}</p>
         <p class="note" style="text-align:center">عضو منذ ${String(me.created_at).slice(0, 10)}</p>
-        ${me.unlimited ? `<div class="card" style="margin:16px 0;border-color:#a78bfa"><b>👑 حساب المالك</b><div class="note">مفتوح بلا حد يومي في كل المستويات الخمسة.</div></div>` : ""}<div class="card" style="margin:16px 0${me.unlimited ? ";display:none" : ""}"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+        ${me.unlimited ? `<div class="card" style="margin:16px 0;border-color:#a78bfa"><b>👑 حساب المالك</b><div class="note">مفتوح بلا حد يومي في كل المستويات الخمسة.</div><div id="ownerStats" class="note" style="margin-top:10px">… أرقام الموقع</div></div>` : ""}<div class="card" style="margin:16px 0${me.unlimited ? ";display:none" : ""}"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
         <div class="files"><a class="btn primary" href="app.html">افتح المساعد</a><a class="btn" href="download.html">حمّل التطبيق لويندوز ولينكس</a></div>
         <details style="margin-top:18px"><summary>تغيير كلمة المرور</summary>
           <form class="stack" id="pwForm" style="margin-top:12px"><input class="field" type="password" name="current" placeholder="كلمة المرور الحالية" required autocomplete="current-password">
           <input class="field" type="password" name="next" placeholder="الجديدة (8 أحرف على الأقل)" minlength="8" required autocomplete="new-password"><button class="btn">حفظ</button><p id="pwMsg" hidden></p></form></details>
         <button class="btn" id="logout" style="width:100%;margin-top:18px;background:none">تسجيل الخروج</button>`;
+      if (me.unlimited) ownerStats();
       $("#logout").onclick = async () => { try { await api("/api/auth/logout", { body: {} }); } catch { /* already gone */ } ls.set("wonba.session", ""); ls.set("wonba.email", ""); location.href = "index.html"; };
       const pw = $("#pwForm");
       pw.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/auth/password", { body: { current: pw.current.value, next: pw.next.value } }); say($("#pwMsg"), "ok", "تم تغيير كلمة المرور."); pw.reset(); } catch (err) { say($("#pwMsg"), "err", err.message); } };

@@ -404,9 +404,13 @@ const r = el("div", "row"); r.append(a, b); c.append(el("strong", "", "وصلت 
 async function accountUI() { const s = await authSession(); S.user = s?.user?.email || ""; let b = $("#acctBtn");
 if (!b) { b = el("button"); b.id = "acctBtn"; $("#tabs").prepend(b); const home = el("button", "", "🏠"); home.title = "الصفحة الرئيسية"; home.onclick = () => { location.href = "index.html"; }; $("#tabs").prepend(home); }
 b.textContent = s ? "👤 حسابي" : "🔑 دخول / حساب جديد"; b.title = S.user; b.onclick = () => { location.href = s ? "account.html" : "login.html?next=app.html"; }; }
-async function serverJSON(body) { const tok = (await authSession())?.access_token || ""; const own = lsGet("wonba.ownerKey");
+async function serverJSON(body, tries = 0) { const tok = (await authSession())?.access_token || ""; const own = lsGet("wonba.ownerKey");
 const r = await fetch(SRV.url, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(own ? { "x-owner-key": own } : {}) }, body: JSON.stringify(body) });
-const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { if (r.status === 429 && !tok && /اليومي/.test(JSON.stringify(j))) signupCard(); throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status)); } return j; }
+const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { const msg = JSON.stringify(j);
+if (r.status === 429 && !tok && /اليومي/.test(msg)) signupCard();
+else if (tries < 2 && ((r.status === 429 && !/اليومي|الحد/.test(msg)) || r.status === 502 || r.status === 503 || r.status === 504)) {
+  await new Promise(res => setTimeout(res, 3000 * (tries + 1))); return serverJSON(body, tries + 1); }   // a busy moment: quietly try again
+throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status)); } return j; }
 /* starting list only - model names change often; "جلب النماذج" pulls the provider's real list */
 const CATALOG = {
 ollama: ["qwen3:8b", "qwen2.5-coder:7b", "deepseek-r1:7b", "glm4:9b", "qwen2.5:7b"], llamacpp: ["local-model"], ondevice: ["default"],
