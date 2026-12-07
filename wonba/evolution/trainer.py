@@ -37,6 +37,12 @@ def _load(cls, name: str, dtype):
         return cls.from_pretrained(name, torch_dtype=dtype)      # older transformers
 
 
+def billions(name: str) -> float:
+    """Model size from its name ("Qwen/Qwen3.5-2B" -> 2.0); 0 when the name does not say."""
+    m = re.search(r"(\d+(?:\.\d+)?)\s*[bB](?![a-zA-Z])", str(name).split("/")[-1])
+    return float(m.group(1)) if m else 0.0
+
+
 def load_model(name: str, dtype=None, device: str = "cpu"):
     """(tokenizer, model, kind) for a text model or a multimodal model used for text only."""
     import torch
@@ -97,6 +103,9 @@ def main(argv=None):
     ap.add_argument("--budget", type=float, default=150, help="minutes of training at most; the run is sized to end inside it")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--no-merge", action="store_true", help="save only the adapter (smaller, faster)")
+    ap.add_argument("--low-memory", choices=["auto", "on", "off"], default="auto",
+                    help="bfloat16 weights and gradient checkpointing, so a bigger model fits a 16 GB CPU machine "
+                         "(auto: on a CPU from 1.5B parameters)")
     args = ap.parse_args(argv)
 
     import torch
@@ -107,9 +116,14 @@ def main(argv=None):
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     if dev == "cpu":
         torch.set_num_threads(max(1, os.cpu_count() or 1))
-    dtype = torch.bfloat16 if dev == "cuda" else torch.float32
+    low = args.low_memory == "on" or (args.low_memory == "auto" and dev == "cpu" and billions(args.base) >= 1.5)
+    dtype = torch.bfloat16 if (dev == "cuda" or low) else torch.float32
     tok, model, kind = load_model(args.base, dtype, dev)
     model.config.use_cache = False
+    if low:       # activations are recomputed in the backward pass instead of kept: far less memory, ~30% slower
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
     targets = lora_targets(model)
     model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
                                              target_modules=targets))
@@ -139,7 +153,8 @@ def main(argv=None):
         return min(1.0, (u + 1) / 10) * max(0.05, 1 - u / updates)
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr, weight_decay=0.0)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_at)
-    print(json.dumps({"base": args.base, "kind": kind, "device": dev, "examples": len(data), "planned_steps": planned,
+    print(json.dumps({"base": args.base, "kind": kind, "device": dev, "dtype": str(dtype).split(".")[-1], "low_memory": low,
+                      "examples": len(data), "planned_steps": planned,
                       "trainable": trainable, "total": total, "avg_tokens": sum(len(d[0]) for d in data) // max(1, len(data))}),
           flush=True)
 

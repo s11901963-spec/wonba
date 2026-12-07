@@ -418,3 +418,11 @@ class EvolutionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_model_size_from_name_decides_low_memory_training():
+    from wonba.evolution.trainer import billions
+    assert billions("Qwen/Qwen3.5-0.8B") == 0.8          # small: plain float32, as before
+    assert billions("Qwen/Qwen3.5-2B") == 2.0            # from 1.5B on a CPU: bfloat16 + gradient checkpointing
+    assert billions("google/gemma-4-26b-a4b-it") == 26.0
+    assert billions("some-model") == 0.0
