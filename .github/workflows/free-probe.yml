@@ -26,6 +26,15 @@ jobs:
                   print("PROBE", name, e.code, e.read()[:140])
               except Exception as e:
                   print("PROBE", name, type(e).__name__, str(e)[:100])
+          try:
+              d = json.loads(urllib.request.urlopen(urllib.request.Request("https://api.llm7.io/v1/models", headers={"User-Agent": "WONBA-probe/1.0"}), timeout=40).read())
+              import re
+              ids = [m["id"] for m in d if re.search(r"qwen|glm|deepseek|kimi|llama|gpt-oss|mistral|gemma|nemotron|minimax", m["id"], re.I)]
+              print("LLM7OPEN", ids[:40])
+              for mid in ids[:6]:
+                  chat("llm7:" + mid, "https://api.llm7.io/v1/chat/completions", mid, "unused")
+          except Exception as e:
+              print("LLM7OPEN", type(e).__name__, str(e)[:100])
           chat("pollinations-anon-openai", "https://text.pollinations.ai/openai", "openai-fast")
           chat("pollinations-gen-nokey", "https://gen.pollinations.ai/v1/chat/completions", "openai")
           chat("llm7-anon", "https://api.llm7.io/v1/chat/completions", "gpt-4o-mini-2024-07-18", "unused")
