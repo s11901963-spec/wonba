@@ -1,5 +1,5 @@
 """WONBA - local AI engine that executes real work on the computer, with human approval."""
-__version__ = "1.7.1"
+__version__ = "1.7.2"
 
 
 def _name_web_requests():

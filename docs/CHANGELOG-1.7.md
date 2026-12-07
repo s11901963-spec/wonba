@@ -17,3 +17,12 @@
   license and source in its `skill.json`.
 - **Server:** nine more backup providers on max and strong (Groq, Cerebras, Hugging Face, SambaNova, Mistral, GitHub
   Models, Together, DeepSeek, Fireworks), 23 routes per level over 13 providers, each used once its key is set.
+
+## 1.7.2
+
+- **Server:** fixed a 500 on every request caused by a long compound SELECT in a migration (the Durable Object's SQLite
+  refuses it); the error reason is now a short code in the `x-wonba-error` header; a test guards the shape.
+- **Keys:** one box for any provider's key. The provider comes from the key's format (or the person's choice for a
+  shared `sk-` format); every candidate model gets one real chat; only the models that answered are linked, and each
+  failure is reported with its reason. A key is only sent to the provider it belongs to.
+- **Local models:** `models-check` workflow verifies that each catalog file exists on Hugging Face with the expected size.
