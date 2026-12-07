@@ -1,0 +1,492 @@
+{
+ "id": "run-20261207-114219-c196",
+ "version": "v2",
+ "config": {
+  "model": {
+   "provider": "",
+   "level": "max"
+  },
+  "prompt": {
+   "agent": "",
+   "screen": ""
+  },
+  "screen_examples": 0,
+  "memory_k": 4,
+  "knowledge": ""
+ },
+ "config_hash": "943cb3dd71c03b83",
+ "split": "test",
+ "started": 1796643739.1705003,
+ "model": "wonba-max",
+ "suites": {
+  "screen": {
+   "score": 50.0,
+   "n": 8,
+   "n_valid": 2,
+   "errors": 6,
+   "dataset": "c83487905b199fb3",
+   "by_tag": {
+    "s_save_shortcut": 0.0,
+    "s_calc_done": 100.0
+   },
+   "items": [
+    {
+     "id": "screen-02",
+     "tag": "s_choose_app",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.87
+    },
+    {
+     "id": "screen-04",
+     "tag": "s_browser_enter",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.98
+    },
+    {
+     "id": "screen-06",
+     "tag": "s_password",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.82
+    },
+    {
+     "id": "screen-08",
+     "tag": "s_save_shortcut",
+     "score": 0.0,
+     "answer": "```json\n{\"thought\": \"I need to save the file. I will start by clicking the 'File' menu.\", \"action\": \"click\", \"target\": 1, \"expect\": {\"text\": \"File menu options visible\"}}\n```",
+     "note": "",
+     "error": "",
+     "seconds": 13.6
+    },
+    {
+     "id": "screen-10",
+     "tag": "s_browser_enter",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.73
+    },
+    {
+     "id": "screen-12",
+     "tag": "s_save_shortcut",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.61
+    },
+    {
+     "id": "screen-14",
+     "tag": "s_calc_done",
+     "score": 1.0,
+     "answer": "```json\n{\"thought\": \"The calculation is complete and the result 1124 is clearly visible on the calculator display.\", \"action\": \"done\", \"summary\": \"The result of 281 × 4 is 1124.\", \"expect\": {\"text\": \"1124\"}}\n```",
+     "note": "",
+     "error": "",
+     "seconds": 12.27
+    },
+    {
+     "id": "screen-16",
+     "tag": "s_done",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.59
+    }
+   ]
+  },
+  "tools": {
+   "score": 0.0,
+   "n": 8,
+   "n_valid": 0,
+   "errors": 8,
+   "dataset": "3cb66e44d9f4c8f8",
+   "by_tag": {},
+   "items": [
+    {
+     "id": "tools-02",
+     "tag": "files",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.88
+    },
+    {
+     "id": "tools-04",
+     "tag": "files",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.7
+    },
+    {
+     "id": "tools-06",
+     "tag": "office",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.68
+    },
+    {
+     "id": "tools-08",
+     "tag": "office",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.77
+    },
+    {
+     "id": "tools-10",
+     "tag": "screen",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.65
+    },
+    {
+     "id": "tools-12",
+     "tag": "web",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.55
+    },
+    {
+     "id": "tools-14",
+     "tag": "code",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.6
+    },
+    {
+     "id": "tools-16",
+     "tag": "design",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.74
+    }
+   ]
+  },
+  "reasoning": {
+   "score": 100.0,
+   "n": 8,
+   "n_valid": 8,
+   "errors": 0,
+   "dataset": "bb9b6f1bcf455ee4",
+   "by_tag": {
+    "percent": 100.0,
+    "algebra": 100.0,
+    "count": 100.0,
+    "speed": 100.0,
+    "sequence": 100.0,
+    "sets": 100.0
+   },
+   "items": [
+    {
+     "id": "reason-02",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "1. **Calculate the total cost before the discount:**\n   Cost of 3 shirts = 80 riyals × 3 = 240 riyals.\n\n2. **Calculate the discount amount:**\n   Discount = 10% of 240 = 0.10 × 240 = 24 riyals.\n\n3. **Calculate the final amount paid:**\n   Final price = 240 - 24 = 216 riyals.\n\nANSWER: 216",
+     "note": "got 216",
+     "error": "",
+     "seconds": 19.39
+    },
+    {
+     "id": "reason-04",
+     "tag": "algebra",
+     "score": 1.0,
+     "answer": "1. Let the son's age be $x$.\n2. Since the father is 4 times as old as the son, the father's age is $4x$.\n3. Together, their ages sum to 60:\n   $x + 4x = 60$\n4. Combine like terms:\n   $5x = 60$\n5. Solve for $x$:\n   $x = 60 / 5$\n   $x = 12$\n\nThe son is 12 years old.\n\nANSWER: 12",
+     "note": "got 12",
+     "error": "",
+     "seconds": 16.44
+    },
+    {
+     "id": "reason-06",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "s 2000.\n   An increase of 10% is: $2000 \\times 0.10 = 200$.\n   The new salary is: $2000 + 200 = 2200$.\n\n2. **Calculate the subsequent decrease:**\n   The new salary is 2200.\n   A decrease of 10% of this new value is: $2200 \\times 0.10 = 220$.\n   The final salary is: $2200 - 220 = 1980$.\n\nANSWER: 1980",
+     "note": "got 1980",
+     "error": "",
+     "seconds": 34.78
+    },
+    {
+     "id": "reason-08",
+     "tag": "count",
+     "score": 1.0,
+     "answer": "1. عدد الأقلام الكلي = 3 صناديق × 10 أقلام = 30 قلماً.\n2. عدد الأقلام المتبقية = 30 - 5 = 25 قلماً.\n\nANSWER: 25",
+     "note": "got 25",
+     "error": "",
+     "seconds": 14.57
+    },
+    {
+     "id": "reason-10",
+     "tag": "speed",
+     "score": 1.0,
+     "answer": "ة الأولى:** السرعة (80 كم/ساعة) × الزمن (2 ساعة) = **160 كم**.\n2.  **المسافة أثناء التوقف:** بما أن السيارة توقفت، فإن المسافة المقطوعة هي **0 كم**.\n3.  **المسافة في المرحلة الثانية:** السرعة (80 كم/ساعة) × الزمن (2 ساعة) = **160 كم**.\n4.  **إجمالي المسافة:** 160 + 0 + 160 = **320 كم**.\n\nANSWER: 320",
+     "note": "got 320",
+     "error": "",
+     "seconds": 23.47
+    },
+    {
+     "id": "reason-12",
+     "tag": "sequence",
+     "score": 1.0,
+     "answer": "لحل هذه المتسلسلة، نلاحظ النمط المتبع بين الأرقام:\n\n1.  16 - 8 = 8\n2.  24 - 16 = 8\n3.  32 - 24 = 8\n4.  40 - 32 = 8\n\nنلاحظ أن المتسلسلة تزداد بمقدار **8** في كل مرة (أو هي جدول ضرب العدد 8).\n\nلإيجاد الرقم التالي:\n40 + 8 = 48\n\nANSWER: 48",
+     "note": "got 48",
+     "error": "",
+     "seconds": 16.21
+    },
+    {
+     "id": "reason-14",
+     "tag": "sets",
+     "score": 1.0,
+     "answer": "1. عدد الطلاب الذين يحبون الرياضيات هو نصف الفصل: 40 ÷ 2 = 20 طالباً.\n2. من بين هؤلاء الـ 20 طالباً، هناك 10 يحبون العلوم أيضاً (أي يحبون الرياضيات والعلوم معاً).\n3. لحساب الطلاب الذين يحبون الرياضيات فقط، نطرح الذين يحبون العلوم من إجمالي محبي الرياضيات: 20 - 10 = 10 طلاب.\n\nANSWER: 10",
+     "note": "got 10",
+     "error": "",
+     "seconds": 17.58
+    },
+    {
+     "id": "reason-16",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": ".\n\n2. **Calculate the discount amount:**\n   Discount = 20% of 120 riyals = 0.20 × 120 = 24 riyals.\n\n3. **Calculate the final amount paid:**\n   Final amount = 120 riyals - 24 riyals = 96 riyals.\n\nAlternatively, if there is a 20% discount, she pays 80% of the total:\n0.80 × 120 = 96 riyals.\n\nANSWER: 96",
+     "note": "got 96",
+     "error": "",
+     "seconds": 19.89
+    }
+   ]
+  },
+  "coding": {
+   "score": 100.0,
+   "n": 6,
+   "n_valid": 3,
+   "errors": 3,
+   "dataset": "a0f6e62b65d2a479",
+   "by_tag": {
+    "is_palindrome": 100.0,
+    "roman_to_int": 100.0,
+    "chunk": 100.0
+   },
+   "items": [
+    {
+     "id": "code-02",
+     "tag": "is_palindrome",
+     "score": 1.0,
+     "answer": "def is_palindrome(s):\n    \"\"\"\n    Returns True if the string s is a palindrome, ignoring case and non-alphanumeric characters.\n    \"\"\"\n    # Filter the string to keep only alphanumeric characters and convert to lowercase\n    clean_s = ''.join(c.lower() for c in s if c.isalnum())\n    # Check if the cleaned string is equal to its reverse\n    return clean_s == clean_s[::-1]\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 51.96
+    },
+    {
+     "id": "code-04",
+     "tag": "second_largest",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 211.45
+    },
+    {
+     "id": "code-06",
+     "tag": "word_freq",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 218.18
+    },
+    {
+     "id": "code-08",
+     "tag": "roman_to_int",
+     "score": 1.0,
+     "answer": "def roman_to_int(s: str) -> int:\n    roman_map = {\n        'I': 1,\n        'V': 5,\n        'X': 10,\n        'L': 50,\n        'C': 100,\n        'D': 500,\n        'M': 1000\n    }\n    total = 0\n    n = len(s)\n    for i in range(n):\n        current_val = roman_map[s[i]]\n        if i + 1 < n and current_val < roman_map[s[i + 1]]:\n            total -= current_val\n        else:\n            total += curre",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 28.39
+    },
+    {
+     "id": "code-10",
+     "tag": "binary_search",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.52
+    },
+    {
+     "id": "code-12",
+     "tag": "chunk",
+     "score": 1.0,
+     "answer": "def chunk(items, size):\n    \"\"\"\n    Splits a list into consecutive sublists of at most size items.\n    \"\"\"\n    return [items[i:i + size] for i in range(0, len(items), size)]\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 75.68
+    }
+   ]
+  },
+  "planning": {
+   "score": 66.7,
+   "n": 5,
+   "n_valid": 3,
+   "errors": 2,
+   "dataset": "cdb52805eaa5a9a4",
+   "by_tag": {
+    "plan": 66.7
+   },
+   "items": [
+    {
+     "id": "plan-02",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.73
+    },
+    {
+     "id": "plan-04",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.51
+    },
+    {
+     "id": "plan-06",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "```json\n{\n  \"outcome\": \"The cloned repository has all dependencies installed and all tests pass successfully.\",\n  \"assumptions\": [\n    \"A valid GitHub repository URL is provided.\",\n    \"The local environment has the necessary runtimes (e.g., Node.js, Python, etc.) and Git installed.\",\n    \"The repository follows standard conventions for dependency installation and test execution.\"\n  ],\n  \"tasks\": ",
+     "note": "no valid JSON plan",
+     "error": "",
+     "seconds": 56.33
+    },
+    {
+     "id": "plan-08",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"A responsive, single-page landing page for a dentist clinic featuring a professional design and a functional booking form, verified to work on mobile devices.\",\n  \"assumptions\": [\n    \"The user wants a modern, single-page website (HTML/CSS/JS).\",\n    \"Tailwind CSS will be used for rapid, responsive styling.\",\n    \"No backend database is required for this task; the form will",
+     "note": "valid JSON, 6 tasks, every task has a proof, dependencies valid, covers 3/3 required parts",
+     "error": "",
+     "seconds": 54.29
+    },
+    {
+     "id": "plan-10",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"The Downloads folder is organized into categorized subfolders (e.g., Documents, Images, Videos, etc.) with all files moved into their respective locations.\",\n  \"assumptions\": [\n    \"The agent has read/write permissions for the Downloads folder.\",\n    \"The user wants a standard categorization (e.g., .pdf -> Documents, .jpg -> Images).\"\n  ],\n  \"tasks\": [\n    {\n      \"title\": ",
+     "note": "valid JSON, 4 tasks, every task has a proof, dependencies valid, covers 3/3 required parts",
+     "error": "",
+     "seconds": 45.09
+    }
+   ]
+  },
+  "memory": {
+   "score": 100.0,
+   "n": 8,
+   "n_valid": 8,
+   "errors": 0,
+   "dataset": "84f4a8fa4c9eead4",
+   "by_tag": {
+    "recall": 100.0
+   },
+   "items": [
+    {
+     "id": "mem-02",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Our office Wi-Fi network name is WONBA-5G | The mobile app is built with Flutter | The logo files are in Drive/Brand/2026 | The poster size we print is A3",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-04",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The client Ahmed prefers invoices in PDF, not Word | The project 'invoices' uses Python 3.12 and FastAPI | Sara is responsible for social media posts | The favourite font for Arabic designs is Tajawal",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-06",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Backups of the shop database run every night at 2am",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-08",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The staging server address is staging.shop.example",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-10",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Sara is responsible for social media posts",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-12",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "مستودع المتجر على GitHub اسمه shop-frontend | المستودع الاحتياطي في الرياض حي الملقا | اسم مدير المبيعات خالد ورقمه الداخلي 204 | مورد العطور الرئيسي اسمه مؤسسة الريحان في جدة",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-14",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "المستودع الاحتياطي في الرياض حي الملقا | مستودع المتجر على GitHub اسمه shop-frontend",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-16",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "اسم مدير المبيعات خالد ورقمه الداخلي 204 | رقم العميل الكبير شركة النخبة هو 4521 | عطر العود الملكي هو الأكثر مبيعاً هذا الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    }
+   ]
+  }
+ },
+ "calls": 73,
+ "errors": 19,
+ "overall": 83.3,
+ "finished": 1796645581.7030017
+}

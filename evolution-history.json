@@ -37,5 +37,37 @@
     "p": 1.0
    }
   ]
+ },
+ {
+  "day": "2026-12-07 11:04 UTC",
+  "level": "max",
+  "limit": 8,
+  "minutes": 95.3,
+  "calls": 235,
+  "baseline": 89.3,
+  "suites": {
+   "screen": 80.0,
+   "tools": 0.0,
+   "reasoning": 100.0,
+   "coding": 66.7,
+   "planning": 100.0,
+   "memory": 100.0
+  },
+  "experiments": [
+   {
+    "candidate": "v2",
+    "kind": "agent",
+    "verdict": "not_better",
+    "delta": 0.0,
+    "p": 1.0
+   },
+   {
+    "candidate": "v3",
+    "kind": "model",
+    "verdict": "not_better",
+    "delta": 0.0,
+    "p": 1.0
+   }
+  ]
  }
 ]

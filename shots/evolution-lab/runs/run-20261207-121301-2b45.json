@@ -1,0 +1,493 @@
+{
+ "id": "run-20261207-121301-2b45",
+ "version": "v3",
+ "config": {
+  "model": {
+   "provider": "",
+   "level": "strong"
+  },
+  "prompt": {
+   "agent": "",
+   "screen": ""
+  },
+  "screen_examples": 3,
+  "memory_k": 4,
+  "knowledge": ""
+ },
+ "config_hash": "a8aa7aa3c0b0ec03",
+ "split": "test",
+ "started": 1796645581.7060444,
+ "model": "wonba-strong",
+ "suites": {
+  "screen": {
+   "score": 100.0,
+   "n": 8,
+   "n_valid": 2,
+   "errors": 6,
+   "dataset": "c83487905b199fb3",
+   "by_tag": {
+    "s_save_shortcut": 100.0,
+    "s_calc_done": 100.0
+   },
+   "items": [
+    {
+     "id": "screen-02",
+     "tag": "s_choose_app",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.44
+    },
+    {
+     "id": "screen-04",
+     "tag": "s_browser_enter",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.55
+    },
+    {
+     "id": "screen-06",
+     "tag": "s_password",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.56
+    },
+    {
+     "id": "screen-08",
+     "tag": "s_save_shortcut",
+     "score": 1.0,
+     "answer": "{\"thought\": \"The text is typed. I need to save the file by pressing Ctrl+S.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 12.07
+    },
+    {
+     "id": "screen-10",
+     "tag": "s_browser_enter",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.5
+    },
+    {
+     "id": "screen-12",
+     "tag": "s_save_shortcut",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.45
+    },
+    {
+     "id": "screen-14",
+     "tag": "s_calc_done",
+     "score": 1.0,
+     "answer": "{\"thought\": \"The calculation is complete and the result is visible on the screen.\", \"action\": \"done\", \"summary\": \"281 × 4 = 1124\", \"expect\": {\"text\": \"1124\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 12.76
+    },
+    {
+     "id": "screen-16",
+     "tag": "s_done",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.48
+    }
+   ]
+  },
+  "tools": {
+   "score": 0.0,
+   "n": 8,
+   "n_valid": 0,
+   "errors": 8,
+   "dataset": "3cb66e44d9f4c8f8",
+   "by_tag": {},
+   "items": [
+    {
+     "id": "tools-02",
+     "tag": "files",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.47
+    },
+    {
+     "id": "tools-04",
+     "tag": "files",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.42
+    },
+    {
+     "id": "tools-06",
+     "tag": "office",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.43
+    },
+    {
+     "id": "tools-08",
+     "tag": "office",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.47
+    },
+    {
+     "id": "tools-10",
+     "tag": "screen",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.38
+    },
+    {
+     "id": "tools-12",
+     "tag": "web",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.65
+    },
+    {
+     "id": "tools-14",
+     "tag": "code",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.67
+    },
+    {
+     "id": "tools-16",
+     "tag": "design",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.47
+    }
+   ]
+  },
+  "reasoning": {
+   "score": 100.0,
+   "n": 8,
+   "n_valid": 8,
+   "errors": 0,
+   "dataset": "bb9b6f1bcf455ee4",
+   "by_tag": {
+    "percent": 100.0,
+    "algebra": 100.0,
+    "count": 100.0,
+    "speed": 100.0,
+    "sequence": 100.0,
+    "sets": 100.0
+   },
+   "items": [
+    {
+     "id": "reason-02",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "1. **Calculate the total cost before the discount:**\n   Cost of 3 shirts = 80 riyals × 3 = 240 riyals.\n\n2. **Calculate the discount amount:**\n   Discount = 10% of 240 = 0.10 × 240 = 24 riyals.\n\n3. **Calculate the final amount paid:**\n   Final amount = 240 - 24 = 216 riyals.\n\nANSWER: 216",
+     "note": "got 216",
+     "error": "",
+     "seconds": 19.27
+    },
+    {
+     "id": "reason-04",
+     "tag": "algebra",
+     "score": 1.0,
+     "answer": "1. Let the son's age be $x$.\n2. Since the father is 4 times as old as the son, the father's age is $4x$.\n3. Together, their ages sum to 60:\n   $x + 4x = 60$\n4. Combine like terms:\n   $5x = 60$\n5. Solve for $x$:\n   $x = 60 / 5$\n   $x = 12$\n\nThe son is 12 years old.\n\nANSWER: 12",
+     "note": "got 12",
+     "error": "",
+     "seconds": 16.26
+    },
+    {
+     "id": "reason-06",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "1. **Calculate the first increase:**\n   Increase = 10% of 2000 = $0.10 \\times 2000 = 200$\n   New salary = $2000 + 200 = 2200$\n\n2. **Calculate the subsequent decrease:**\n   Decrease = 10% of 2200 = $0.10 \\times 2200 = 220$\n   Final salary = $2200 - 220 = 1980$\n\nANSWER: 1980",
+     "note": "got 1980",
+     "error": "",
+     "seconds": 12.98
+    },
+    {
+     "id": "reason-08",
+     "tag": "count",
+     "score": 1.0,
+     "answer": "1. عدد الأقلام الكلي = 3 صناديق × 10 أقلام = 30 قلماً.\n2. عدد الأقلام المتبقية = 30 - 5 = 25 قلماً.\n\nANSWER: 25",
+     "note": "got 25",
+     "error": "",
+     "seconds": 14.31
+    },
+    {
+     "id": "reason-10",
+     "tag": "speed",
+     "score": 1.0,
+     "answer": "  **المرحلة الأولى:** المسافة = السرعة × الزمن\n    80 كم/ساعة × 2 ساعة = **160 كم**.\n2.  **مرحلة التوقف:** المسافة = **0 كم** (لأن السيارة متوقفة).\n3.  **المرحلة الثانية:** المسافة = السرعة × الزمن\n    80 كم/ساعة × 2 ساعة = **160 كم**.\n4.  **إجمالي المسافة:** 160 + 0 + 160 = **320 كم**.\n\nANSWER: 320",
+     "note": "got 320",
+     "error": "",
+     "seconds": 16.63
+    },
+    {
+     "id": "reason-12",
+     "tag": "sequence",
+     "score": 1.0,
+     "answer": "لحل هذه المتسلسلة، نلاحظ النمط المتبع بين الأرقام:\n\n1.  16 - 8 = 8\n2.  24 - 16 = 8\n3.  32 - 24 = 8\n4.  40 - 32 = 8\n\nنلاحظ أن المتسلسلة تزداد بمقدار **8** في كل مرة (أو هي جدول ضرب العدد 8).\n\nلإيجاد الرقم التالي:\n40 + 8 = 48\n\nANSWER: 48",
+     "note": "got 48",
+     "error": "",
+     "seconds": 19.07
+    },
+    {
+     "id": "reason-14",
+     "tag": "sets",
+     "score": 1.0,
+     "answer": "1. عدد الطلاب الذين يحبون الرياضيات هو نصف إجمالي الطلاب: 40 ÷ 2 = 20 طالباً.\n2. من بين هؤلاء الـ 20 طالباً، هناك 10 يحبون العلوم أيضاً.\n3. لحساب عدد الذين يحبون الرياضيات فقط، نطرح الذين يحبون العلوم من إجمالي محبي الرياضيات: 20 - 10 = 10 طلاب.\n\nANSWER: 10",
+     "note": "got 10",
+     "error": "",
+     "seconds": 33.77
+    },
+    {
+     "id": "reason-16",
+     "tag": "percent",
+     "score": 1.0,
+     "answer": "scount amount:**\n   Discount = 20% of 120 riyals = 0.20 × 120 = 24 riyals.\n\n3. **Calculate the final amount paid:**\n   Final price = Total cost - Discount\n   Final price = 120 - 24 = 96 riyals.\n\nAlternatively, if there is a 20% discount, she pays 80% of the total:\n120 × 0.80 = 96 riyals.\n\nANSWER: 96",
+     "note": "got 96",
+     "error": "",
+     "seconds": 20.43
+    }
+   ]
+  },
+  "coding": {
+   "score": 50.0,
+   "n": 6,
+   "n_valid": 4,
+   "errors": 2,
+   "dataset": "a0f6e62b65d2a479",
+   "by_tag": {
+    "is_palindrome": 100.0,
+    "second_largest": 0.0,
+    "roman_to_int": 0.0,
+    "chunk": 100.0
+   },
+   "items": [
+    {
+     "id": "code-02",
+     "tag": "is_palindrome",
+     "score": 1.0,
+     "answer": "def is_palindrome(s):\n    cleaned = \"\".join(char.lower() for char in s if char.isalnum())\n    return cleaned == cleaned[::-1]\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 34.75
+    },
+    {
+     "id": "code-04",
+     "tag": "second_largest",
+     "score": 0.0,
+     "answer": "```python\ndef second_largest(nums",
+     "note": "0/3 tests passed",
+     "error": "",
+     "seconds": 122.76
+    },
+    {
+     "id": "code-06",
+     "tag": "word_freq",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 169.19
+    },
+    {
+     "id": "code-08",
+     "tag": "roman_to_int",
+     "score": 0.0,
+     "answer": "```python\ndef roman_to_int(s: str) -> int:\n    roman_map = {\n        'I': 1,\n        'V': 5,\n        'X': 10,\n        'L': 50,\n        '",
+     "note": "0/3 tests passed",
+     "error": "",
+     "seconds": 35.5
+    },
+    {
+     "id": "code-10",
+     "tag": "binary_search",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.56
+    },
+    {
+     "id": "code-12",
+     "tag": "chunk",
+     "score": 1.0,
+     "answer": "def chunk(items, size):\n    return [items[i:i + size] for i in range(0, len(items), size)]\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 50.37
+    }
+   ]
+  },
+  "planning": {
+   "score": 100.0,
+   "n": 5,
+   "n_valid": 3,
+   "errors": 2,
+   "dataset": "cdb52805eaa5a9a4",
+   "by_tag": {
+    "plan": 100.0
+   },
+   "items": [
+    {
+     "id": "plan-02",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.58
+    },
+    {
+     "id": "plan-04",
+     "tag": "plan",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.48
+    },
+    {
+     "id": "plan-06",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"A cloned repository where all tests pass successfully.\",\n  \"assumptions\": [\n    \"The user will provide a valid GitHub repository URL.\",\n    \"The local environment has git installed.\",\n    \"The repository contains a standard test runner (e.g., npm test, pytest, go test).\"\n  ],\n  \"tasks\": [\n    {\n      \"title\": \"Clone the repository\",\n      \"detail\": \"Use the terminal to clon",
+     "note": "valid JSON, 5 tasks, every task has a proof, dependencies valid, covers 4/4 required parts",
+     "error": "",
+     "seconds": 36.72
+    },
+    {
+     "id": "plan-08",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"A fully responsive dentist clinic landing page featuring a functional booking form, verified to work on mobile viewports.\",\n  \"assumptions\": [\n    \"A modern tech stack like HTML5, Tailwind CSS, and JavaScript will be used for rapid development.\",\n    \"Placeholder images and text will be used if specific clinic details are not provided.\",\n    \"The booking form will include c",
+     "note": "valid JSON, 6 tasks, every task has a proof, dependencies valid, covers 3/3 required parts",
+     "error": "",
+     "seconds": 48.19
+    },
+    {
+     "id": "plan-10",
+     "tag": "plan",
+     "score": 1.0,
+     "answer": "```json\n{\n  \"outcome\": \"The Downloads folder is organized into categorized subfolders (e.g., Documents, Images, Videos, Archives, etc.) based on file extensions, with no loose files remaining in the root directory.\",\n  \"assumptions\": [\n    \"The agent has read/write permissions for the Downloads folder.\",\n    \"The Downloads folder path follows standard OS conventions (e.g., ~/Downloads).\",\n    \"The",
+     "note": "valid JSON, 4 tasks, every task has a proof, dependencies valid, covers 3/3 required parts",
+     "error": "",
+     "seconds": 42.85
+    }
+   ]
+  },
+  "memory": {
+   "score": 100.0,
+   "n": 8,
+   "n_valid": 8,
+   "errors": 0,
+   "dataset": "84f4a8fa4c9eead4",
+   "by_tag": {
+    "recall": 100.0
+   },
+   "items": [
+    {
+     "id": "mem-02",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Our office Wi-Fi network name is WONBA-5G | The mobile app is built with Flutter | The logo files are in Drive/Brand/2026 | The poster size we print is A3",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-04",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The client Ahmed prefers invoices in PDF, not Word | The project 'invoices' uses Python 3.12 and FastAPI | Sara is responsible for social media posts | The favourite font for Arabic designs is Tajawal",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-06",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Backups of the shop database run every night at 2am",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-08",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "The staging server address is staging.shop.example",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-10",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "Sara is responsible for social media posts",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-12",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "مستودع المتجر على GitHub اسمه shop-frontend | المستودع الاحتياطي في الرياض حي الملقا | اسم مدير المبيعات خالد ورقمه الداخلي 204 | مورد العطور الرئيسي اسمه مؤسسة الريحان في جدة",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-14",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "المستودع الاحتياطي في الرياض حي الملقا | مستودع المتجر على GitHub اسمه shop-frontend",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    },
+    {
+     "id": "mem-16",
+     "tag": "recall",
+     "score": 1.0,
+     "answer": "اسم مدير المبيعات خالد ورقمه الداخلي 204 | رقم العميل الكبير شركة النخبة هو 4521 | عطر العود الملكي هو الأكثر مبيعاً هذا الشهر",
+     "note": "top 4",
+     "error": "",
+     "seconds": 0.0
+    }
+   ]
+  }
+ },
+ "calls": 72,
+ "errors": 18,
+ "overall": 90.0,
+ "finished": 1796647209.1363719
+}

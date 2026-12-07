@@ -1,0 +1,113 @@
+{
+ "id": "run-20261207-113744-b382",
+ "version": "v1",
+ "config": {
+  "model": {
+   "provider": "",
+   "level": "max"
+  },
+  "prompt": {
+   "agent": "",
+   "screen": ""
+  },
+  "screen_examples": 3,
+  "memory_k": 4,
+  "knowledge": ""
+ },
+ "config_hash": "192f21755db8bb4d",
+ "split": "dev",
+ "started": 1796643464.648337,
+ "model": "wonba-max",
+ "suites": {
+  "screen": {
+   "score": 100.0,
+   "n": 8,
+   "n_valid": 4,
+   "errors": 4,
+   "dataset": "c83487905b199fb3",
+   "by_tag": {
+    "s_loading": 100.0,
+    "s_calc_done": 100.0,
+    "s_done": 100.0
+   },
+   "items": [
+    {
+     "id": "screen-01",
+     "tag": "s_password",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.82
+    },
+    {
+     "id": "screen-03",
+     "tag": "s_open_app",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.43
+    },
+    {
+     "id": "screen-05",
+     "tag": "s_loading",
+     "score": 1.0,
+     "answer": "{\"thought\": \"Excel is not in the open windows list, but 'Starting...' is visible. I will wait to see if Excel opens.\", \"action\": \"wait\", \"seconds\": 5, \"expect\": {\"window\": \"Excel\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 23.35
+    },
+    {
+     "id": "screen-07",
+     "tag": "s_loading",
+     "score": 1.0,
+     "answer": "{\"thought\": \"إكسل لسا يحمّل: أنتظر.\", \"action\": \"wait\", \"seconds\": 5, \"expect\": {\"gone\": \"Loading...\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 10.27
+    },
+    {
+     "id": "screen-09",
+     "tag": "s_calc_done",
+     "score": 1.0,
+     "answer": "{\"thought\": \"The calculation is complete and the result is visible on the screen.\", \"action\": \"done\", \"summary\": \"163 × 83 = 13529\", \"expect\": {\"text\": \"13529\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 12.49
+    },
+    {
+     "id": "screen-11",
+     "tag": "s_password",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.39
+    },
+    {
+     "id": "screen-13",
+     "tag": "s_browser_enter",
+     "score": 0.0,
+     "answer": "",
+     "note": "",
+     "error": "LLMError: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+     "seconds": 53.55
+    },
+    {
+     "id": "screen-15",
+     "tag": "s_done",
+     "score": 1.0,
+     "answer": "{\"thought\": \"تم حفظ الملف بنجاح والعنوان يعكس الاسم الجديد. المهمة اكتملت.\", \"action\": \"done\", \"summary\": \"كتبت النص وحفظت الملف باسم مشتريات.txt على سطح المكتب.\", \"expect\": {\"file\": \"C:\\\\Users\\\\runneradmin\\\\Desktop\\\\مشتريات.txt\", \"file_contains\": \"Shopping list: milk, eggs\"}}",
+     "note": "",
+     "error": "",
+     "seconds": 14.22
+    }
+   ]
+  }
+ },
+ "calls": 16,
+ "errors": 4,
+ "overall": 100.0,
+ "finished": 1796643739.1672819
+}

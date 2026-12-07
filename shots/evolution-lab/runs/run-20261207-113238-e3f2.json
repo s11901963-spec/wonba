@@ -1,0 +1,98 @@
+{
+ "id": "run-20261207-113238-e3f2",
+ "version": "v1",
+ "config": {
+  "model": {
+   "provider": "",
+   "level": "max"
+  },
+  "prompt": {
+   "agent": "",
+   "screen": ""
+  },
+  "screen_examples": 3,
+  "memory_k": 4,
+  "knowledge": ""
+ },
+ "config_hash": "192f21755db8bb4d",
+ "split": "dev",
+ "started": 1796643158.068476,
+ "model": "wonba-max",
+ "suites": {
+  "coding": {
+   "score": 100.0,
+   "n": 6,
+   "n_valid": 6,
+   "errors": 0,
+   "dataset": "a0f6e62b65d2a479",
+   "by_tag": {
+    "reverse_words": 100.0,
+    "fizzbuzz": 100.0,
+    "flatten": 100.0,
+    "merge_intervals": 100.0,
+    "is_prime": 100.0,
+    "count_vowels": 100.0
+   },
+   "items": [
+    {
+     "id": "code-01",
+     "tag": "reverse_words",
+     "score": 1.0,
+     "answer": "def reverse_words(s: str) -> str:\n    return \" \".join(s.split()[::-1])\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 21.08
+    },
+    {
+     "id": "code-03",
+     "tag": "fizzbuzz",
+     "score": 1.0,
+     "answer": "def fizzbuzz(n):\n    result = []\n    for i in range(1, n + 1):\n        if i % 3 == 0 and i % 5 == 0:\n            result.append(\"FizzBuzz\")\n        elif i % 3 == 0:\n            result.append(\"Fizz\")\n        elif i % 5 == 0:\n            result.append(\"Buzz\")\n        else:\n            result.append(str(i))\n    return result\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 46.82
+    },
+    {
+     "id": "code-05",
+     "tag": "flatten",
+     "score": 1.0,
+     "answer": "def flatten(x):\n    result = []\n    for item in x:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 59.55
+    },
+    {
+     "id": "code-07",
+     "tag": "merge_intervals",
+     "score": 1.0,
+     "answer": "def merge_intervals(iv):\n    if not iv:\n        return []\n    \n    # Sort intervals based on the start value\n    iv.sort(key=lambda x: x[0])\n    \n    merged = []\n    for interval in iv:\n        # If merged is empty or there is no overlap, append the interval\n        if not merged or interval[0] > merged[-1][1]:\n            merged.append(interval)\n        else:\n            # There is an overlap, me",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 102.58
+    },
+    {
+     "id": "code-09",
+     "tag": "is_prime",
+     "score": 1.0,
+     "answer": "def is_prime(n):\n    if n <= 1:\n        return False\n    if n <= 3:\n        return True\n    if n % 2 == 0 or n % 3 == 0:\n        return False\n    i = 5\n    while i * i <= n:\n        if n % i == 0 or n % (i + 2) == 0:\n            return False\n        i += 6\n    return True\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 42.74
+    },
+    {
+     "id": "code-11",
+     "tag": "count_vowels",
+     "score": 1.0,
+     "answer": "def count_vowels(s):\n    vowels = {'a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U'}\n    return sum(1 for char in s if char in vowels)\n",
+     "note": "3/3 tests passed",
+     "error": "",
+     "seconds": 33.8
+    }
+   ]
+  }
+ },
+ "calls": 6,
+ "errors": 0,
+ "overall": 100.0,
+ "finished": 1796643464.6464024
+}

@@ -1,0 +1,96 @@
+{
+ "id": "exp-20261207-124009-dc22",
+ "production": "v1",
+ "baseline_is_production": true,
+ "candidate": "v3",
+ "runs": [
+  "run-20261207-110448-0f76",
+  "run-20261207-121301-2b45"
+ ],
+ "compare": {
+  "a": "run-20261207-110448-0f76",
+  "b": "run-20261207-121301-2b45",
+  "suites": {
+   "coding": {
+    "a": 66.7,
+    "b": 66.7,
+    "delta": 0.0,
+    "n": 3,
+    "excluded": 3,
+    "wins": 1,
+    "losses": 1,
+    "p": 1.0,
+    "valid": true
+   },
+   "memory": {
+    "a": 100.0,
+    "b": 100.0,
+    "delta": 0.0,
+    "n": 8,
+    "excluded": 0,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0,
+    "valid": true
+   },
+   "planning": {
+    "a": 100.0,
+    "b": 100.0,
+    "delta": 0.0,
+    "n": 3,
+    "excluded": 2,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0,
+    "valid": true
+   },
+   "reasoning": {
+    "a": 100.0,
+    "b": 100.0,
+    "delta": 0.0,
+    "n": 8,
+    "excluded": 0,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0,
+    "valid": true
+   },
+   "screen": {
+    "a": 100.0,
+    "b": 100.0,
+    "delta": 0.0,
+    "n": 1,
+    "excluded": 7,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0,
+    "valid": false
+   },
+   "tools": {
+    "a": 0.0,
+    "b": 0.0,
+    "delta": 0.0,
+    "n": 0,
+    "excluded": 8,
+    "wins": 0,
+    "losses": 0,
+    "p": 1.0,
+    "valid": false
+   }
+  },
+  "wins": 1,
+  "losses": 1,
+  "ties": 20,
+  "excluded": 20,
+  "delta": 0.0,
+  "p": 1.0,
+  "regressions": [],
+  "not_judged": [
+   "screen",
+   "tools"
+  ],
+  "verdict": "not_better"
+ },
+ "t": 1796647209.1383219,
+ "reused_baseline": true
+}
