@@ -1,0 +1,21 @@
+name: or-models
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s https://openrouter.ai/api/v1/models | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin)['data']
+          for m in d:
+              p=m.get('pricing',{})
+              if p.get('prompt')=='0' and p.get('completion')=='0' and 'tools' in (m.get('supported_parameters') or []):
+                  print('FREE-TOOLS', m['id'], m.get('context_length'))
+          for m in d:
+              if 'kimi' in m['id'] or 'moonshot' in m['id']:
+                  print('KIMI', m['id'], m.get('pricing',{}).get('prompt'), m.get('pricing',{}).get('completion'))
+          "
