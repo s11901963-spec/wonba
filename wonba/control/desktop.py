@@ -653,6 +653,35 @@ class DesktopController:
             self._refs = refs
         return {"window": root.window_text(), "handle": h, "elements": len(refs), "tree": "\n".join(lines), "items": items}
 
+    def focused_text(self, limit: int = 8000) -> str | None:
+        """The text inside the focused field or document (Windows UI Automation), so typing can be checked even
+        when the screen text reader misses it. None where it cannot be read (and never for password fields)."""
+        if os.name != "nt":
+            return None
+        try:
+            self._dpi()
+            from pywinauto.controls.uiawrapper import UIAWrapper
+            from pywinauto.uia_defines import IUIA
+            from pywinauto.uia_element_info import UIAElementInfo
+            raw = IUIA().iuia.GetFocusedElement()
+            info = UIAElementInfo(raw)
+            try:
+                if raw.CurrentIsPassword:
+                    return None
+            except Exception:
+                pass
+            el = UIAWrapper(info)
+        except Exception:
+            return None
+        for get in (lambda: el.iface_value.CurrentValue, lambda: el.iface_text.DocumentRange.GetText(limit)):
+            try:
+                v = get()
+                if v:
+                    return str(v)[:limit]
+            except Exception:
+                continue
+        return None
+
     def _ref(self, ref: int):
         el = self._refs.get(int(ref))
         if el is None:

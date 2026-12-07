@@ -270,13 +270,14 @@ class ComputerUse:
                 ocr_text = res.get("text", "")
             except Exception as e:  # noqa: BLE001
                 errors["ocr"] = str(e)[:200]
+        focused = desk.focused_text() if hasattr(desk, "focused_text") else None
         elements = elements[:MAX_ELEMENTS]
         for i, e in enumerate(elements, 1):
             e["id"] = i
             e["center"] = [(e["box"][0] + e["box"][2]) // 2, (e["box"][1] + e["box"][3]) // 2]
         obs = {"t": time.time(), "shot": shot["path"], "size": [img.width, img.height],
                "foreground": {k: fg.get(k) for k in ("title", "process", "handle")}, "windows": wins,
-               "elements": elements, "ocr_text": ocr_text[:5000], "errors": errors,
+               "elements": elements, "ocr_text": ocr_text[:5000], "errors": errors, "focused_text": (focused or "")[:4000],
                "_img": img, "_thumb": img.convert("L").resize((640, max(1, int(img.height * 640 / img.width))))}
         obs["change"] = self._change(prev, obs) if prev else {}
         obs["alerts"] = self._alerts(prev, obs)
@@ -345,6 +346,9 @@ class ComputerUse:
             lines.append("Since the last step: " + "; ".join(bits))
         if obs.get("alerts"):
             lines.append("Alerts:\n" + "\n".join("- " + a for a in obs["alerts"]))
+        if obs.get("focused_text"):
+            ft = obs["focused_text"]
+            lines.append(f"Text in the focused field ({len(ft)} chars): {ft[:400]!r}" + (" ..." if len(ft) > 400 else ""))
         lines.append("Things on the screen:")
         for e in obs["elements"]:
             b = e["box"]
@@ -761,7 +765,8 @@ class ComputerUse:
     # ------------------------------------------------------------------ checking a step
     def _verify(self, act, before, after, final: bool = False) -> dict:
         exp = act.get("expect") if isinstance(act.get("expect"), dict) else {}
-        hay = norm_text(" \n".join([after.get("ocr_text", ""), " ".join(e["label"] for e in after["elements"]),
+        hay = norm_text(" \n".join([after.get("ocr_text", ""), after.get("focused_text", ""),
+                                    " ".join(e["label"] for e in after["elements"]),
                                     " ".join(w.get("title") or "" for w in after["windows"]),
                                     after["foreground"].get("title") or ""]))
         titles = [norm_text(w.get("title") or "") for w in after["windows"]] + [norm_text(after["foreground"].get("title") or "")]

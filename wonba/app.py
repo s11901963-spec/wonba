@@ -35,6 +35,7 @@ MODULES = [
     ("browser", "wonba.control.browser", "BrowserController"),
     ("pictures", "wonba.control.pictures", "Pictures"),
     ("computer", "wonba.control.computer", "ComputerUse"),
+    ("office", "wonba.control.office", "OfficeApps"),
     ("integrations", "wonba.integrations.manager", "IntegrationManager"),
     ("downloads", "wonba.control.downloads", "Downloader"),
 ]

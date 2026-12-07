@@ -338,3 +338,52 @@ class PathTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OfficeTests(unittest.TestCase):
+    def setUp(self):
+        self.asked = []
+        self.app = make_app(approve=lambda req: (self.asked.append(req) or True, "once"))
+        self.out = Path(self.app._tmp) / "Desktop"
+
+    def tearDown(self):
+        cleanup(self.app)
+
+    def test_spreadsheet_is_built_saved_outside_the_workspace_and_read_back(self):
+        from wonba.agent.tools import ToolContext
+        rows = [["المنتج", "الكمية", "السعر"], ["قهوة", 3, 12.5], ["شاي", 5, 7.25], ["المجموع", "=SUM(B2:B3)", "=SUM(C2:C3)"]]
+        out = self.app.executor.execute("excel_build", {"path": str(self.out / "مبيعات.xlsx"), "open": False,
+                                                        "sheets": [{"name": "المبيعات", "rows": rows}]},
+                                        ToolContext(self.app, "x1"))
+        self.assertTrue(out.ok, out.error)
+        d = out.data
+        self.assertTrue(d["verified"])
+        self.assertEqual(d["way"], "file")
+        sh = d["read_back"]["sheets"][0]
+        self.assertEqual(sh["name"], "المبيعات")
+        self.assertEqual(sh["first_row"][:3], ["المنتج", "الكمية", "السعر"])
+        self.assertTrue(sh["bold_header"] and sh["rtl"])
+        import openpyxl
+        ws = openpyxl.load_workbook(d["path"]).active
+        self.assertEqual(ws["B4"].value, "=SUM(B2:B3)")
+        self.assertEqual(ws.freeze_panes, "A2")
+        self.assertEqual(len(self.asked), 1)                       # saving to the user's folder asked first
+        self.assertIn("save_file", self.asked[0].categories)
+
+    def test_existing_file_is_not_replaced_without_overwrite(self):
+        self.out.mkdir(parents=True)
+        (self.out / "a.xlsx").write_bytes(b"old")
+        with self.assertRaises(Exception):
+            self.app.office.excel(str(self.out / "a.xlsx"), [{"rows": [["x"]]}], open_after=False)
+        self.assertEqual((self.out / "a.xlsx").read_bytes(), b"old")
+
+    def test_opening_reports_honestly_when_no_program_opens_it(self):
+        import shutil as sh
+        self.out.mkdir(parents=True)
+        self.app.office.excel(str(self.out / "b.xlsx"), [{"rows": [["a", "b"], [1, 2]]}], open_after=False)
+        if sh.which("xdg-open"):
+            self.skipTest("this machine has a file opener")
+        r = self.app.office.open_file(str(self.out / "b.xlsx"))
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["read_back"]["ok"])
+        self.assertIn("error", r)

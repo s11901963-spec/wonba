@@ -13,6 +13,7 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 40
+    env: { PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +25,9 @@ jobs:
       - name: Scripted run (steps chosen from what is on the screen)
         continue-on-error: true
         run: python scripts/computer_e2e.py --tag win
+      - name: Spreadsheet to the Desktop, opened and read back
+        continue-on-error: true
+        run: python scripts/office_e2e.py
       - name: Live run (the server model chooses every step)
         if: ${{ inputs.live != '' }}
         continue-on-error: true
@@ -37,5 +41,5 @@ jobs:
           git config user.name "wonba-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
-          rm -f win-* winlive-*; cp /tmp/out/* .
+          rm -f win-* winlive-* office-*; cp /tmp/out/* .
           git add -A . && git commit -qm "Windows screen-control test pictures" && git push -q origin shots

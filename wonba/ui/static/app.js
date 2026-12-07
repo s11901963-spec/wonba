@@ -97,6 +97,78 @@ async function showPicture(ev) {
     messages.scrollTop = messages.scrollHeight;
   } catch (e) { cap.textContent = "تعذر عرض الصورة: " + e.message; }
 }
+/* ---------------- screen control: observe -> one step -> check -> next (real mouse and keyboard) ---------------- */
+const CU = { run: null };
+const CU_STATUS = { starting: "يبدأ…", running: "يعمل", paused: "متوقف مؤقتاً", done: "✓ تم وتأكدت منه", done_unverified: "انتهى بدون إثبات",
+  failed: "تعذّر", blocked: "توقف بسبب عائق", stopped: "أُوقف", interrupted: "انقطع — تقدر تكمل" };
+const cuMode = () => (document.querySelector('input[name="cu-mode"]:checked') || {}).value || "supervised";
+function cuButtons() {
+  const st = CU.run && CU.run.status, live = ["running", "paused", "starting"].includes(st);
+  $("#cu-pause").classList.toggle("hidden", st !== "running");
+  $("#cu-resume").classList.toggle("hidden", !["paused", "interrupted", "blocked", "stopped", "failed"].includes(st));
+  $("#cu-stop").classList.toggle("hidden", !live);
+  $("#cu-start").disabled = live;
+}
+function cuShowRun(r) {
+  CU.run = r || null;
+  $("#cu-status").textContent = r ? `${CU_STATUS[r.status] || r.status}${r.result ? " — " + r.result : ""} · ${r.steps || 0} خطوة` : "";
+  cuButtons();
+}
+async function cuShot(img, id) {
+  try { const r = await fetch("/api/pictures/" + id, { headers: { "X-WONBA-Token": TOKEN } }); if (r.ok) img.src = URL.createObjectURL(await r.blob()); } catch (e) { /* picture gone */ }
+}
+function cuStep(s) {
+  const v = s.verify, mark = !s.result || !s.result.ok ? "✗" : v ? (v.ok === true ? "✓" : v.ok === false ? "⚠" : "•") : "•";
+  const li = el("li", ""); li.dir = "auto"; li.title = s.outcome || "";
+  li.appendChild(el("div", "", `${mark} ${s.say}`));
+  li.appendChild(el("div", "muted", s.outcome || ""));
+  if (s.alerts && s.alerts.length) li.appendChild(el("div", "cu-alert", "⚠ " + s.alerts.join(" · ")));
+  if (s.shot) { const img = el("img", "cu-shot"); img.alt = s.say; cuShot(img, s.shot); img.addEventListener("click", () => { const box = el("div", "pic-box"), big = el("img"); big.src = img.src; box.appendChild(big); box.addEventListener("click", () => box.remove()); document.body.appendChild(box); }); li.appendChild(img); }
+  $("#cu-steps").appendChild(li); li.scrollIntoView({ block: "nearest" });
+}
+document.querySelectorAll('input[name="cu-mode"]').forEach(r => r.addEventListener("change", () => $("#cu-confirm-wrap").classList.toggle("hidden", cuMode() !== "autonomous")));
+$("#cu-start").addEventListener("click", async () => {
+  const goal = $("#cu-goal").value.trim(), mode = cuMode();
+  if (!goal) { $("#cu-status").textContent = "اكتب أو قل وش تبغى يسوي على الشاشة."; return; }
+  if (mode === "autonomous" && !$("#cu-confirm").checked) { $("#cu-status").textContent = "للوضع الذاتي: علّم على خانة الموافقة أولاً."; return; }
+  $("#cu-steps").innerHTML = "";
+  const r = await api("POST", "/api/computer/start", { goal, mode, confirm: mode === "autonomous", level: ($("#level") || {}).value || "" });
+  if (!r.ok) { $("#cu-status").textContent = "تعذّر البدء: " + (r.error || r._http); return; }
+  cuShowRun({ id: r.id, goal, mode, status: r.status, steps: 0 });
+});
+for (const op of ["pause", "resume", "stop"]) $("#cu-" + op).addEventListener("click", async () => {
+  if (!CU.run) return;
+  const r = await api("POST", `/api/computer/${CU.run.id}/${op}`, {});
+  if (!r.ok) $("#cu-status").textContent = "تعذّر: " + (r.error || r._http);
+});
+(function cuVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $("#cu-mic");
+  if (!SR) { mic.disabled = true; mic.title = "متصفحك ما يدعم التعرّف على الصوت — استخدم Edge أو Chrome"; return; }
+  let rec = null;
+  mic.addEventListener("click", () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = /[\u0600-\u06FF]/.test($("#cu-goal").value) || document.documentElement.lang === "ar" ? "ar-SA" : "en-US";
+    rec.interimResults = true; rec.continuous = false;
+    const base = $("#cu-goal").value ? $("#cu-goal").value + " " : "";
+    rec.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; $("#cu-goal").value = base + t; };
+    rec.onerror = (e) => { $("#cu-status").textContent = "الميكروفون: " + (e.error === "not-allowed" ? "اسمح للمتصفح باستخدام الميكروفون" : e.error); };
+    rec.onend = () => { rec = null; mic.classList.remove("on"); };
+    mic.classList.add("on"); rec.start();
+  });
+})();
+(async function cuLoad() {
+  const r = await api("GET", "/api/computer");
+  if (!r.ok) { $("#cu-status").textContent = r.error || ""; $("#cu-start").disabled = true; return; }
+  const m = document.querySelector(`input[name="cu-mode"][value="${r.mode}"]`); if (m) m.checked = true;
+  $("#cu-confirm-wrap").classList.toggle("hidden", cuMode() !== "autonomous");
+  if (r.capabilities && !r.capabilities.screen) $("#cu-status").textContent = "لا توجد شاشة على هذا الجهاز: " + (r.capabilities.screen_error || "");
+  const last = (r.runs || [])[0];
+  if (last && ["running", "paused", "interrupted"].includes(last.status)) {
+    cuShowRun(last);
+    const full = await api("GET", "/api/computer/" + last.id);
+    if (full.ok) (full.run.steps || []).forEach(cuStep);
+  }
+})();
 function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; if (cls === "final" || (cls === "" && text)) m.innerHTML = mdToHtml(text); else m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
 $("#chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -508,6 +580,8 @@ function handle(ev) {
     case "task_step": { const li = el("li", "", `${ev.title || ev.step} — ${ev.status}${ev.detail ? ": " + ev.detail : ""}`); li.dir = "auto"; $("#steps").appendChild(li); break; }
     case "direct_result": { const m = addMsg("tool", ""); m.appendChild(el("pre", "small", JSON.stringify(ev.result, null, 2).slice(0, 6000))); break; }
     case "chat_image": showPicture(ev); break;
+    case "computer_step": if (CU.run && ev.run_id === CU.run.id) { cuStep(ev.step); CU.run.steps = ev.step.n; cuShowRun(CU.run); } break;
+    case "computer_run": if (!CU.run || ev.run.id === CU.run.id) cuShowRun(ev.run); if (["done", "done_unverified", "failed", "blocked"].includes(ev.run.status)) addMsg("sys", `🖥️ التحكم بالشاشة: ${CU_STATUS[ev.run.status] || ev.run.status} — ${ev.run.result || ""}`); break;
     case "ui_command_result": if (!ev.result.ok) addMsg("sys", `الأمر لم يُنفَّذ: ${ev.command} — ${ev.result.error || ev.result.status}`); break;
     case "term_start": { const s = ensureSession(ev.session_id, ev); s.status = "running"; tabClass(s); if ($("#follow").checked || !activeSid) selectSession(ev.session_id); timeline(`${fmtTime(ev.ts)} $ ${ev.command || ev.kind}`); break; }
     case "term_output": { const s = ensureSession(ev.session_id); if (s.term) s.term.write(ev.data); else s.buf.push(ev.data); break; }

@@ -92,6 +92,19 @@
           <div class="screen"><img id="live-bimg" alt="متصفح WONBA"></div></div>
       </div>
       <div class="live-side">
+        <div class="card cu-card" id="cu-card"><h3>🖥️ التحكم بالشاشة</h3>
+          <div class="cu-row"><textarea id="cu-goal" dir="auto" rows="2" placeholder="مثال: افتح المفكرة واكتب قائمة مشتريات واحفظها على سطح المكتب"></textarea>
+            <button id="cu-mic" type="button" title="تكلّم بدل الكتابة (يستخدم خدمة التعرّف على الصوت في متصفحك)">🎤</button></div>
+          <div class="cu-modes">
+            <label><input type="radio" name="cu-mode" value="assist"> <b>مساعد</b> <small class="muted">كل خطوة تنتظر موافقتك</small></label>
+            <label><input type="radio" name="cu-mode" value="supervised" checked> <b>بإشراف</b> <small class="muted">العادي يمشي، والحساس يسألك</small></label>
+            <label><input type="radio" name="cu-mode" value="autonomous"> <b>ذاتي</b> <small class="muted">ينفذ لوحده، والحساس يسألك دائماً</small></label>
+          </div>
+          <label class="cu-confirm hidden" id="cu-confirm-wrap"><input type="checkbox" id="cu-confirm"> أوافق أن ينفّذ المهمة بنفسه (الإرسال والشراء والحذف والتثبيت تسألني)</label>
+          <div class="cu-btns"><button id="cu-start" class="primary">▶ ابدأ</button><button id="cu-pause" class="hidden">⏸ إيقاف مؤقت</button><button id="cu-resume" class="hidden">▶ متابعة</button><button id="cu-stop" class="stop hidden">⏹ إيقاف</button></div>
+          <div id="cu-status" class="small" dir="auto"></div>
+          <ol id="cu-steps" class="cu-steps small"></ol>
+        </div>
         <div class="card"><h3>التطبيق الحالي</h3><div id="live-app" class="muted">—</div><div id="live-mouse" class="muted small"></div></div>
         <div class="card"><h3>المهمة الحالية</h3><div id="live-task" class="muted">لا توجد مهمة.</div>
           <div class="bar"><div id="live-prog" style="width:0%"></div></div><div id="live-step" class="small" dir="auto"></div></div>

@@ -937,3 +937,50 @@ def _screenshot(h, q, b, name):
         return {"ok": False, "error": "not found", "_status": 404}
     h._send(200, f.read_bytes(), mimetypes.guess_type(name)[0] or "image/png")
     return None
+
+
+# ---------------------------------------------------------------------- visual computer control
+def _cu(h):
+    c = getattr(h.app, "computer", None)
+    if c is None:
+        raise ModuleMissing("screen control is not available on this computer")
+    return c
+
+
+@route("GET", r"/api/computer")
+def _computer(h, q, b):
+    c = _cu(h)
+    return {"ok": True, "runs": c.list(), "capabilities": c.capabilities(),
+            "mode": h.app.settings.get("computer.mode", "supervised")}
+
+
+@route("GET", r"/api/computer/(cu-[\w-]+)")
+def _computer_run(h, q, b, rid):
+    run = _cu(h).get(rid)
+    return {"ok": True, "run": run} if run else {"ok": False, "error": "unknown run", "_status": 404}
+
+
+@route("POST", r"/api/computer/start")
+def _computer_start(h, q, b):
+    """Started from the control panel: pressing Start with the mode shown is the user's approval of the run itself.
+    Autonomous needs an explicit confirm; sensitive steps still ask one by one in every mode."""
+    goal = str(b.get("goal") or "").strip()
+    mode = str(b.get("mode") or h.app.settings.get("computer.mode", "supervised")).lower()
+    if not goal:
+        raise ValueError("write what WONBA should do on the screen")
+    if mode == "autonomous" and b.get("confirm") is not True:
+        raise ValueError("autonomous mode needs 'confirm': true")
+    if mode in ("assist", "supervised", "autonomous"):
+        h.app.settings.set("computer.mode", mode)
+    if h.app.stop.stopped:
+        h.app.stop.reset()
+    return _cu(h).start(goal, mode, level=str(b.get("level") or ""), approved=True)
+
+
+@route("POST", r"/api/computer/(cu-[\w-]+)/(pause|resume|stop)")
+def _computer_op(h, q, b, rid, op):
+    c = _cu(h)
+    res = c.pause(rid) if op == "pause" else c.resume(rid, approved=True) if op == "resume" else c.stop(rid)
+    if not res.get("ok"):
+        res["_status"] = 409
+    return res
