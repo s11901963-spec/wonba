@@ -59,7 +59,8 @@ class Pictures:
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ store
-    def add(self, data: bytes, mime: str, caption: str = "", source: str = "", task_id: str = "") -> dict:
+    def add(self, data: bytes, mime: str, caption: str = "", source: str = "", task_id: str = "",
+            announce: bool = True) -> dict:
         if not data:
             raise PictureError("the picture is empty")
         w, h = _size(data)
@@ -69,7 +70,8 @@ class Pictures:
             self._items[meta["id"]] = {**meta, "data": data}
             while len(self._items) > KEEP:
                 self._items.popitem(last=False)
-        self.app.events.emit("chat_image", task_id=task_id, **meta)
+        if announce:
+            self.app.events.emit("chat_image", task_id=task_id, **meta)
         return meta
 
     def get(self, pid: str):

@@ -195,6 +195,7 @@ class DesktopController:
 
     def mouse_drag(self, x1, y1, x2, y2, duration=0.4) -> dict:
         self._guarded(lambda pg: (pg.moveTo(int(x1), int(y1)), pg.dragTo(int(x2), int(y2), duration=duration, button="left")))
+        self.app.events.emit("desktop_action", action="drag", x=int(x2), y=int(y2))
         return {"from": [x1, y1], "to": [x2, y2]}
 
     def mouse_scroll(self, amount, x=None, y=None) -> dict:
@@ -616,7 +617,7 @@ class DesktopController:
         desk = Desktop(backend="uia")
         h = int(handle) if handle else self.foreground().get("handle")
         root = desk.window(handle=h).wrapper_object()
-        lines, refs = [], {}
+        lines, refs, items = [], {}, []
 
         def walk(el, d):
             if len(refs) >= max_elements:
@@ -628,6 +629,13 @@ class DesktopController:
                 r = info.rectangle
                 n = len(refs) + 1
                 refs[n] = el
+                try:
+                    secret = bool(info.element.CurrentIsPassword)
+                except Exception:
+                    secret = False
+                items.append({"ref": n, "type": str(info.control_type or ""), "name": (info.name or "")[:120],
+                              "id": info.automation_id or "", "rect": [r.left, r.top, r.right, r.bottom],
+                              "enabled": bool(el.is_enabled()), "password": secret, "depth": d})
                 lines.append(f"{'  ' * d}[{n}] {info.control_type} \"{(info.name or '')[:70]}\""
                              + (f" id={info.automation_id}" if info.automation_id else "")
                              + f" @({r.left},{r.top},{r.right},{r.bottom})" + ("" if el.is_enabled() else " disabled"))
@@ -643,7 +651,7 @@ class DesktopController:
         walk(root, 0)
         with self._lock:
             self._refs = refs
-        return {"window": root.window_text(), "handle": h, "elements": len(refs), "tree": "\n".join(lines)}
+        return {"window": root.window_text(), "handle": h, "elements": len(refs), "tree": "\n".join(lines), "items": items}
 
     def _ref(self, ref: int):
         el = self._refs.get(int(ref))
@@ -826,6 +834,10 @@ class DesktopController:
                           summary=lambda a: f"click {a.get('text') or (a.get('x'), a.get('y'))}"))
         reg.register(Tool("mouse_move", "Move the mouse.", obj({"x": I, "y": I}, ["x", "y"]),
                           lambda a, c: self.mouse_move(a["x"], a["y"]), categories=UI, group="desktop", platforms=P))
+        reg.register(Tool("mouse_drag", "Drag with the left button held from x1,y1 to x2,y2.",
+                          obj({"x1": I, "y1": I, "x2": I, "y2": I}, ["x1", "y1", "x2", "y2"]),
+                          lambda a, c: self.mouse_drag(a["x1"], a["y1"], a["x2"], a["y2"]), categories=UI,
+                          group="desktop", platforms=P, summary=lambda a: f"drag {a.get('x1')},{a.get('y1')} -> {a.get('x2')},{a.get('y2')}"))
         reg.register(Tool("mouse_scroll", "Scroll (positive = up).", obj({"amount": I, "x": I, "y": I}, ["amount"]),
                           lambda a, c: self.mouse_scroll(a["amount"], a.get("x"), a.get("y")), categories=UI,
                           group="desktop", platforms=P))

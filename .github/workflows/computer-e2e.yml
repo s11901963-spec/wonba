@@ -1,0 +1,41 @@
+# Real Windows desktop test of WONBA's screen control (by hand): real Notepad, real mouse/keyboard, real Save As
+# dialog, a real file on the Desktop. Optional second run where the live server model chooses every step.
+# Every step's screenshot and the reports go to the "shots" branch.
+name: computer-e2e
+on:
+  workflow_dispatch:
+    inputs:
+      live: { description: "also let a server level drive (max | strong | medium | light | fast, empty = no)", default: "strong" }
+permissions:
+  contents: write
+concurrency: { group: computer-e2e, cancel-in-progress: false }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install
+        run: pip install -q -r requirements-windows.txt
+      - name: Screen
+        run: python -c "import pyautogui; print('screen', pyautogui.size())"
+      - name: Scripted run (steps chosen from what is on the screen)
+        continue-on-error: true
+        run: python scripts/computer_e2e.py --tag win
+      - name: Live run (the server model chooses every step)
+        if: ${{ inputs.live != '' }}
+        continue-on-error: true
+        run: python scripts/computer_e2e.py --live ${{ inputs.live }} --tag winlive
+      - name: Keep the pictures on the shots branch
+        if: always()
+        shell: bash
+        run: |
+          ls shots/* >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/out && cp shots/* /tmp/out/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+          rm -f win-* winlive-*; cp /tmp/out/* .
+          git add -A . && git commit -qm "Windows screen-control test pictures" && git push -q origin shots

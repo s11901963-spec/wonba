@@ -153,7 +153,17 @@ class ToolExecutor:
             assessment = tool.assess(args, ctx) if tool.assess else Assessment(set(tool.categories))
         except Exception as e:  # noqa: BLE001
             assessment = Assessment({"execute"}, [f"risk analysis failed: {e}"])
+        hook = (ctx.extra or {}).get("assess_extra")       # e.g. screen control: what the click target says
+        if hook is not None:
+            try:
+                more = hook(name, args)
+                if more is not None:
+                    assessment.merge(more)
+            except Exception as e:  # noqa: BLE001
+                assessment.add("execute", f"extra risk check failed: {e}")
         summary = tool.summary(args) if tool.summary else f"{name} {json.dumps(args, ensure_ascii=False)[:300]}"
+        if (ctx.extra or {}).get("summary_prefix"):
+            summary = f"{ctx.extra['summary_prefix']}{summary}"
         risk = assessment.to_dict()
         app.events.emit("tool_start", task_id=ctx.task_id, call_id=call_id, tool=name, summary=summary,
                         args=redact_obj(args), risk=risk)

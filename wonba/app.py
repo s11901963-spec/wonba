@@ -34,6 +34,7 @@ MODULES = [
     ("file_operator", "wonba.dev.file_operator", "FileOperator"),
     ("browser", "wonba.control.browser", "BrowserController"),
     ("pictures", "wonba.control.pictures", "Pictures"),
+    ("computer", "wonba.control.computer", "ComputerUse"),
     ("integrations", "wonba.integrations.manager", "IntegrationManager"),
     ("downloads", "wonba.control.downloads", "Downloader"),
 ]

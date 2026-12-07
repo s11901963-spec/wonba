@@ -14,7 +14,7 @@ from pathlib import Path
 # Categories that always need a separate, per-action approval (cannot be relaxed).
 MANDATORY_ALWAYS = {
     "delete", "install", "download", "network_send", "publish", "system_change",
-    "privileged", "persistence", "destructive", "obfuscated", "service_control",
+    "privileged", "persistence", "destructive", "obfuscated", "service_control", "purchase",
 }
 # Categories that are always refused.
 ALWAYS_BLOCK = {"credential", "wonba_state"}
@@ -41,7 +41,11 @@ DEFAULT_SETTINGS = {
         "service_control": "always", "security_tamper": "block", "credential": "block",
         "wonba_state": "block",
         "save_file": "always",          # AI File Operator: every save to the user's folders asks, with a preview
+        "purchase": "always",           # buying or paying anything (screen control included)
     },
+    # visual computer control: assist (every step waits) | supervised (ordinary steps run, sensitive ones ask)
+    # | autonomous (an approved workflow runs on its own; per-action approvals for sensitive steps never go away)
+    "computer": {"mode": "supervised", "max_steps": 40, "vision": "auto", "step_delay": 0.6},
     "approval_timeout": 900,
     "ui": {"host": "127.0.0.1", "port": 8765, "open_browser": True},
     "agent": {"max_steps": 40, "require_verification": True, "tool_output_chars": 6000},

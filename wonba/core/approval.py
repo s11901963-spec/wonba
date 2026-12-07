@@ -126,6 +126,22 @@ class ApprovalEngine:
         if ev:
             ev.set()
 
+    def grant(self, task_id: str, categories) -> list:
+        """Pre-approve 'ask'-level categories for one task (after the user approved the task as a whole).
+        Categories that always need their own approval, or are blocked, are never granted this way."""
+        ok = [c for c in categories if self.policy.get(c, "ask") == "ask"]
+        with self._lock:
+            self._grants[task_id].update(ok)
+        self._log("approval_granted", task_id=task_id, categories=ok)
+        return ok
+
+    def cancel_task(self, task_id: str, reason: str = "stopped"):
+        for r in self.pending():
+            if r.get("task_id") == task_id:
+                req = self._pending.get(r["id"])
+                if req is not None:
+                    self._finish(req, "cancelled", reason)
+
     def pending(self) -> list:
         with self._lock:
             return [r.to_dict() for r in self._pending.values()]

@@ -15,7 +15,7 @@ SEVERITY = {
     "read": 0, "write": 1, "network": 2, "execute": 2, "install_project": 2, "ui_control": 2,
     "write_outside": 2, "process_control": 3, "download": 3, "delete": 3, "install": 3,
     "network_send": 3, "publish": 3, "service_control": 3, "system_change": 3, "persistence": 3,
-    "obfuscated": 3, "privileged": 4, "destructive": 4, "security_tamper": 5, "credential": 5,
+    "obfuscated": 3, "purchase": 4, "privileged": 4, "destructive": 4, "security_tamper": 5, "credential": 5,
     "wonba_state": 5,
 }
 
