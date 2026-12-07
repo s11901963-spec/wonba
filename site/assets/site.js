@@ -77,10 +77,16 @@
   async function downloads() {
     const box = $("#downloads");
     if (!box) return;
-    let rel = null;
+    // the newest release that already has its files: while a new version is still being built and tested (about
+    // half an hour), the previous one stays downloadable instead of every button saying "being built"
+    let rel = null, building = null;
     try {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
-      if (r.ok) rel = await r.json();
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=6`, { headers: { Accept: "application/vnd.github+json" } });
+      if (r.ok) {
+        const list = (await r.json()).filter((x) => !x.draft && !x.prerelease);
+        rel = list.find((x) => Array.isArray(x.assets) && x.assets.some((a) => /^WONBA-/.test(a.name))) || null;
+        if (list[0] && rel && list[0].id !== rel.id) building = list[0];
+      }
     } catch { rel = null; }
     const assets = rel && Array.isArray(rel.assets) ? rel.assets : [];
     // the release notes carry each file's SHA-256 ("<hash>  <file>"), shown under its button so a download can be checked
@@ -88,7 +94,8 @@
     for (const m of String((rel && rel.body) || "").matchAll(/\b([0-9a-f]{64})\s+\*?(WONBA-[\w.-]+)/g)) sums[m[2]] = m[1];
     const os = myOs();
     const status = rel
-      ? `آخر إصدار ${rel.tag_name}${rel.published_at ? " · " + rel.published_at.slice(0, 10) : ""} · كل ملف جُرّب تشغيله على جهاز حقيقي قبل نشره`
+      ? `آخر إصدار ${rel.tag_name}${rel.published_at ? " · " + rel.published_at.slice(0, 10) : ""} · كل ملف جُرّب تشغيله على جهاز حقيقي قبل نشره` +
+        (building ? ` · الإصدار ${building.tag_name} يُبنى ويُختبر الآن (نحو نصف ساعة) وتظهر ملفاته هنا تلقائياً` : "")
       : "أول إصدار يُبنى الآن ويُختبر على أجهزة ويندوز ولينكس حقيقية؛ تظهر أزرار التحميل هنا تلقائياً عند نشره.";
     const cards = [...PLATFORMS].sort((a, b) => (b.os === os) - (a.os === os)).map((p) => {
       const btns = p.files.map(([file, label, note], i) => {
