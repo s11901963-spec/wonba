@@ -1,15 +1,16 @@
 {
  "summary": {
-  "level": "strong",
-  "prompts": 32,
-  "answered": 30,
-  "backup_answers": 30,
-  "with_visual": 17,
-  "planned_and_drawn": 19,
-  "plain_when_not_planned": 4,
-  "not_planned": 8,
-  "broken_blocks": 6,
+  "level": "max",
+  "prompts": 12,
+  "answered": 0,
+  "backup_answers": 0,
+  "with_visual": 0,
+  "planned_and_drawn": 0,
+  "plain_when_not_planned": 0,
+  "not_planned": 0,
+  "broken_blocks": 0,
   "charts_without_source": 0,
+  "formulas": 0,
   "page_errors": 0
  },
  "rows": [
@@ -20,12 +21,12 @@
     "mermaid"
    ],
    "drawn": {},
-   "seconds": 49.9,
+   "seconds": 33.9,
    "backup": false,
    "error": true,
    "page_errors": [],
    "shot": "01.png",
-   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 2,
@@ -33,16 +34,13 @@
    "planned": [
     "mermaid"
    ],
-   "drawn": {
-    "diagram": 1,
-    "steps": 1
-   },
-   "seconds": 53.9,
-   "backup": true,
-   "error": false,
+   "drawn": {},
+   "seconds": 31.9,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "02.png",
-   "answer": "DNS (Domain Name System) acts like the internet's phonebook. Since computers communicate using numbers (IP addresses like `192.0.2.1`) and humans prefer names (like `google.com`), DNS translates those names into the addresses machines can understand.\n\nHere is the step-by-step flow of how a request travels through the hierarchy:\n\n```mermaid\nsequenceDiagram\n    participant User as Client (Browser/OS)\n    participant Resolver as Recursive Resolver (ISP)\n    participant Root as Root Nameserver\n    participant TLD as TLD Nameserver (.com)\n    participant Auth as Authoritative Nameserver\n\n    User->>Resolver: 1. Where is example.com?\n    Resolver->>Root: 2. Where is example.com?\n    Root-->>Resolver: 3. I don't know, ask the .com TLD\n    Resolver->>TLD: 4. Where is example.com?\n    TLD-->>Resolver: 5. Ask the Authoritative server\n    Resolver->>Auth: 6. What is the IP for example.com?\n    Auth-->>Resolver: 7. The IP is 93.184.216.34\n    Resolver-->>User: 8. Here is the IP: 93.184.216.34\n    User->>User: 9. Connect to the web server\n```\n\nThe diagram above shows the \"recursive\" process where the resolver does the heavy lifting for you.\n\n```steps\n{\n  \"title\": \"The DNS Resolution Process\",\n  \"steps\": [\n    {\n      \"title\": \"Local Cache Check\",\n      \"text\": \"Before going to the internet, your browser and OS check their own memory (cache) to see if they already know the IP.\"\n    },\n    {\n      \"title\": \"The Recursive Resolver\",\n      \"text\": \"If not found, your request goes to a Recursive Resolver (usually provided by your ISP). This server acts as a librarian searching for the book.\"\n    },\n    {\n      \"title\": \"The Root & TLD Servers\",\n      \"text\": \"The resolver asks the Root server, which points it to the Top-Level Domain (TLD) server (like .com or .org). The TLD server then points it to the specific Authoritative server.\"\n    },\n    {\n      \"title\": \"The Authoritative Answer\",\n      \"text\": \"The Authoritative Nameserver holds the actual record. It gives the IP address back to the resolver, which then hands it to your browser.\"\n    }\n  ]\n}\n```\n\n### Key Components to Remember:\n*   **Recursive Resolver:** The \"middleman\" that hunts down the information for you.\n*   **Root Nameserver:** The first stop in the hierarchy; it doesn't know the IP, but it knows who manages the TLDs.\n*   **TLD Nameserver:** Manages specific extensions like `.com`, `.net`, or `.uk`.\n*   **Authoritative Nameserver:** The final destination that holds the specific IP address for the domain you are looking for."
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 3,
@@ -51,12 +49,12 @@
     "mermaid"
    ],
    "drawn": {},
-   "seconds": 49.4,
+   "seconds": 32.5,
    "backup": false,
    "error": true,
    "page_errors": [],
    "shot": "03.png",
-   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 4,
@@ -64,29 +62,25 @@
    "planned": [
     "mermaid"
    ],
-   "drawn": {
-    "diagram": 1
-   },
-   "seconds": 281.9,
-   "backup": true,
-   "error": false,
+   "drawn": {},
+   "seconds": 31.8,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "04.png",
-   "answer": "أهلاً بك! تعمل اللقاحات ببساطة كـ \"تدريب\" أو \"بروفة\" للجهاز المناعي، لكي يتعرف على العدو ويستعد لمواجهته قبل أن يهاجم الجسم فعلياً.\n\nإليك شرح مبسط للعملية:\n\n1.  **التعرف (التدريب):** يحتوي اللقاح على جزء صغير جداً، أو نسخة ضعيفة، أو حتى مجرد \"شفرة\" من الميكروب (فيروس أو بكتيريا). هذا الجزء لا يسبب المرض، لكنه كافٍ ليعرفه الجهاز المناعي كجسم غريب.\n2.  **الاستجابة:** بمجرد دخول اللقاح، يبدأ الجهاز المناعي بالعمل، فينتج بروتينات متخصصة تسمى **\"الأجسام المضادة\" (Antibodies)** لمحاربة هذا الجزء الغريب.\n3.  **تكوين الذاكرة:** بعد القضاء على مكونات اللقاح، يقوم الجسم بإنتاج **\"خلايا ذاكرة\" (Memory Cells)**. هذه الخلايا \"تحفظ\" شكل الميكروب وطريقة محاربته.\n4.  **الحماية الحقيقية:** إذا تعرضت للميكروب الحقيقي (القوي) في المستقبل، لا يحتاج جسمك وقتاً للتعرف عليه؛ بل تتعرف عليه خلايا الذاكرة فوراً وتطلق الأجسام المضادة بسرعة فائقة للقضاء عليه قبل أن تشعر بأي أعراض.\n\nإليك مخطط يوضح تسلسل هذه العملية:\n\n```mermaid\ngraph TD\n    A[\"حقن اللقاح (جزء غير ضار من الميكروب)\"] --> B[\"الجهاز المناعي يتعرف على الميكروب كعدو\"]\n    B --> C[\"تحفيز إنتاج الأجسام المضادة\"]\n    C --> D[\"تكوين خلايا الذاكرة المناعية\"]\n    D --> E{\"هل دخل الميكروب الحقيقي للجسم؟\"}\n    E -- \"نعم\" --> F[\"خلايا الذاكرة تتعرف عليه فوراً\"]\n    F --> G[\"إنتاج سريع وكثيف للأجسام المضادة\"]\n    G --> H[\"القضاء على الميكروب ومنع المرض\"]\n    E -- \"لا\" --> I[\"يبقى الجسم في حالة استعداد\"]\n```\n\nباختصار، اللقاح يعطي جسمك \"صورة المطلوبين\" لكي لا يتفاجأ عند المواجهة الحقيقية."
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 5,
    "prompt": "explain photosynthesis simply",
    "planned": [],
-   "drawn": {
-    "failed": 1
-   },
+   "drawn": {},
    "seconds": 31.8,
-   "backup": true,
-   "error": false,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "05.png",
-   "answer": "Think of photosynthesis as a plant's way of \"cooking\" its own food using sunlight. Instead of a stove, it uses light energy to turn raw ingredients into energy it can eat.\n\n```steps with JSON {\n  \"title\": \"The Photosynthesis Process\",\n  \"steps\": [\n    {\n      \"title\": \"Absorption\",\n      \"text\": \"The plant's leaves soak up sunlight, while the roots pull water from the ground.\"\n    },\n    {\n      \"title\": \"Intake\",\n      \"text\": \"The plant breathes in carbon dioxide from the air through tiny holes in its leaves.\"\n    },\n    {\n      \"title\": \"Transformation\",\n      \"text\": \"Using the energy from the sunlight, the plant breaks down the water and carbon dioxide.\"\n    },\n    {\n      \"title\": \"Production\",\n      \"text\": \"The plant turns these ingredients into glucose (sugar/food) and releases oxygen back into the air.\"\n    }\n  ]\n}```\n\nTo keep it very simple, here is the \"recipe\":\n\n**The Ingredients:**\n*   **Sunlight** (Energy)\n*   **Water** ($H_2O$)\n*   **Carbon Dioxide** ($CO_2$)\n\n**The Results:**\n*   **Glucose** (The plant's food/sugar)\n*   **Oxygen** (What we breathe!)"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 6,
@@ -95,12 +89,12 @@
     "compare"
    ],
    "drawn": {},
-   "seconds": 62.8,
-   "backup": true,
-   "error": false,
+   "seconds": 31.8,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "06.png",
-   "answer": "أهلاً بك! الاختيار بين React و Vue يعتمد بشكل كبير على هدفك النهائي (هل تبحث عن وظيفة بسرعة، أم تريد بناء مشروع خاص بأقل مجهود تعليمي؟).\n\nإليك مقارنة توضح الفروقات الأساسية للمبتدئين:\n\n```compare\n{\n  \"title\": \"مقارنة بين React و Vue للمبتدئين\",\n  \"options\": [\n    {\n      \"name\": \"React\",\n      \"summary\": \"مكتبة JavaScript قوية جداً ومطلوبة بكثرة في الشركات الكبرى.\",\n      \"pros\": [\n        \"سوق عمل واسع جداً وفرص وظيفية أكثر\",\n        \"مجتمع ضخم يوفر حلولاً لكل المشاكل\",\n        \"مرونة عالية جداً في بناء التطبيقات\"\n      ],\n      \"cons\": [\n        \"منحنى تعلم أصعب قليلاً (تحتاج إتقان JS جيداً)\",\n        \"تحتاج لتعلم مكتبات إضافية لإدارة المسارات والحالة\"\n      ]\n    },\n    {\n      \"name\": \"Vue\",\n      \"summary\": \"إطار عمل (Framework) يتميز بالبساطة والوضوح والترتيب.\",\n      \"pros\": [\n        \"سهولة التعلم والبدء فوراً\",\n        \"توثيق (Documentation) ممتاز وواضح جداً\",\n        \"أدوات مدمجة رسمية (مثل Router) تجعل الأمور منظمة\"\n      ],\n      \"cons\": [\n        \"فرص العمل أقل مقارنة بـ React\",\n        \"مجتمع المطورين أصغر قليلاً\"\n      ]\n    }\n  ],\n  \"table\": {\n    \"columns\": [\n      \"الميزة\",\n      \"React\",\n      \"Vue\"\n    ],\n    \"rows\": [\n      [\n        \"منحنى التعلم\",\n        \"متوسط إلى صعب\",\n        \"سهل وسلس\"\n      ],\n      [\n        \"طريقة الكتابة\",\n        \"JSX (دمج JS مع HTML)\",\n        \"Templates (HTML تقليدي)\"\n      ],\n      [\n        \"سوق العمل\",\n        \"مرتفع جداً\",\n        \"جيد\"\n      ],\n      [\n        \"الاعتمادية\",\n        \"تحتاج مكتبات خارجية\",\n        \"أدوات مدمجة رسمية\"\n      ]\n    ]\n  },\n  \""
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 7,
@@ -109,12 +103,12 @@
     "compare"
    ],
    "drawn": {},
-   "seconds": 40.8,
-   "backup": true,
-   "error": false,
+   "seconds": 31.9,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "07.png",
-   "answer": "الفرق الجوهري بين الجهازين يعتمد بشكل أساسي على \"النظام\" اللي تفضله (iOS ضد Android) وعلى طريقة استخدامك للجوال. \n\nملاحظة: بما أن سامسونج S25 هو الأحدث، فالمقارنة تعتمد على المواصفات الرسمية للآيفون والتسريبات المؤكدة لسامسونج.\n\n```compare\n{\n  \"title\": \"مقارنة بين iPhone 16 و Samsung Galaxy S25\",\n  \"options\": [\n    {\n      \"name\": \"iPhone 16\",\n      \"summary\": \"الخيار الأمثل لمحبي الاستقرار، السهولة، والتكامل مع أجهزة Apple الأخرى.\",\n      \"pros\": [\n        \"نظام iOS سلس جداً ومستقر\",\n        \"تكامل رهيب مع Apple Watch و Mac\",\n        \"قيمة إعادة بيع عالية\"\n      ],\n      \"cons\": [\n        \"تخصيص النظام محدود\",\n        \"سرعة الشحن أقل من المنافسين\"\n      ]\n    },\n    {\n      \"name\": \"Samsung S25\",\n      \"summary\": \"الخيار الأفضل لمحبي الشاشات المبهرة، الحرية في النظام، والذكاء الاصطناعي المتطور.\",\n      \"pros\": [\n        \"شاشات AMOLED هي الأفضل في السوق\",\n        \"حرية كاملة في تخصيص الواجهة\",\n        \"ميزات Galaxy AI متقدمة جداً\"\n      ],\n      \"cons\": [\n        \"فقدان القيمة عند إعادة البيع أسرع\",\n        \"النظام قد يكون معقداً للبعض\"\n      ]\n    }\n  ],\n  \"table\":"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 8,
@@ -122,16 +116,13 @@
    "planned": [
     "compare"
    ],
-   "drawn": {
-    "compare": 1,
-    "table": 1
-   },
-   "seconds": 41.1,
-   "backup": true,
-   "error": false,
+   "drawn": {},
+   "seconds": 31.9,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "08.png",
-   "answer": "It really depends on what you want to build! Here is a quick comparison to help you decide.\n\n```compare\n{\n  \"title\": \"Python vs. JavaScript\",\n  \"options\": [\n    {\n      \"name\": \"Python\",\n      \"summary\": \"The king of data science, AI, and automation.\",\n      \"pros\": [\n        \"Extremely readable and beginner-friendly\",\n        \"The standard for AI and Machine Learning\",\n        \"Massive libraries for data analysis\"\n      ],\n      \"cons\": [\n        \"Not used for frontend web development\",\n        \"Slower execution speed compared to others\"\n      ]\n    },\n    {\n      \"name\": \"JavaScript\",\n      \"summary\": \"The engine of the modern web.\",\n      \"pros\": [\n        \"Essential for any web developer\",\n        \"Can do both frontend and backend (Node.js)\",\n        \"Immediate visual results in a browser\"\n      ],\n      \"cons\": [\n        \"Can have quirky and confusing syntax\",\n        \"Asynchronous programming has a steeper learning curve\"\n      ]\n    }\n  ],\n  \"table\": {\n    \"columns\": [\n      \"Feature\",\n      \"Python\",\n      \"JavaScript\"\n    ],\n    \"rows\": [\n      [\n        \"Primary Use\",\n        \"Data Science, AI, Backend\",\n        \"Web Development (Frontend/Backend)\"\n      ],\n      [\n        \"Learning Curve\",\n        \"Gentle/Easy\",\n        \"Moderate\"\n      ],\n      [\n        \"Visual Feedback\",\n        \"Low (mostly text/data)\",\n        \"High (interactive websites)\"\n      ],\n      [\n        \"Versatility\",\n        \"High (Science/Automation)\",\n        \"High (Web/Mobile)\"\n      ]\n    ]\n  },\n  \"verdict\": \"Choose Python for data and logic; choose JavaScript for web and visuals.\"\n}\n```\n\n**My recommendation:**\n\n*   If you want to work with **AI, Data Science, or Automation**, start with **Python**. It is much easier to read and will get you thinking like a programmer faster.\n*   If you want to build **Websites or Web Apps**, start with **JavaScript**. You can't build a modern website without it, and seeing your code turn into a button or an animation is very rewarding."
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 9,
@@ -139,16 +130,13 @@
    "planned": [
     "compare"
    ],
-   "drawn": {
-    "compare": 1,
-    "table": 1
-   },
-   "seconds": 45.8,
-   "backup": true,
-   "error": false,
+   "drawn": {},
+   "seconds": 32.0,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "09.png",
-   "answer": "أهلاً بك! السيارات الكهربائية هي مستقبل النقل، لكن اختيارها يعتمد بشكل كبير على نمط حياتك ومدى توفر البنية التحتية حولك.\n\nإليك مقارنة توضح الفروقات الأساسية:\n\n```compare\n{\n  \"title\": \"مقارنة بين السيارات الكهربائية وسيارات البنزين\",\n  \"options\": [\n    {\n      \"name\": \"السيارات الكهربائية (EV)\",\n      \"summary\": \"تعتمد كلياً على البطاريات والمحركات الكهربائية.\",\n      \"pros\": [\n        \"صديقة للبيئة (صفر انبعاثات)\",\n        \"تكلفة تشغيل (كهرباء) أقل من الوقود\",\n        \"صيانة أقل (لا يوجد زيت أو فلاتر معقدة)\",\n        \"تسارع فوري وهدوء تام أثناء القيادة\"\n      ],\n      \"cons\": [\n        \"سعر الشراء الأولي مرتفع\",\n        \"وقت الشحن أطول من التزود بالوقود\",\n        \"قلق المسافة (المدى المحدود)\",\n        \"تأثر كفاءة البطارية بالظروف الجوية\"\n      ]\n    },\n    {\n      \"name\": \"سيارات البنزين (ICE)\",\n      \"summary\": \"تعتمد على محركات الاحتراق الداخلي والوقود السائل.\",\n      \"pros\": [\n        \"سهولة وسرعة التزود بالوقود\",\n        \"سعر شراء أولي أقل غالباً\",\n        \"مدى قيادة طويل وبنية تحتية منتشرة\",\n        \"تنوع كبير في الموديلات والأسعار\"\n      ],\n      \"cons\": [\n        \"انبعاثات كربونية ضارة\",\n        \"تكلفة وقود مرتفعة ومتقلبة\",\n        \"صيانة دورية مكثفة (زيوت، فلاتر، سيور)\",\n        \"ضجيج واهتزاز المحرك\"\n      ]\n    }\n  ],\n  \"table\": {\n    \"columns\": [\n      \"الميزة\",\n      \"الكهربائية\",\n      \"البنزين\"\n    ],\n    \"rows\": [\n      [\n        \"التكلفة التشغيلية\",\n        \"منخفضة\",\n        \"مرتفعة\"\n      ],\n      [\n        \"التأثير البيئي\",\n        \"منخفض جداً\",\n        \"مرتفع\"\n      ],\n      [\n        \"سرعة التزود بالطاقة\",\n        \"بطيئة\",\n        \"سريعة\"\n      ],\n      [\n        \"الصيانة\",\n        \"بسيطة\",\n        \"معقدة\"\n      ]\n    ]\n  },\n  \"verdict\": \"الخيار يعتمد على مسافات قيادتك وتوفر الشحن.\"\n}\n```\n\n**نصيحة سريعة:**\n*   **اختر الكهربائية:** إذا كان أغلب قيادتك داخل المدينة، ولديك إمكانية شحن السيارة في منزلك أو عملك، وترغب في توفير مصاريف الوقود والصيانة على المدى الطويل.\n*   **اختر البنزين (أ"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 10,
@@ -157,16 +145,13 @@
     "compare",
     "chart"
    ],
-   "drawn": {
-    "compare": 1,
-    "table": 1
-   },
-   "seconds": 72.1,
-   "backup": true,
-   "error": false,
+   "drawn": {},
+   "seconds": 32.0,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "10.png",
-   "answer": "Choosing between SQL and NoSQL depends on your data structure, how you plan to scale, and the level of consistency your application requires.\n\n```compare\n{\n  \"title\": \"SQL vs NoSQL Comparison\",\n  \"options\": [\n    {\n      \"name\": \"SQL (Relational)\",\n      \"summary\": \"Uses structured tables with predefined schemas and relationships.\",\n      \"pros\": [\n        \"ACID compliance (Strong consistency)\",\n        \"Powerful complex queries and joins\",\n        \"Data integrity and standardization\"\n      ],\n      \"cons\": [\n        \"Rigid schema (hard to change)\",\n        \"Difficult to scale horizontally\",\n        \"Performance can drop with massive scale\"\n      ]\n    },\n    {\n      \"name\": \"NoSQL (Non-relational)\",\n      \"summary\": \"Uses flexible data models like documents, key-values, or graphs.\",\n      \"pros\": [\n        \"Highly scalable (Horizontal scaling)\",\n        \"Dynamic/Flexible schema\",\n        \"High performance for large-scale data\"\n      ],\n      \"cons\": [\n        \"Eventual consistency (BASE model)\",\n        \"Difficult to perform complex joins\",\n        \"Less standardized query language\"\n      ]\n    }\n  ],\n  \"table\": {\n    \"columns\": [\n      \"Feature\",\n      \"SQL\",\n      \"NoSQL\"\n    ],\n    \"rows\": [\n      [\n        \"Data Model\",\n        \"Tables & Rows\",\n        \"Documents, Graphs, KV\"\n      ],\n      [\n        \"Schema\",\n        \"Fixed/Predefined\",\n        \"Dynamic/Flexible\"\n      ],\n      [\n        \"Scaling\",\n        \"Vertical (Bigger Server)\",\n        \"Horizontal (More Servers)\"\n      ],\n      [\n        \"Transactions\",\n        \"ACID (Strong)\",\n        \"BASE (Eventual)\"\n      ]\n    ]\n  },\n  \"verdict\": \"Use SQL for structured, relational data where consistency is critical. Use NoSQL for massive, unstructured data where speed and scale are priorities.\"\n}\n```\n\n### Which one should you choose?\n\n**Choose SQL if:**\n*   Your data is highly structured and won't change its shape frequently.\n*   You need to perform complex queries and multi-table joins.\n*   Data integrity and strict consistency are non-negoti"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 11,
@@ -174,15 +159,13 @@
    "planned": [
     "steps"
    ],
-   "drawn": {
-    "steps": 1
-   },
-   "seconds": 27.5,
-   "backup": true,
-   "error": false,
+   "drawn": {},
+   "seconds": 31.8,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "11.png",
-   "answer": "أهلاً بك! تثبيت بايثون على ويندوز عملية بسيطة جداً، لكن هناك خطوة واحدة \"مهمة جداً\" يجب ألا تنساها ليعمل معك البرنامج بشكل صحيح.\n\nإليك الخطوات:\n\n```steps\n{\n  \"title\": \"خطوات تثبيت بايثون على ويندوز\",\n  \"steps\": [\n    {\n      \"title\": \"تحميل المثبت\",\n      \"text\": \"اذهب إلى الموقع الرسمي [python.org](https://www.python.org/)، ثم توجه إلى قسم Downloads وحمل أحدث إصدار لنظام Windows.\"\n    },\n    {\n      \"title\": \"تشغيل ملف التثبيت\",\n      \"text\": \"افتح الملف الذي قمت بتحميله (بصيغة .exe).\"\n    },\n    {\n      \"title\": \"إضافة بايثون إلى المسار (خطوة حاسمة)\",\n      \"text\": \"قبل الضغط على أي شيء، تأكد من وضع علامة صح (✓) بجانب خيار 'Add Python to PATH' في أسفل نافذة التثبيت. هذه الخطوة تسمح لك بتشغيل بايثون من موجه الأوامر (CMD).\"\n    },\n    {\n      \"title\": \"بدء التثبيت\",\n      \"text\": \"اضغط على 'Install Now' وانتظر حتى تكتمل العملية.\"\n    },\n    {\n      \"title\": \"التحقق من النجاح\",\n      \"text\": \"افتح موجه الأوامر (Command Prompt) واكتب الأمر التالي: `python --version`. إذا ظهر لك رقم الإصدار، فقد تم التثبيت بنجاح!\"\n    }\n  ]\n}\n```\n\n**نصيحة إضافية:**\nإذا نسيت تفعيل خيار **\"Add Python to PATH\"** أثناء التثبيت، فستضطر لإعادة التثبيت أو إضافة المسار يدوياً من إعدادات النظام، لذا تأكد منها جيداً!"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   },
   {
    "n": 12,
@@ -190,314 +173,13 @@
    "planned": [
     "steps"
    ],
-   "drawn": {
-    "steps": 1
-   },
-   "seconds": 49.1,
-   "backup": true,
-   "error": false,
+   "drawn": {},
+   "seconds": 31.8,
+   "backup": false,
+   "error": true,
    "page_errors": [],
    "shot": "12.png",
-   "answer": "أهلاً بك! يمكنك إصدار سجل تجاري في السعودية إلكترونياً وبسهولة عبر منصة المركز السعودي للأعمال أو موقع وزارة التجارة.\n\nإليك الخطوات المتبعة:\n\n```steps\n{\n  \"title\": \"خطوات إصدار سجل تجاري إلكترونياً\",\n  \"steps\": [\n    {\n      \"title\": \"الدخول للمنصة\",\n      \"text\": \"الدخول إلى موقع وزارة التجارة أو منصة المركز السعودي للأعمال.\"\n    },\n    {\n      \"title\": \"تسجيل الدخول\",\n      \"text\": \"استخدام بيانات النفاذ الوطني الموحد (أبشر) لتسجيل الدخول.\"\n    },\n    {\n      \"title\": \"اختيار الخدمة\",\n      \"text\": \"اختيار خدمة 'إصدار سجل تجاري' من قائمة الخدمات المتاحة.\"\n    },\n    {\n      \"title\": \"تعبئة البيانات\",\n      \"text\": \"تحديد نوع الكيان (مؤسسة، شركة، إلخ)، اختيار الاسم التجاري، تحديد النشاط، وإدخال العنوان.\"\n    },\n    {\n      \"title\": \"سداد الرسوم\",\n      \"text\": \"مراجعة الطلب وسداد الرسوم المقررة عبر نظام سداد أو البطاقة الائتمانية.\"\n    },\n    {\n      \"title\": \"استلام السجل\",\n      \"text\": \"بعد إتمام السداد، يتم إصدار السجل التجاري فوراً ويمكنك تحميله وطباعته.\"\n    }\n  ]\n}\n```\n\n**ملاحظات هامة:**\n* تأكد من أن لديك حساباً فعالاً في \"أبشر\".\n* يجب أن يكون الاسم التجاري الذي ستختاره متوافقاً مع الضوابط والأنظمة المعمول بها.\n* قد تختلف الرسوم بناءً على نوع النشاط ومدة السجل (سنوي أو غيره)."
-  },
-  {
-   "n": 13,
-   "prompt": "how to deploy a static website on GitHub Pages step by step",
-   "planned": [
-    "steps"
-   ],
-   "drawn": {
-    "failed": 1
-   },
-   "seconds": 20.6,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "13.png",
-   "answer": "Deploying a static website to GitHub Pages is a straightforward process. Here is the step-by-step guide to getting your site live.\n\n```steps with JSON {\n  \"title\": \"Deploying a Static Website to GitHub Pages\",\n  \"steps\": [\n    {\n      \"title\": \"Prepare your files\",\n      \"text\": \"Ensure your project has an 'index.html' file in the root directory. This is the entry point GitHub uses to launch your site.\"\n    },\n    {\n      \"title\": \"Create a GitHub Repository\",\n      \"text\": \"Log in to GitHub, click the '+' icon, and select 'New repository'. Give it a name and ensure it is set to 'Public'.\"\n    },\n    {\n      \"title\": \"Upload your code\",\n      \"text\": \"You can either use Git via your terminal (git init, git add, git commit, git push) or simply drag and drop your files directly into the repository using the GitHub web interface.\"\n    },\n    {\n      \"title\": \"Enable GitHub Pages\",\n      \"text\": \"In your repository, go to 'Settings' > 'Pages'. Under 'Build and deployment', set the Source to 'Deploy from a branch' and select your 'main' (or 'master') branch.\"\n    },\n    {\n      \"title\": \"Verify the live site\",\n      \"text\": \"Wait about 1–3 minutes. Refresh the 'Pages' settings tab; you will see a banner at the top with your live URL (usually https://username.github.io/repo-name/).\"\n    }\n  ]\n}\n```\n\n**Pro-tips:**\n* **Case Sensitivity:** GitHub Pages is case-sensitive. If your file is `Image.jpg` but your code says `image.jpg`, it won't load.\n* **Custom Domains:** You can add a custom domain later in the same \"Pages\" settings menu.\n* **Updates:** Every time you `git push` new changes to your main branch, GitHub will automatically update your live website."
-  },
-  {
-   "n": 14,
-   "prompt": "تاريخ الحاسوب باختصار",
-   "planned": [
-    "timeline"
-   ],
-   "drawn": {
-    "failed": 1
-   },
-   "seconds": 55.3,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "14.png",
-   "answer": "تاريخ الحاسوب هو رحلة مذهلة بدأت من أدوات حسابية بسيطة وصولاً إلى الذكاء الاصطناعي الذي نعيشه اليوم. إليك أهم المحطات التي شكلت هذا التطور:\n\n```timeline with JSON {\n  \"items\": [\n    {\n      \"date\": \"العصور القديمة\",\n      \"title\": \"المعداد (Abacus)\",\n      \"text\": \"أول أداة حسابية يدوية استخدمها البشر لتسهيل العمليات الحسابية.\"\n    },\n    {\n      \"date\": \"1837\",\n      \"title\": \"محرك التحليل\",\n      \"text\": \"صمم تشارلز باباج (أبو الحاسوب) أول تصميم ميكانيكي لحاسوب قابل للبرمجة.\"\n    },\n    {\n      \"date\": \"1945\",\n      \"title\": \"ENIAC\",\n      \"text\": \"ظهور أول حاسوب إلكتروني رقمي للأغراض العامة، وكان يشغل غرفاً كاملة.\"\n    },\n    {\n      \"date\": \"1950s\",\n      \"title\": \"عصر الترانزستور\",\n      \"text\": \"استبدال الصمامات المفرغة بالترانزستور، مما جعل الحواسيب أصغر وأسرع.\"\n    },\n    {\n      \"date\": \"1971\",\n      \"title\": \"المعالج الدقيق (Microprocessor)\",\n      \"text\": \"اختراع المعالج الذي وضع حجر الأساس لظهور الحواسيب الشخصية (PC).\"\n    },\n    {\n      \"date\": \"1990s\",\n      \"title\": \"ثورة الإنترنت\",\n      \"text\": \"ارتباط الحواسيب بشبكة عالمية، مما غير طريقة معالجة وتداول المعلومات.\"\n    },\n    {\n      \"date\": \"الآن\",\n      \"title\": \"الذكاء الاصطناعي والحوسبة السحابية\",\n      \"text\": \"التركيز على قدرات المعالجة الفائقة، والتعلم الآلي، والاعتماد على السحابة.\"\n    }\n  ]\n}\n```\n\nهذا التسلسل يوضح كيف انتقلنا من آلات ضخمة تعتمد على التروس والميكانيكا، إلى رقائق صغيرة جداً قادرة على محاكاة العقل البشري."
-  },
-  {
-   "n": 15,
-   "prompt": "timeline of the space race",
-   "planned": [
-    "timeline"
-   ],
-   "drawn": {
-    "failed": 1
-   },
-   "seconds": 39.1,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "15.png",
-   "answer": "Here is a timeline of the key milestones during the Space Race between the Soviet Union and the United States.\n\n```timeline with JSON {\n  \"items\": [\n    {\n      \"date\": \"1957-10-04\",\n      \"title\": \"Sputnik 1\",\n      \"text\": \"The USSR launches the first artificial satellite into orbit, starting the Space Race.\"\n    },\n    {\n      \"date\": \"1958-01-31\",\n      \"title\": \"Explorer 1\",\n      \"text\": \"The United States successfully launches its first satellite.\"\n    },\n    {\n      \"date\": \"1961-04-12\",\n      \"title\": \"First Human in Space\",\n      \"text\": \"Soviet cosmonaut Yuri Gagarin becomes the first human to orbit the Earth.\"\n    },\n    {\n      \"date\": \"1961-05-05\",\n      \"title\": \"First American in Space\",\n      \"text\": \"Alan Shepard completes the first suborbital flight for the USA.\"\n    },\n    {\n      \"date\": \"1963-06-16\",\n      \"title\": \"First Woman in Space\",\n      \"text\": \"Valentina Tereshkova (USSR) orbits the Earth.\"\n    },\n    {\n      \"date\": \"1965-03-18\",\n      \"title\": \"First Spacewalk\",\n      \"text\": \"Alexei Leonov (USSR) performs the first extravehicular activity (EVA).\"\n    },\n    {\n      \"date\": \"1968-12-21\",\n      \"title\": \"Apollo 8\",\n      \"text\": \"NASA astronauts become the first humans to orbit the Moon.\"\n    },\n    {\n      \"date\": \"1969-07-20\",\n      \"title\": \"Moon Landing\",\n      \"text\": \"Apollo 11 lands on the Moon; Neil Armstrong and Buzz Aldrin become the first humans to walk on its surface.\"\n    },\n    {\n      \"date\": \"1975-07-17\",\n      \"title\": \"Apollo-Soyuz Project\",\n      \"text\": \"The first joint US-Soviet mission, marking a shift toward cooperation and the end of the race.\"\n    }\n  ]\n}\n```"
-  },
-  {
-   "n": 16,
-   "prompt": "مراحل توحيد المملكة العربية السعودية",
-   "planned": [
-    "mermaid"
-   ],
-   "drawn": {
-    "diagram": 1
-   },
-   "seconds": 30.3,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "16.png",
-   "answer": "مرت عملية توحيد المملكة العربية السعودية على يد الملك عبد العزيز آل سعود بعدة مراحل تاريخية كبرى، بدأت باسترداد الرياض وانتهت بإعلان اسم \"المملكة العربية السعودية\".\n\nإليك تسلسل هذه المراحل:\n\n```mermaid\ngraph TD\n    A[\"استرداد الرياض (1902م)\"] --> B[\"ضم الأحساء (1913م)\"]\n    B --> C[\"توحيد نجد والدرعية\"]\n    C --> D[\"ضم عسير وجازان\"]\n    D --> E[\"ضم الحجاز (1924-1925م)\"]\n    E --> F[\"إعلان توحيد المملكة العربية السعودية (1932م)\"]\n```\n\n**تفاصيل المراحل الأساسية:**\n\n1.  **استرداد الرياض (1902م):** كانت نقطة الانطلاق والأساس لبناء الدولة الحديثة.\n2.  **ضم الأحساء (1913م):** مكنت الدولة الناشئة من السيطرة على سواحل الخليج العربي.\n3.  **توحيد نجد:** استمرت الجهود لسنوات لضم مختلف مناطق نجد وتثبيت الحكم فيها.\n4.  **ضم عسير وجازان:** توسعت الدولة نحو المناطق الجنوبية لتأمين حدودها.\n5.  **ضم الحجاز (1924-1925م):** شملت مكة المكرمة والمدينة المنورة وجدة، مما أعطى الدولة ثقلاً إسلامياً كبيراً.\n6.  **إعلان التوحيد (23 سبتمبر 1932م):** صدر المرسوم الملكي بتوحيد كافة أجزاء الدولة تحت اسم \"المملكة العربية السعودية\"، وهو اليوم الذي نحتفل فيه باليوم الوطني."
-  },
-  {
-   "n": 17,
-   "prompt": "حلل مبيعاتي وارسمها: يناير 120، فبراير 150، مارس 90، أبريل 180 (بالألف ريال)",
-   "planned": [
-    "chart"
-   ],
-   "drawn": {
-    "chart": 1
-   },
-   "seconds": 32.2,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "17.png",
-   "answer": "إليك تحليل مبيعاتك للفترة من يناير إلى أبريل:\n\n**التحليل الرقمي:**\n* **إجمالي المبيعات:** 540 ألف ريال.\n* **متوسط المبيعات الشهري:** 135 ألف ريال.\n* **أعلى شهر:** أبريل (180 ألف ريال).\n* **أدنى شهر:** مارس (90 ألف ريال).\n\n**الملاحظات:**\nشهدت المبيعات تذبذباً؛ حيث ارتفعت في فبراير، ثم انخفضت بشكل ملحوظ في مارس، لتعود وتتحقق قفزة قوية في شهر أبريل، وهو ما يمثل أفضل أداء لك في هذه الفترة.\n\n```chart\n{\n  \"type\": \"bar\",\n  \"title\": \"مبيعات الأشهر (بالألف ريال)\",\n  \"labels\": [\"يناير\", \"فبراير\", \"مارس\", \"أبريل\"],\n  \"series\": [\n    {\n      \"name\": \"المبيعات\",\n      \"data\": [120, 150, 90, 180]\n    }\n  ],\n  \"unit\": \"ألف ريال\",\n  \"source\": \"بيانات المستخدم\"\n}\n```"
-  },
-  {
-   "n": 18,
-   "prompt": "plot my weekly running distance: Mon 5km, Tue 0, Wed 7, Thu 3, Fri 10",
-   "planned": [
-    "chart"
-   ],
-   "drawn": {
-    "chart": 1
-   },
-   "seconds": 18.5,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "18.png",
-   "answer": "Here is your weekly running distance plot:\n\n```chart\n{\n  \"type\": \"bar\",\n  \"title\": \"Weekly Running Distance\",\n  \"labels\": [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\"],\n  \"series\": [\n    {\n      \"name\": \"Distance\",\n      \"data\": [5, 0, 7, 3, 10]\n    }\n  ],\n  \"unit\": \"km\",\n  \"source\": \"User input\"\n}\n```"
-  },
-  {
-   "n": 19,
-   "prompt": "توزيع ميزانيتي: سكن 4000، أكل 1500، مواصلات 800، ادخار 2000. وش رأيك؟",
-   "planned": [],
-   "drawn": {
-    "chart": 1
-   },
-   "seconds": 45.8,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "19.png",
-   "answer": "ميزانيتك واضحة، وهذا توزيع النسب بناءً على الأرقام اللي ذكرتها (إجمالي 8300):\n\n```chart\n{\n  \"type\": \"pie\",\n  \"title\": \"توزيع الميزانية\",\n  \"labels\": [\"سكن\", \"أكل\", \"مواصلات\", \"ادخار\"],\n  \"series\": [\n    {\n      \"name\": \"المبلغ\",\n      \"data\": [4000, 1500, 800, 2000]\n    }\n  ],\n  \"unit\": \"ريال\",\n  \"source\": \"بيانات المستخدم\"\n}\n```\n\nرأيي باختصار:\n\n*   **الادخار (ممتاز جداً):** إنك توفر حوالي 24% من دخلك هذا قرار ذكي جداً وبطل، استمر عليه لأنه هو اللي بيصنع لك أمان مالي.\n*   **السكن (مرتفع):** السكن ياخذ تقريباً نصف الميزانية (48%)، وهذا يعتبر مرتفع في العرف المالي (المفروض يكون حول 30%). إذا كان هذا المتاح حالياً فما فيه مشكلة، لكن لو قدرت مستقبلاً تقلله بيكون أفضل.\n*   **نقطة غائبة:** لاحظت إنك ما ذكرت **الفواتير** (كهرباء، جوال، إنترنت) ولا **المصاريف النثرية/الترفيه**. تأكد إنك حاسب حسابها عشان ما تضطر تسحب من مبلغ الادخار في نهاية الشهر."
-  },
-  {
-   "n": 20,
-   "prompt": "ما نسبة سكان العالم في كل قارة؟",
-   "planned": [
-    "chart"
-   ],
-   "drawn": {
-    "table": 1
-   },
-   "seconds": 47.9,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "20.png",
-   "answer": "تختلف هذه النسب قليلاً حسب المصدر (مثل الأمم المتحدة أو البنك الدولي) وسنة الإحصاء، ولكن إليك التوزيع التقريبي الحالي لسكان العالم حسب القارات:\n\n| القارة | النسبة التقريبية من سكان العالم |\n| :--- | :--- |\n| آسيا | 59.3% |\n| أفريقيا | 17.9% |\n| أوروبا | 9.2% |\n| أمريكا الشمالية | 7.5% |\n| أمريكا الجنوبية | 5.5% |\n| أوقيانوسيا | 0.5% |\n| القارة القطبية الجنوبية | ~0% |\n\nتعتبر **آسيا** القارة الأكثر اكتظاظاً بالسكان بفارق كبير عن بقية القارات، بينما تعد **أوقيانوسيا** والقارة القطبية الجنوبية الأقل من حيث عدد السكان."
-  },
-  {
-   "n": 21,
-   "prompt": "حل المعادلة x^2 - 5x + 6 = 0 خطوة بخطوة",
-   "planned": [
-    "math"
-   ],
-   "drawn": {},
-   "seconds": 53.7,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "21.png",
-   "answer": "أهلاً بك! لحل المعادلة التربيعية $x^2 - 5x + 6 = 0$، سنستخدم طريقة **التحليل إلى عوامل** (Factoring) لأنها الأسهل في هذه الحالة.\n\n**الخطوات:**\n\n1. **البحث عن عددين:** نحتاج لإيجاد عددين حاصل ضربهما هو الحد الثابت ($6$)، ومجموعهما هو معامل $x$ (وهو $-5$).\n2. **تحديد العددين:** العددان اللذان يحققان هذا الشرط هما $-2$ و $-3$.\n   - لأن: $(-2) \\times (-3) = 6$\n   - ولأن: $(-2) + (-3) = -5$\n3. **كتابة المعادلة في صورة أقواس:**\n   $(x - 2)(x - 3) = 0$\n4. **"
-  },
-  {
-   "n": 22,
-   "prompt": "what is the derivative of x^3 * sin(x)?",
-   "planned": [
-    "math"
-   ],
-   "drawn": {
-    "math": 1
-   },
-   "seconds": 20.0,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "22.png",
-   "answer": "To find the derivative of $x^3 \\sin(x)$, you need to use the **product rule**, which states that the derivative of a product of two functions $u$ and $v$ is $u'v + uv'$.\n\nHere is the step-by-step breakdown:\n\n1.  **Identify the parts:**\n    *   $u = x^3$\n    *   $v = \\sin(x)$\n\n2.  **Find their individual derivatives:**\n    *   $u' = 3x^2$\n    *   $v' = \\cos(x)$\n\n3.  **Apply the product rule formula:**\n\n```math\n\\frac{d}{dx}[x^3 \\sin(x)] = (3x^2)(\\sin(x)) + (x^3)(\\cos(x))\n```\n\n**Final Answer:**\nThe derivative is $3x^2 \\sin(x) + x^3 \\cos(x)$."
-  },
-  {
-   "n": 23,
-   "prompt": "ابني لي هيكل تطبيق مهام بـ React مع شرح المعمارية",
-   "planned": [
-    "mermaid",
-    "tree"
-   ],
-   "drawn": {
-    "diagram": 1,
-    "tree": 1
-   },
-   "seconds": 45.0,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "23.png",
-   "answer": "أهلاً بك! لبناء تطبيق مهام (Task App) احترافي وقابل للتوسع باستخدام React، لا نكتفي بوضع كل شيء في ملف واحد، بل نعتمد معمارية تعتمد على **تجزئة المكونات (Component-Based Architecture)** وفصل المنطق (Logic) عن الواجهة (UI).\n\nإليك الهيكل المقترح:\n\n### هيكل ملفات المشروع (Project Structure)\n\n```tree\nsrc/\n├── assets/             # الصور، الأيقونات، والملفات الثابتة\n├── components/         # المكونات العامة التي تُستخدم في أكثر من مكان (Atomic Components)\n│   ├── common/         # أزرار، مدخلات، بطاقات (Button, Input, Card)\n│   └── layout/         # الهيكل العام (Header, Footer, Sidebar)\n├── context/            # إدارة الحالة العالمية (Global State) باستخدام Context API\n│   └── TaskContext.jsx\n├── features/           # الميزات الأساسية للتطبيق (كل ميزة تحتوي مكوناتها الخاصة)\n│   └── tasks/          # ميزة المهام\n│       ├── components/ # مكونات خاصة بالمهام فقط (TaskList, TaskItem, TaskForm)\n│       ├── hooks/      # Custom Hooks خاصة بالمهام (useTasks)\n│       └── services/   # التعامل مع البيانات (API calls أو LocalStorage)\n├── hooks/              # Custom Hooks عامة تُستخدم في التطبيق كاملاً\n├── utils/              # دوال مساعدة (Formatting dates, validation)\n├── App.jsx             # المكون الرئيسي الذي يجمع الأجزاء\n└── main.jsx            # نقطة انطلاق التطبيق\n```\n\n---\n\n### شرح المعمارية (Architecture Flow)\n\nتعتمد المعمارية على تدفق البيانات في اتجاه واحد (Unidirectional Data Flow). المكونات تعرض البيانات، بينما تقوم الـ `Hooks` والـ `Context` بإدارة العمليات.\n\n```mermaid\ngraph TD\n    User((المستخدم)) --> UI[Components/UI]\n    UI -->|Trigger Action| Hooks[Custom Hooks / Context]\n    Hooks -->|Request Data/Save| Services[Services/API/Storage]\n    Services -->|Return Data| Hooks\n    Hooks -->|Update State| UI\n    UI -->|Display| User\n```\n\n### المبادئ الأساسية التي اتبعناها:\n\n1.  **Separation of Concerns (فصل المسؤوليات):**\n    *   **المكونات (Components):** وظيفتها فقط عرض البيانات واستقبال التفاعلات (UI Only).\n    *   **الخدمات (Services):** وظيفتها التعامل مع العالم الخارجي (جلب البيانات من API أو حفظها في LocalStorage).\n    *   **المنطق (Logic/Hooks):** هو \"المخ\" الذي يربط بين الواجهة والبيانات.\n\n2.  **Feature-Based Folder Structure:**\n    بدلاً من وضع كل المكونات في مجلد واحد، قمنا بوضع مكونات المهام داخل مجلد `features/tasks`. هذا يجعل التطبيق سهل الصيانة؛ فإذا أردت تعديل نظام المهام، ستعرف تماماً أين تجد كل ملفاته.\n\n3.  **Scalability (القابلية للتوسع):**\n    إذا قررت لاحقاً إضافة ميزة \"المستخدمين\" (Users) أو \"التقويم\" (Calendar)، كل ما عليك فعله هو إضافة مجلد جديد داخل `features/` دون المساس بكود المهام الحالي.\n\n4.  **Single Source of Truth (مصدر واحد للحقيقة):**\n    باستخدام `TaskContext` نضمن أن حالة المهام (Tasks State) موجودة في مكان واحد، مما يمنع تضارب البيانات بين المكونات المختلفة."
-  },
-  {
-   "n": 24,
-   "prompt": "اكتب دالة بايثون ترتب قائمة بالفقاعات",
-   "planned": [],
-   "drawn": {
-    "failed": 1
-   },
-   "seconds": 36.6,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "24.png",
-   "answer": "أهلاً بك! إليك دالة بسيطة بلغة بايثون لتنفيذ خوارزمية \"الترتيب بالفقاعات\" (Bubble Sort)، مع إضافة تحسين بسيط لجعلها أسرع إذا كانت القائمة مرتبة بالفعل.\n\n```python\ndef bubble_sort(arr):\n    n = len(arr)\n    \n    # المرور على جميع عناصر القائمة\n    for i in range(n):\n        # متغير للتأكد مما إذا حدث أي تبديل في هذه الدورة\n        swapped = False\n        \n        # العناصر الأخيرة تكون قد ترتبت بالفعل، لذا نقلل نطاق البحث\n        for j in range(0, n - i - 1):\n            # مقارنة العنصر الحالي بالعنصر الذي يليه\n            if arr[j] > arr[j + 1]:\n                # تبديل العناصر إذا كان الأول أكبر من الثاني\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n                swapped = True\n        \n        # إذا لم يحدث أي تبديل، فهذا يعني أن القائمة مرتبة بالفعل\n        if not swapped:\n            break\n            \n    return arr\n\n# تجربة الدالة\nmy_list = [64, 34, 25, 12, 22, 11, 90]\nsorted_list = bubble_sort(my_list)\nprint(f\"القائمة المرتبة: {sorted_list}\")\n```\n\nإليك توضيح لمراحل عمل هذه الخوارزمية:\n\n```steps with JSON {\"title\":\"آلية عمل الترتيب بالفقاعات\",\"steps\":[{\"title\":\"المقارنة\",\"text\":\"يتم مقارنة كل عنصر بالعنصر الذي يليه مباشرة.\"},{\"title\":\"التبديل\",\"text\":\"إذا كان العنصر الحالي أكبر من العنصر التالي، يتم تبديل أماكنهما.\"},{\"title\":\"الطفو (Bubbling)\",\"text\":\"بهذه الطريقة، 'تطفو' العناصر الأكبر تدريجياً إلى نهاية القائمة.\"},{\"title\":\"التوقف\",\"text\":\"تتكرر العملية حتى تمر دورة كاملة دون الحاجة لأي عملية تبديل.\"}]}```"
-  },
-  {
-   "n": 25,
-   "prompt": "explain the architecture of a REST API with authentication",
-   "planned": [
-    "mermaid"
-   ],
-   "drawn": {
-    "diagram": 1
-   },
-   "seconds": 41.2,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "25.png",
-   "answer": "A REST API with authentication typically follows a stateless architecture, meaning the server doesn't \"remember\" who you are between requests. Instead, the client must prove its identity with every single request, usually by sending a digital token (like a JWT).\n\nThe process is generally split into two phases: **Authentication** (proving who you are) and **Authorization** (accessing resources).\n\nHere is the architectural flow:\n\n```mermaid\nsequenceDiagram\n    participant Client\n    participant API_Gateway as API Gateway / Middleware\n    participant Auth_Server as Auth Server (IdP)\n    participant API_Logic as API Business Logic\n    participant DB as Database\n\n    Note over Client, Auth_Server: Phase 1: Authentication (Login)\n    Client->>Auth_Server: POST /login (username/password)\n    Auth_Server->>DB: Verify credentials\n    DB-->>Auth_Server: User valid\n    Auth_Server-->>Client: Return JWT (Access Token)\n\n    Note over Client, API_Logic: Phase 2: Authenticated Request\n    Client->>API_Gateway: GET /protected-resource (Header: Authorization Bearer <token>)\n    \n    rect rgb(240, 240, 240)\n    Note right of API_Gateway: Token Validation\n    API_Gateway->>API_Gateway: Check signature & expiration\n    end\n\n    alt Token is valid\n        API_Gateway->>API_Logic: Forward Request\n        API_Logic->>DB: Fetch data\n        DB-->>API_Logic: Data returned\n        API_Logic-->>Client: 200 OK (Resource Data)\n    else Token is invalid/expired\n        API_Gateway-->>Client: 401 Unauthorized\n    end\n```\n\n### Key Components\n\n*   **Client:** The application (Web, Mobile, or IoT) that initiates requests. It is responsible for storing the token securely (e.g., in an HTTP-only cookie or secure storage).\n*   **Authentication Server (Identity Provider):** A specialized service that verifies user credentials and issues tokens. In many modern setups, this is a separate service (like Auth0, Firebase Auth, or a custom OAuth2 server).\n*   **JWT (JSON Web Token):** The most common \"passport\" used in REST. It contains encoded user information and a digital signature that the API can verify without checking the database every time.\n*   **Middleware (The Gatekeeper):** A layer in your API that intercepts every incoming request. It checks the `Authorization` header for a valid token before allowing the request to reach your business logic.\n*   **Resource Server (API Logic):** The core of your application that handles the actual business rules and data processing once the user is proven to be authenticated.\n*   **Database:** Stores user credentials (hashed!), user profiles, and the actual resources being requested.\n\n### The Workflow Summary\n1.  **Login:** You send credentials $\\rightarrow$ Server sends back a **Token**.\n2.  **Request:** You send a request + **Token** in the header.\n3.  **Verify:** Middleware checks if the token is real and not expired.\n4.  **Respond:** If valid, you get your data; if not, you get a `401 Unauthorized` error."
-  },
-  {
-   "n": 26,
-   "prompt": "أهم نصائح النوم الصحي",
-   "planned": [
-    "cards"
-   ],
-   "drawn": {
-    "cards": 1
-   },
-   "seconds": 27.0,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "26.png",
-   "answer": "للحصول على نوم عميق ومريح يساعد جسمك وعقلك على الاستشفاء، إليك أهم النصائح:\n\n```cards\n{\n  \"items\": [\n    {\n      \"icon\": \"⏰\",\n      \"title\": \"الانتظام في المواعيد\",\n      \"text\": \"حاول النوم والاستيقاظ في نفس الوقت يومياً، حتى في عطلة نهاية الأسبوع، لضبط ساعتك البيولوجية.\"\n    },\n    {\n      \"icon\": \"🌙\",\n      \"title\": \"تهيئة البيئة\",\n      \"text\": \"اجعل غرفتك مظلمة، هادئة، ودرجة حرارتها مائلة للبرودة لتوفير جو مثالي للنوم.\"\n    },\n    {\n      \"icon\": \"📱\",\n      \"title\": \"الابتعاد عن الشاشات\",\n      \"text\": \"تجنب الهواتف والأجهزة الإلكترونية قبل النوم بـ 30-60 دقيقة لتفادي الضوء الأزرق الذي يعيق إفراز الميلاتونين.\"\n    },\n    {\n      \"icon\": \"☕\",\n      \"title\": \"مراقبة الغذاء\",\n      \"text\": \"قلل من الكافيين والوجبات الثقيلة أو السكرية في المساء، وتجنب شرب كميات كبيرة من السوائل قبل النوم مباشرة.\"\n    },\n    {\n      \"icon\": \"🧘\",\n      \"title\": \"روتين الاسترخاء\",\n      \"text\": \"مارس أنشطة مهدئة قبل النوم مثل القراءة، التأمل، أو أخذ حمام دافئ لتهيئة جسمك للنوم.\"\n    }\n  ]\n}\n```\n\nإذا استمرت مشكلة الأرق رغم اتباع هذه النصائح، يُفضل استشارة مختص للتأكد من عدم وجود أسباب طبية."
-  },
-  {
-   "n": 27,
-   "prompt": "key features of a good landing page",
-   "planned": [
-    "cards"
-   ],
-   "drawn": {
-    "cards": 1
-   },
-   "seconds": 27.6,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "27.png",
-   "answer": "A great landing page is designed with one specific goal in mind: conversion. To achieve this, you need to remove distractions and guide the user toward a single action.\n\n```cards\n{\n  \"items\": [\n    {\n      \"icon\": \"🎯\",\n      \"title\": \"Clear Value Proposition\",\n      \"text\": \"A bold headline that immediately explains what you offer and the primary benefit to the user.\"\n    },\n    {\n      \"icon\": \"🖱️\",\n      \"title\": \"Strong Call to Action (CTA)\",\n      \"text\": \"A single, high-contrast button that tells the user exactly what to do next (e.g., 'Get Started' or 'Download Now').\"\n    },\n    {\n      \"icon\": \"🤝\",\n      \"title\": \"Social Proof\",\n      \"text\": \"Testimonials, reviews, or logos of known clients to build immediate trust and credibility.\"\n    },\n    {\n      \"icon\": \"✨\",\n      \"title\": \"Benefit-Driven Copy\",\n      \"text\": \"Focusing on how your product solves a problem or improves life, rather than just listing technical features.\"\n    },\n    {\n      \"icon\": \"🚫\",\n      \"title\": \"Minimalist Design\",\n      \"text\": \"Removing navigation menus and unnecessary links to prevent users from clicking away from the main goal.\"\n    },\n    {\n      \"icon\": \"📱\",\n      \"title\": \"Mobile Optimization\",\n      \"text\": \"Ensuring the page loads fast and looks perfect on smartphones, where much of your traffic likely originates.\"\n    }\n  ]\n}\n```\n\nFocusing on these core pillars will help reduce bounce rates and significantly increase your conversion rate."
-  },
-  {
-   "n": 28,
-   "prompt": "خطة تسويق لمقهى جديد",
-   "planned": [],
-   "drawn": {
-    "steps": 1,
-    "failed": 1
-   },
-   "seconds": 40.0,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "28.png",
-   "answer": "أهلاً بك! مبروك على مشروعك الجديد. نجاح المقهى لا يعتمد فقط على جودة القهوة، بل على \"التجربة\" التي تقدمها للعميل. إليك خطة تسويقية مقسمة إلى مراحل عملية:\n\n```steps\n{\n  \"title\": \"مراحل تنفيذ الخطة التسويقية\",\n  \"steps\": [\n    {\n      \"title\": \"مرحلة التأسيس (الهوية)\",\n      \"text\": \"تحديد الاسم، الشعار، والنمط (مودرن، كلاسيك، ريفي) لضمان تناسق كل شيء.\"\n    },\n    {\n      \"title\": \"مرحلة التجهيز الرقمي\",\n      \"text\": \"إنشاء حسابات احترافية على إنستغرام وتيك توك، وتفعيل موقعك على Google Maps.\"\n    },\n    {\n      \"title\": \"الافتتاح التجريبي (Soft Opening)\",\n      \"text\": \"دعوة الأصدقاء والمؤثرين المحليين لتجربة المكان وتقديم ملاحظاتهم قبل الافتتاح الرسمي.\"\n    },\n    {\n      \"title\": \"الافتتاح الكبير (Grand Opening)\",\n      \"text\": \"إطلاق حملة إعلانية وعروض (مثل: اشترِ واحد واحصل على الثاني مجاناً) لجذب الزحام.\"\n    },\n    {\n      \"title\": \"مرحلة الاستدامة\",\n      \"text\": \"بناء ولاء العملاء عبر برامج المكافآت والفعاليات الدورية.\"\n    }\n  ]\n}\n```\n\nلتحقيق نتائج سريعة، ركز على هذه الركائز الأساسية:\n\n```cards\n{\n  \"items\": [\n    {\n      \"icon\": \"📸\",\n      \"title\": \"التسويق البصري\",\n      \"text\": \"القهوة تُباع بالعين أولاً. استثمر في تصوير احترافي للمشروبات والديكور.\"\n    },\n    {\n      \"icon\": \"📍\",\n      \"title\": \"خرائط جوجل\",\n      \"text\": \"أهم مصدر للزبائن الجدد. احرص على صور عالية الجودة وردود سريعة على التقييمات.\"\n    },\n    {\n      \"icon\": \"☕\",\n      \"title\": \"المنتج المميز\",\n      \"text\": \"اصنع مشروباً خاصاً (Signature Drink) لا يوجد إلا عندك ليكون سبب زيارتهم.\"\n    },\n    {\n      \"icon\": \"🤝\",\n      \"title\": \"المؤثرون المحليون\",\n      \"text\": \"التعاون مع \"مؤثري المنطقة\" أكثر فعالية من المشاهير الكبار للمقاهي.\"\n    }\n  ]\n}\n```\n\n### نصائح إضافية لزيادة المبيعات:\n\n1.  **برامج الولاء (Loyalty Programs):** استخدم بطاقات بسيطة (اشترِ 5 أكواب والسادس مجاناً)؛ هذه الطريقة التقليدية لا تزال فعالة جداً في المقاهي.\n2.  **استغلال \"الترند\":** تابع الترندات في تيك توك (مثل طريقة تحضير معينة أو مشروب موسمي) وطبقها في مقهاك.\n3.  **تجربة العميل:** الاهتمام بالإضاءة، الموسيقى، وسرعة الإنترنت (إذا كنت تستهدف الطلاب والموظفين) هي جزء لا يتجزأ من"
-  },
-  {
-   "n": 29,
-   "prompt": "هلا",
-   "planned": [],
-   "drawn": {},
-   "seconds": 12.6,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "29.png",
-   "answer": "هلا بك! كيف أقدر أساعدك اليوم؟"
-  },
-  {
-   "n": 30,
-   "prompt": "شكرا لك",
-   "planned": [],
-   "drawn": {},
-   "seconds": 17.6,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "30.png",
-   "answer": "عفواً! أنا في الخدمة دائماً. هل هناك أي شيء آخر يمكنني مساعدتك به؟ 😊"
-  },
-  {
-   "n": 31,
-   "prompt": "كم عمر الأرض؟",
-   "planned": [],
-   "drawn": {},
-   "seconds": 14.3,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "31.png",
-   "answer": "يُقدر عمر الأرض بنحو **4.54 مليار سنة**، مع هامش خطأ يصل إلى حوالي 50 مليون سنة."
-  },
-  {
-   "n": 32,
-   "prompt": "اكتب لي بيت شعر عن البحر",
-   "planned": [],
-   "drawn": {},
-   "seconds": 29.7,
-   "backup": true,
-   "error": false,
-   "page_errors": [],
-   "shot": "32.png",
-   "answer": "تفضل، هذا بيت شعر عن البحر:\n\nيَا بَحْرُ، يَا مَدّاً مِنَ الأَسْرَارِ ... وَيَا مَوْجاً يُسَافِرُ فِي الأَفْكَارِ"
+   "answer": "HTTP 503: {\"error\":{\"message\":\"النماذج غير متاحة الآن: انتهى رصيد اليوم المجاني ولا يوجد مزوّد آخر متاح. يتجدد الساعة 3 فجراً بتوق�"
   }
  ]
 }
