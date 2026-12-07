@@ -4,7 +4,7 @@
  "goal": "افتح المفكرة Notepad واكتب فيها: WONBA test 123 مرحبا من وونبا\nثم احفظ الملف على سطح المكتب باسم wonba_e2e.txt (المسار الكامل C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt) وتأكد أنه انحفظ، ثم أغلق المفكرة.",
  "status": "done",
  "result": "saved, then closed without saving the extra text",
- "seconds": 13.7,
+ "seconds": 14.0,
  "file": "C:\\Users\\runneradmin\\Desktop\\wonba_e2e.txt",
  "file_exists": true,
  "file_text": "WONBA test 123 مرحبا من وونبا",
@@ -19,7 +19,8 @@
     "new window appeared: 'Untitled - Notepad'",
     "active window is now 'Untitled - Notepad'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 2,
@@ -28,7 +29,8 @@
    "alerts": [
     "active window is now '*Untitled - Notepad'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 3,
@@ -37,14 +39,16 @@
    "alerts": [
     "active window is now 'Save As'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 4,
    "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_e2e.txt'",
    "outcome": "ok, verified (the screen changed; typed text visible)",
    "alerts": [],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 5,
@@ -53,7 +57,8 @@
    "alerts": [
     "active window is now 'wonba_e2e - Notepad'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 6,
@@ -62,7 +67,8 @@
    "alerts": [
     "active window is now '*wonba_e2e - Notepad'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 7,
@@ -71,7 +77,8 @@
    "alerts": [
     "active window is now 'Notepad'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 8,
@@ -80,7 +87,8 @@
    "alerts": [
     "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   },
   {
    "n": 9,
@@ -89,7 +97,8 @@
    "alerts": [
     "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
    ],
-   "thought": ""
+   "thought": "",
+   "think_s": 0.0
   }
  ]
 }

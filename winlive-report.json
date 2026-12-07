@@ -3,8 +3,8 @@
  "live": "strong",
  "goal": "افتح المفكرة Notepad واكتب فيها: WONBA test 123 مرحبا من وونبا\nثم احفظ الملف على سطح المكتب باسم wonba_live.txt (المسار الكامل C:\\Users\\runneradmin\\Desktop\\wonba_live.txt) وتأكد أنه انحفظ، ثم أغلق المفكرة.",
  "status": "blocked",
- "result": "the model could not choose a step: no local model configured/available (start Ollama or llama-server, or set llm.model)",
- "seconds": 32.0,
+ "result": "reached the step limit (20) before the goal was proven",
+ "seconds": 86.0,
  "file": "C:\\Users\\runneradmin\\Desktop\\wonba_live.txt",
  "file_exists": false,
  "file_text": null,
@@ -13,31 +13,175 @@
  "steps": [
   {
    "n": 1,
-   "say": "choose a step",
-   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
+   "say": "click 'Notepad'",
+   "outcome": "ran but NOT verified (window 'Notepad' open) [recovery: clicked again through UI Automation (still no effect)]",
    "alerts": [],
-   "thought": ""
+   "thought": "Select Notepad from the Open With list to open it.",
+   "think_s": 30.0
   },
   {
    "n": 2,
-   "say": "choose a step",
-   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
-   "alerts": [],
-   "thought": ""
+   "say": "press escape",
+   "outcome": "ok, verified ('Select an app to open' gone)",
+   "alerts": [
+    "active window is now 'C:\\\\ProgramData\\\\GitHub\\\\HostedComputeAgent\\\\hosted-compute-agent'"
+   ],
+   "thought": "Close the open 'Select an app to open this .xlsx file' dialog, then press Win+R to open Run and type notepad.",
+   "think_s": 1.2
   },
   {
    "n": 3,
-   "say": "choose a step",
-   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
-   "alerts": [],
-   "thought": ""
+   "say": "press win+r",
+   "outcome": "ok, verified (window 'Run' open)",
+   "alerts": [
+    "new window appeared: 'Run'",
+    "active window is now 'Run'"
+   ],
+   "thought": "افتح مربع التشغيل (Run) باستخدام مفاتيح ويندوز + R لفتح برنامج المفكرة بسهولة.",
+   "think_s": 1.2
   },
   {
    "n": 4,
-   "say": "choose a step",
-   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
+   "say": "type 'notepad'",
+   "outcome": "error: target not found on screen: '[5]'",
    "alerts": [],
-   "thought": ""
+   "thought": "Type notepad in the Run dialog and press enter.",
+   "think_s": 1.1
+  },
+  {
+   "n": 5,
+   "say": "type 'notepad'",
+   "outcome": "ok, verified (window 'Run' open; typed text visible)",
+   "alerts": [],
+   "thought": "Click inside the Run edit box and type notepad",
+   "think_s": 1.1
+  },
+  {
+   "n": 6,
+   "say": "press enter",
+   "outcome": "ok, verified (window 'Notepad' open)",
+   "alerts": [
+    "new window appeared: 'Untitled - Notepad'",
+    "active window is now 'Untitled - Notepad'"
+   ],
+   "thought": "Press enter to open Notepad via the Run dialog.",
+   "think_s": 1.1
+  },
+  {
+   "n": 7,
+   "say": "type 'WONBA test 123 مرحبا من وونبا'",
+   "outcome": "error: target not found on screen: '[2]'",
+   "alerts": [],
+   "thought": "اكتب النص المطلوب داخل المفكرة",
+   "think_s": 1.2
+  },
+  {
+   "n": 8,
+   "say": "click 'Text Editor'",
+   "outcome": "ok, verified (window 'Notepad' open)",
+   "alerts": [],
+   "thought": "Click inside the Notepad text editor and type the text.",
+   "think_s": 2.8
+  },
+  {
+   "n": 9,
+   "say": "type 'WONBA test 123 مرحبا من وونبا'",
+   "outcome": "error: target not found on screen: '[2]'",
+   "alerts": [],
+   "thought": "Type the required text into Notepad",
+   "think_s": 1.1
+  },
+  {
+   "n": 10,
+   "say": "type 'WONBA test 123 مرحبا من وونبا'",
+   "outcome": "error: target not found on screen: '[2]'",
+   "alerts": [],
+   "thought": "اكتب النص داخل المفكرة",
+   "think_s": 1.2
+  },
+  {
+   "n": 11,
+   "say": "choose a step",
+   "outcome": "error: model: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "alerts": [],
+   "thought": "",
+   "think_s": 0.7
+  },
+  {
+   "n": 12,
+   "say": "type 'WONBA test 123 مرحبا من وونبا'",
+   "outcome": "ok, verified (text 'WONBA test 123 مرحبا من وونبا' visible; window 'Notepad' open; typed text visible)",
+   "alerts": [
+    "active window is now '*Untitled - Notepad'"
+   ],
+   "thought": "Type text into Notepad",
+   "think_s": 1.1
+  },
+  {
+   "n": 13,
+   "say": "press ctrl+s",
+   "outcome": "ok, verified (window 'Save As' open)",
+   "alerts": [
+    "active window is now 'Save As'"
+   ],
+   "thought": "Save the file by pressing ctrl+s.",
+   "think_s": 1.2
+  },
+  {
+   "n": 14,
+   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
+   "outcome": "error: target not found on screen: '[39]'",
+   "alerts": [],
+   "thought": "Type the full file path 'C:\\Users\\runneradmin\\Desktop\\wonba_live.txt' into the file name box and press enter",
+   "think_s": 1.3
+  },
+  {
+   "n": 15,
+   "say": "click 'File name:'",
+   "outcome": "ok, verified (window 'Save As' open)",
+   "alerts": [],
+   "thought": "Click the file name edit box to focus it properly before typing the full path.",
+   "think_s": 1.0
+  },
+  {
+   "n": 16,
+   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
+   "outcome": "ok, verified (text 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt' visible; window 'Save As' open; typed text visible)",
+   "alerts": [],
+   "thought": "Type the full file path into the file name field",
+   "think_s": 1.1
+  },
+  {
+   "n": 17,
+   "say": "type 'ctrl+a'",
+   "outcome": "ran but NOT verified (text 'wonba_live.txt' visible) [recovery: looked again after a pause: still no effect]",
+   "alerts": [],
+   "thought": "Select all and type the correct path cleanly into the File name box, then press Enter.",
+   "think_s": 1.2
+  },
+  {
+   "n": 18,
+   "say": "type 'C:\\\\Users\\\\runneradmin\\\\Desktop\\\\wonba_live.txt'",
+   "outcome": "error: target not found on screen: '[39]'",
+   "alerts": [],
+   "thought": "Select all and type the full path cleanly to replace the corrupted text.",
+   "think_s": 1.1
+  },
+  {
+   "n": 19,
+   "say": "press ctrl+a",
+   "outcome": "ok, verified (text 'File name:' visible; window 'Save As' open)",
+   "alerts": [],
+   "thought": "Select the text in the file name box using keyboard shortcut ctrl+a, then type the correct path cleanly.",
+   "think_s": 1.1
+  },
+  {
+   "n": 20,
+   "say": "choose a step",
+   "outcome": "error: model: HTTP 429 from https://wonba-api.s11901963.workers.dev/api/chat: {\"error\":{\"message\":\"وصلت للحد اليومي للزوار. أنشئ حساباً مجانياً للحصول على المزيد. مستوى «قوي» يحسب 2 من الرصيد؛ جرّب مس",
+   "alerts": [],
+   "thought": "",
+   "think_s": 0.2
   }
  ]
 }
