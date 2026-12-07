@@ -1,0 +1,16 @@
+name: raw-levels
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  raw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          URL=$(jq -r .api site/server.json)
+          echo "URL $URL"
+          curl -sS -m 30 -i "$URL/api/levels" | head -c 700
+          echo; echo ---
+          curl -sS -m 30 -i "$URL/api/health" | head -c 400
