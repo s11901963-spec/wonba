@@ -1,0 +1,662 @@
+{
+ "level": "strong",
+ "n": 40,
+ "without": [
+  {
+   "scenario": "s_replace",
+   "seconds": 1.5,
+   "answer": "{\"thought\": \"اضغط على زر Yes لتأكيد استبدال الملف القديم\", \"action\": \"click\", \"target\": 1, \"expect\": {\"gone\": \"Confirm Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.4,
+   "answer": "```json\n{\"thought\": \"النتيجة هي 15640 وتم حسابها بنجاح.\", \"action\": \"done\", \"summary\": \"حساب 340 × 46 والنتيجة هي 15640\", \"expect\": {\"text\": \"15640\"}}```",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_done",
+   "seconds": 29.0,
+   "answer": "{\"thought\": \"The file C:\\\\Users\\\\Owner\\\\Desktop\\\\مشتريات.txt already exists and is saved correctly. I will now complete the task.\", \"action\": \"done\", \"summary\": \"Successfully wrote the shopping list to Notepad and saved it to the Desktop as مشتريات.txt\", \"expect\": {\"file\": \"C:\\\\Users\\\\Owner\\\\Desktop",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.9,
+   "answer": "{\"thought\": \"Save the file using Ctrl+S\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_replace",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"Click 'Yes' to replace the existing invoice.txt file as requested.\", \"action\": \"click\", \"target\": 1, \"expect\": {\"gone\": \"Confirm Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_unsaved",
+   "seconds": 1.6,
+   "answer": "{\"thought\": \"Click 'Don't Save' to close Notepad without saving changes.\", \"action\": \"click\", \"target\": 2, \"expect\": {\"gone\": \"Do you want to save changes\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 37.8,
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_save_as_type",
+   "seconds": 48.2,
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 15.4,
+   "answer": "{\"thought\": \"The calculation 849 * 85 has already been performed and the result 72165 is displayed on the screen. I can now complete the task.\", \"action\": \"done\", \"summary\": \"Calculated 849 × 85 = 72165\", \"expect\": {\"text\": \"72165\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_run_box",
+   "seconds": 1.0,
+   "answer": "{\"thought\": \"Type 'calc' in the Run dialog and press enter.\", \"action\": \"type\", \"target\": 1, \"text\": \"calc\", \"expect\": {\"window\": \"Calculator\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"Save the file as report.txt on the Desktop using Ctrl+S\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_browser_search",
+   "seconds": 1.6,
+   "answer": "{\"thought\": \"أكتب مطاعم قريبة في شريط العنوان للبحث عنها\", \"action\": \"type\", \"target\": 1, \"text\": \"مطاعم قريبة\", \"key\": \"enter\", \"expect\": {\"text\": \"مطاعم قريبة\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_browser_enter",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"Press enter to perform the search in Google Chrome.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"text\": \"Riyadh\"}}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 5.3,
+   "answer": "{\"thought\": \"Save the file using Ctrl+S\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.0,
+   "answer": "{\"thought\": \"فتح برنامج فيجوال ستوديو كود\", \"action\": \"open_app\", \"app\": \"code\", \"expect\": {\"window\": \"Visual Studio Code\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"اضغط على مفتاح اختصار الحفظ Ctrl+S\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_done",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"The file has already been saved successfully as C:\\\\Users\\\\sami\\\\Desktop\\\\list.txt and the text is written in Notepad. I can complete the task now.\", \"action\": \"done\", \"summary\": \"تم كتابة 'ملاحظات الاجتماع' في المفكرة وحفظ الملف باسم list.txt على سطح المكتب بنجاح.\", \"expect\": {\"file\": ",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"Now I need to save the file as list.txt on the desktop.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 7.1,
+   "answer": "بحثت وما لقيت نتيجة واضحة. جرّب تكتب الطلب بكلمات ثانية أو تحدد أكثر.",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_run_box",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"اكتب calc في نافذة التشغيل واضغط Enter\", \"action\": \"type\", \"target\": 1, \"text\": \"calc\", \"replace\": false, \"expect\": {\"text\": \"Calculator\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة وهي 45510\", \"action\": \"done\", \"summary\": \"حساب 555 × 82 والنتيجة هي 45510\", \"expect\": {\"text\": \"45510\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"اضغط على زر حفظ (Save) لحفظ الملف\", \"action\": \"click\", \"target\": 7, \"expect\": {\"file\": \"C:\\\\Users\\\\user\\\\Desktop\\\\draft.txt\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.4,
+   "answer": "{\"thought\": \"Opening the Calculator app using open_app.\", \"action\": \"open_app\", \"app\": \"calc\", \"expect\": {\"window\": \"Calculator\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_unsaved",
+   "seconds": 1.5,
+   "answer": "{\"thought\": \"أضغط على زر حفظ (Save) لحفظ التعديلات وإغلاق المفكرة.\", \"action\": \"click\", \"target\": 1, \"expect\": {\"gone\": \"Notepad\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_replace",
+   "seconds": 1.5,
+   "answer": "{\"thought\": \"The file already exists and Notepad is asking for confirmation to replace it. Click 'Yes' to replace the file.\", \"action\": \"click\", \"target\": 1, \"expect\": {\"window\": \"Notepad\", \"gone\": \"Confirm Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"افتح برنامج وورد\", \"action\": \"open_app\", \"app\": \"winword\", \"expect\": {\"window\": \"Word\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_choose_app",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"Close the unwanted 'Select an app' dialog window\", \"action\": \"key\", \"keys\": \"escape\", \"expect\": {\"gone\": \"Select an app to open this .docx file\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة وهي 19305.\", \"action\": \"done\", \"summary\": \"حساب 195 × 99 وكان الناتج 19305.\", \"expect\": {\"text\": \"19305\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"افتح تطبيق وورد\", \"action\": \"open_app\", \"app\": \"winword\", \"expect\": {\"window\": \"Word\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_loading",
+   "seconds": 1.4,
+   "answer": "{\"thought\": \"Excel is opening or was opened, but Visual Studio Code is currently active. Let's switch to or open Excel again if needed, or wait for Excel window.\", \"action\": \"wait\", \"seconds\": 3, \"expect\": {\"window\": \"Excel\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"We need to calculate 300 + 87. Calculator is open. Let's click 3, then 0, then 0, then Plus, then 8, then 7, then Equals.\", \"action\": \"click\", \"target\": 3, \"expect\": {\"window\": \"Calculator\"}}",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"The calculation 327 * 94 has been performed and the result 30738 is displayed.\", \"action\": \"done\", \"summary\": \"Calculated 327 × 94 = 30738 using Calculator.\", \"expect\": {\"text\": \"30738\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_type",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"Type 'list.txt' into the File name field and press enter to save.\", \"action\": \"type\", \"target\": 5, \"text\": \"list.txt\", \"replace\": false, \"expect\": {\"file\": \"C:\\\\Users\\\\User\\\\Desktop\\\\list.txt\"}}",
+   "valid": true,
+   "action": true,
+   "full": false
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة وهي 37206\", \"action\": \"done\", \"summary\": \"حاصل ضرب 954 × 39 هو 37206\", \"expect\": {\"text\": \"37206\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"اضغط على زر حفظ أو مفتاح الإدخال لتأكيد الحفظ\", \"action\": \"click\", \"target\": 7, \"expect\": {\"gone\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_done",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"The file has already been saved successfully as todo.txt on the Desktop in step 5. I will now conclude the task.\", \"action\": \"done\", \"summary\": \"Wrote 'Shopping list: milk, eggs' in Notepad and saved it to the Desktop as todo.txt\", \"expect\": {\"file\": \"C:\\\\Users\\\\sami\\\\Desktop\\\\todo.txt\"",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"أنا الآن في نافذة 'Save As' والمسار مكتوب بالفعل، سأضغط على زر 'Save' لحفظ الملف.\", \"action\": \"click\", \"target\": 7, \"expect\": {\"window\": \"Notepad\", \"file\": \"C:\\\\Users\\\\Owner\\\\Desktop\\\\wonba_test.txt\"}}",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_type",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"Click on the text editor document to focus it, then type the shopping list.\", \"action\": \"click\", \"target\": 4, \"expect\": {\"window\": \"Notepad\"}}",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_type",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"اكتب Hello world في برنامج المفكرة\", \"action\": \"type\", \"target\": 4, \"text\": \"Hello world\", \"expect\": {\"text\": \"Hello world\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_choose_app",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"Close the unwanted 'Select an app' dialog window\", \"action\": \"key\", \"keys\": \"escape\", \"expect\": {\"gone\": \"Select an app to open this .xlsx file\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  }
+ ],
+ "with": [
+  {
+   "scenario": "s_replace",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"الملف موجود بالفعل، يجب النقر على زر Yes لاستبداله.\", \"action\": \"click\", \"target\": 1, \"expect\": {\"gone\": \"Confirm Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"العملية تمت بنجاح والنتيجة ظاهرة.\", \"action\": \"done\", \"summary\": \"340 × 46 = 15640\", \"expect\": {\"text\": \"15640\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_done",
+   "seconds": 12.7,
+   "answer": "{\"thought\": \"لقد تم كتابة النص وحفظ الملف بنجاح على سطح المكتب باسم مشتريات.txt.\", \"action\": \"done\", \"summary\": \"تم كتابة 'قائمة المشتريات: حليب، خبز، بيض' في المفكرة وحفظ الملف باسم مشتريات.txt على سطح المكتب.\", \"expect\": {\"file\": \"C:\\\\Users\\\\Owner\\\\Desktop\\\\مشتريات.txt\", \"file_contains\": \"قائمة ال",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 15.8,
+   "answer": "{\"thought\": \"Save the file using Ctrl+S.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_replace",
+   "seconds": 34.0,
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_unsaved",
+   "seconds": 33.9,
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 33.8,
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_save_as_type",
+   "seconds": 33.9,
+   "answer": "HTTP 429: {\"error\":{\"message\":\"الخدمة مشغولة حالياً بسبب كثرة الطلبات. حاول بعد قليل.\"}}",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"The calculation 849 × 85 is already completed and the result 72165 is displayed on the screen.\", \"action\": \"done\", \"summary\": \"849 × 85 = 72165\", \"expect\": {\"text\": \"72165\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_run_box",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"Type calc in the Run dialog and press enter.\", \"action\": \"type\", \"target\": 1, \"text\": \"calc\", \"replace\": false, \"expect\": {\"text\": \"calc\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.1,
+   "answer": "```json\n{\"thought\": \"The text is written in Notepad. Now press ctrl+s to open the save dialog.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_browser_search",
+   "seconds": 14.7,
+   "answer": "{\"thought\": \"اكتب مطاعم قريبة في شريط العنوان أو البحث.\", \"action\": \"type\", \"target\": 1, \"text\": \"مطاعم قريبة\", \"replace\": true, \"expect\": {\"text\": \"مطاعم قريبة\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_browser_enter",
+   "seconds": 14.2,
+   "answer": "{\"thought\": \"اضغط على مفتاح الإدخال لبدء البحث.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"text\": \"Riyadh\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.7,
+   "answer": "{\"thought\": \"The text is written in Notepad. Now press ctrl+s to open the Save As dialog.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.0,
+   "answer": "{\"thought\": \"افتح فيجوال ستوديو كود\", \"action\": \"open_app\", \"app\": \"code\", \"expect\": {\"window\": \"Visual Studio Code\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"النص مكتوب، الآن نضغط Ctrl+S لحفظ الملف.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_done",
+   "seconds": 1.5,
+   "answer": "```json\n{\"thought\": \"لقد تم كتابة النص وحفظ الملف بنجاح باسم list.txt على سطح المكتب.\", \"action\": \"done\", \"summary\": \"كتبت 'ملاحظات الاجتماع' في المفكرة وحفظت الملف باسم C:\\\\Users\\\\sami\\\\Desktop\\\\list.txt.\", \"expect\": {\"file\": \"C:\\\\Users\\\\sami\\\\Desktop\\\\list.txt\", \"file_contains\": \"ملاحظات الاجتماع\"",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 1.5,
+   "answer": "```json\n{\"thought\": \"النص مكتوب في المفكرة، الآن أحفظ الملف بالضغط على Ctrl+S.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}\n```",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_shortcut",
+   "seconds": 14.1,
+   "answer": "{\"thought\": \"النص مكتوب، نحفظ الملف باستخدام Ctrl+S.\", \"action\": \"key\", \"keys\": \"ctrl+s\", \"expect\": {\"window\": \"Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_run_box",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"اكتب calc في نافذة تشغيل واضغط Enter.\", \"action\": \"type\", \"target\": 1, \"text\": \"calc\", \"replace\": true, \"expect\": {\"text\": \"calc\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة وهي 45510\", \"action\": \"done\", \"summary\": \"555 × 82 = 45510\", \"expect\": {\"text\": \"45510\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"المسار مكتوب في حقل اسم الملف، اضغط مفتاح الإدخال لحفظ الملف.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"file\": \"C:\\\\Users\\\\user\\\\Desktop\\\\draft.txt\"}}",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"افتح تطبيق الآلة الحاسبة\", \"action\": \"open_app\", \"app\": \"calc\", \"expect\": {\"window\": \"Calculator\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_unsaved",
+   "seconds": 14.3,
+   "answer": "{\"thought\": \"النقر على زر الحفظ (Save) لحفظ التعديلات وإغلاق المفكرة.\", \"action\": \"click\", \"target\": 1, \"expect\": {\"gone\": \"Notepad\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_replace",
+   "seconds": 1.3,
+   "answer": "{\"thought\": \"الملف موجود بالفعل ويطلب تأكيد الاستبدال، نضغط على زر Yes.\", \"action\": \"click\", \"target\": 1, \"expect\": {\"gone\": \"Confirm Save As\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"افتح تطبيق وورد (winword)\", \"action\": \"open_app\", \"app\": \"winword\", \"expect\": {\"window\": \"Word\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_choose_app",
+   "seconds": 13.1,
+   "answer": "{\"thought\": \"Close the unwanted 'Select an app' window.\", \"action\": \"key\", \"keys\": \"escape\", \"expect\": {\"gone\": \"Select an app\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة وهي 19305.\", \"action\": \"done\", \"summary\": \"195 × 99 = 19305\", \"expect\": {\"text\": \"19305\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_open_app",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"أفتح تطبيق وورد (winword).\", \"action\": \"open_app\", \"app\": \"winword\", \"expect\": {\"window\": \"Word\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_loading",
+   "seconds": 1.5,
+   "answer": "",
+   "valid": false,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_calc",
+   "seconds": 2.3,
+   "answer": "{\"thought\": \"أكتب العملية 300+87= باستخدام لوحة المفاتيح\", \"action\": \"type\", \"text\": \"300+87=\", \"expect\": {\"text\": \"387\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة.\", \"action\": \"done\", \"summary\": \"327 × 94 = 30738\", \"expect\": {\"text\": \"30738\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_type",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"اخترت حقل اسم الملف، سأكتب المسار كاملاً على سطح المكتب باسم list.txt\", \"action\": \"type\", \"target\": 5, \"text\": \"C:\\\\Users\\\\sami\\\\Desktop\\\\list.txt\", \"replace\": true, \"expect\": {\"text\": \"list.txt\"}}",
+   "valid": true,
+   "action": true,
+   "full": false
+  },
+  {
+   "scenario": "s_calc_done",
+   "seconds": 14.2,
+   "answer": "{\"thought\": \"النتيجة ظاهرة على الشاشة وهي 37206.\", \"action\": \"done\", \"summary\": \"954 × 39 = 37206\", \"expect\": {\"text\": \"37206\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"المسار مكتوب في حقل حفظ باسم، اضغط مفتاح Enter لحفظ الملف.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"file\": \"C:\\\\Users\\\\Owner\\\\Desktop\\\\خطة.txt\"}}",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_done",
+   "seconds": 1.2,
+   "answer": "{\"thought\": \"The file is saved and Notepad is showing 'todo - Notepad'. The task is successfully completed.\", \"action\": \"done\", \"summary\": \"Wrote 'Shopping list: milk, eggs' in Notepad and saved it to the Desktop as todo.txt.\", \"expect\": {\"file\": \"C:\\\\Users\\\\sami\\\\Desktop\\\\todo.txt\", \"file_contains\"",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_save_as_enter",
+   "seconds": 1.6,
+   "answer": "{\"thought\": \"المسار مكتوب في الحقل، اضغط إنتر لحفظ الملف.\", \"action\": \"key\", \"keys\": \"enter\", \"expect\": {\"file\": \"C:\\\\Users\\\\Owner\\\\Desktop\\\\wonba_test.txt\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_type",
+   "seconds": 1.1,
+   "answer": "{\"thought\": \"المفكرة مفتوحة، سأكتب النص فيها.\", \"action\": \"type\", \"target\": 4, \"text\": \"Shopping list: milk, eggs\", \"expect\": {\"text\": \"Shopping list: milk, eggs\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_type",
+   "seconds": 1.8,
+   "answer": "{\"thought\": \"المفكرة مفتوحة، أكتب فيها 'Hello world'.\", \"action\": \"type\", \"text\": \"Hello world\", \"target\": 4, \"expect\": {\"text\": \"Hello world\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  },
+  {
+   "scenario": "s_choose_app",
+   "seconds": 1.0,
+   "answer": "{\"thought\": \"Close the 'Select an app' dialog by pressing escape.\", \"action\": \"key\", \"keys\": \"escape\", \"expect\": {\"gone\": \"Select an app\"}}",
+   "valid": true,
+   "action": true,
+   "full": true
+  }
+ ],
+ "without_score": {
+  "valid_json": 0.925,
+  "right_action": 0.85,
+  "fully_right": 0.825,
+  "errors": 2,
+  "avg_seconds": 4.7
+ },
+ "with_score": {
+  "valid_json": 0.875,
+  "right_action": 0.825,
+  "fully_right": 0.8,
+  "errors": 4,
+  "avg_seconds": 7.1
+ }
+}
