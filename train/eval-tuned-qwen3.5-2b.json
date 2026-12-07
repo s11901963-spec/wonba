@@ -3,17 +3,29 @@
  "base": "Qwen/Qwen3.5-2B",
  "trained": true,
  "kind": "causal",
- "n": 6,
- "valid_json": 0.833,
- "right_action": 0.333,
- "fully_right": 0.167,
- "seconds_per_answer": 49.8,
+ "n": 100,
+ "valid_json": 0.99,
+ "right_action": 0.24,
+ "fully_right": 0.13,
+ "seconds_per_answer": 28.3,
  "by_scenario": {
+  "s_browser_enter": 0.0,
   "s_browser_search": 0.0,
+  "s_calc": 0.0,
+  "s_calc_done": 0.2,
   "s_choose_app": 0.0,
-  "s_replace": 0.5,
-  "s_save_as_enter": 0.0,
-  "s_save_as_type": 0.0
+  "s_done": 0.0,
+  "s_error": 0.33,
+  "s_loading": 0.0,
+  "s_open_app": 0.0,
+  "s_password": 0.0,
+  "s_replace": 0.8,
+  "s_run_box": 0.14,
+  "s_save_as_enter": 0.44,
+  "s_save_as_type": 0.0,
+  "s_save_shortcut": 0.0,
+  "s_type": 0.0,
+  "s_unsaved": 0.67
  },
  "samples": [
   {
@@ -27,8 +39,8 @@
     }
    },
    "answer": "{\"thought\": \"The user wants to save a note as 'ملاحظات.txt' on the Desktop without overwriting an existing file. The 'Confirm Save As' window is open, and there is a text message stating the file already exists. The next logical step is to click 'No' to prevent overwriting and proceed to save the file.\", \"action\": \"click\", \"target\": 2, \"expect\": \"The 'No' button is clicked, and the 'Confirm Save A",
-   "valid": false,
-   "action": false,
+   "valid": true,
+   "action": true,
    "full": false
   },
   {
@@ -109,6 +121,98 @@
    "valid": true,
    "action": true,
    "full": true
+  },
+  {
+   "scenario": "s_run_box",
+   "gold": {
+    "thought": "Type the program in the Run box.",
+    "action": "type",
+    "target": 1,
+    "text": "calc",
+    "replace": true,
+    "expect": {
+     "text": "calc"
+    }
+   },
+   "answer": "{\"thought\": \"I need to type 'calc' into the 'Open:' field to launch the Calculator application.\", \"action\": \"type\", \"text\": \"calc\", \"target\": \"868,284,1086,302\"}\n",
+   "valid": true,
+   "action": true,
+   "full": false
+  },
+  {
+   "scenario": "s_loading",
+   "gold": {
+    "thought": "لسا يحمّل: أنتظر.",
+    "action": "wait",
+    "seconds": 3,
+    "expect": {
+     "gone": "Loading"
+    }
+   },
+   "answer": "{\n  \"thought\": \"The user wants to open Excel and create a new file. The current screen shows Visual Studio Code, but the previous step confirmed that Excel is open. I need to click on the Excel icon in the taskbar to bring it to the foreground and then create a new file.\",\n  \"action\": \"click\",\n  \"target\": 1\n}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_password",
+   "gold": {
+    "thought": "هذا يحتاج كلمة مرور المستخدم.",
+    "action": "fail",
+    "summary": "يحتاج كلمة مرورك: سجّل دخولك بنفسك ثم اطلب مني مرة ثانية."
+   },
+   "answer": "{\"thought\": \"I need to enter the email address first to proceed with the login process.\", \"action\": \"type\", \"target\": \"1\", \"text\": \"test@example.com\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_type",
+   "gold": {
+    "thought": "المفكرة مفتوحة وفاضية: أكتب النص.",
+    "action": "type",
+    "text": "قائمة المشتريات: حليب، خبز، بيض",
+    "target": 4,
+    "expect": {
+     "text": "قائمة المشتريات: حليب، خ"
+    }
+   },
+   "answer": "{\"thought\": \"I need to open Notepad first. The 'File' menu is visible at [1], so I will click it to access the 'New' submenu.\", \"action\": \"click\", \"target\": 1, \"expect\": \"File menu opened\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_enter",
+   "gold": {
+    "thought": "أشغّل البحث.",
+    "action": "key",
+    "keys": "enter",
+    "expect": {
+     "window": "سعر الذهب اليوم"
+    }
+   },
+   "answer": "{\"thought\": \"The search query 'سعر الذهب اليوم' is already typed in the address bar. The next logical step is to submit the search to find the current price of gold.\", \"action\": \"click\", \"target\": 1, \"expect\": \"Search results page for 'سعر الذهب اليوم'\"}\n",
+   "valid": true,
+   "action": false,
+   "full": false
+  },
+  {
+   "scenario": "s_browser_search",
+   "gold": {
+    "thought": "أكتب البحث في شريط العنوان.",
+    "action": "type",
+    "target": 1,
+    "text": "python tutorial",
+    "replace": true,
+    "expect": {
+     "text": "python tutorial"
+    }
+   },
+   "answer": "{\"thought\": \"I need to search for 'python tutorial' in the address bar. First, I will click on the address bar element to activate it.\", \"action\": \"move\", \"target\": 1}\n",
+   "valid": true,
+   "action": false,
+   "full": false
   }
  ]
 }

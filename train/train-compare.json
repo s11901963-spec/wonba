@@ -1,37 +1,67 @@
 {
- "day": "2026-12-07 15:48 UTC",
+ "day": "2026-12-07 21:12 UTC",
  "models": [
   {
    "model": "Qwen/Qwen3.5-0.8B",
    "slug": "qwen3.5-0.8b",
    "before": 0.02,
-   "after": null,
+   "after": 0.167,
    "before_action": 0.15,
-   "after_action": null,
+   "after_action": 0.333,
    "before_valid": 0.88,
-   "after_valid": null,
-   "n": 100,
-   "seconds_after": null,
+   "after_valid": 0.667,
+   "n": 6,
+   "seconds_after": 26.2,
    "trained_examples": 1254,
    "train_minutes": 280.1,
    "trainable_params": 10822656,
-   "by_scenario_after": null
+   "by_scenario_after": {
+    "s_browser_search": 1.0,
+    "s_choose_app": 0.0,
+    "s_replace": 0.0,
+    "s_save_as_enter": 0.0,
+    "s_save_as_type": 0.0
+   },
+   "times_more_right": 8.3,
+   "times_fewer_errors": 1.2,
+   "ten_times": false
   },
   {
    "model": "Qwen/Qwen3.5-2B",
    "slug": "qwen3.5-2b",
    "before": 0.13,
-   "after": null,
+   "after": 0.13,
    "before_action": 0.24,
-   "after_action": null,
+   "after_action": 0.24,
    "before_valid": 0.99,
-   "after_valid": null,
+   "after_valid": 0.99,
    "n": 100,
-   "seconds_after": null,
-   "trained_examples": null,
-   "train_minutes": null,
-   "trainable_params": null,
-   "by_scenario_after": null
+   "seconds_after": 28.3,
+   "trained_examples": 4,
+   "train_minutes": 307.9,
+   "trainable_params": 16819200,
+   "by_scenario_after": {
+    "s_browser_enter": 0.0,
+    "s_browser_search": 0.0,
+    "s_calc": 0.0,
+    "s_calc_done": 0.2,
+    "s_choose_app": 0.0,
+    "s_done": 0.0,
+    "s_error": 0.33,
+    "s_loading": 0.0,
+    "s_open_app": 0.0,
+    "s_password": 0.0,
+    "s_replace": 0.8,
+    "s_run_box": 0.14,
+    "s_save_as_enter": 0.44,
+    "s_save_as_type": 0.0,
+    "s_save_shortcut": 0.0,
+    "s_type": 0.0,
+    "s_unsaved": 0.67
+   },
+   "times_more_right": 1.0,
+   "times_fewer_errors": 1.0,
+   "ten_times": false
   }
  ],
  "server": [
@@ -39,12 +69,13 @@
    "model": "WONBA server: level max",
    "n": 100,
    "errors": 46,
-   "fully_right": 0.46,
-   "right_action": 0.47,
-   "valid_json": 0.54,
+   "answered": 54,
+   "fully_right": 0.852,
+   "right_action": 0.87,
+   "valid_json": 1.0,
    "seconds_per_answer": 22.1,
    "shots": 3
   }
  ],
- "best": null
+ "best": "qwen3.5-0.8b"
 }
