@@ -18,9 +18,13 @@ jobs:
           import json, os, re, time, urllib.request, urllib.error
           H = {"Authorization": "Bearer " + os.environ["T"], "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "WONBA-check"}
           try:
-              d = json.loads(urllib.request.urlopen(urllib.request.Request("https://models.github.ai/catalog/models", headers=H), timeout=40).read())
+              r0 = urllib.request.urlopen(urllib.request.Request("https://models.github.ai/catalog/models", headers=H), timeout=40)
+              raw = r0.read()
+              print("CATALOG status", r0.status, "bytes", len(raw), raw[:150])
+              d = json.loads(raw)
           except Exception as e:
-              print("CATALOG", type(e).__name__, str(e)[:200]); raise SystemExit
+              print("CATALOG", type(e).__name__, str(e)[:200]); print("CATALOG ids hint: trying inference with known ids")
+              d = [{"id": i} for i in ["deepseek/DeepSeek-V3-0324","deepseek/DeepSeek-R1","deepseek/DeepSeek-R1-0528","moonshotai/Kimi-K2","openai/gpt-4.1","openai/gpt-oss-120b","xai/grok-3"]]
           print("CATALOG total", len(d))
           pick = [m for m in d if re.search(r"kimi|moonshot|deepseek|gpt-oss|qwen|glm|llama-4|grok|gpt-5|gpt-4\.1|mistral-(large|medium)", m.get("id", ""), re.I)]
           print("CATALOG picked", [(m["id"], m.get("rate_limit_tier")) for m in pick][:40])
