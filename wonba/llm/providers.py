@@ -51,6 +51,7 @@ PRESETS = {
     "mistral":      {"base_url": "https://api.mistral.ai/v1", "local": False, "key_env": "MISTRAL_API_KEY"},
     "sambanova":    {"base_url": "https://api.sambanova.ai/v1", "local": False, "key_env": "SAMBANOVA_API_KEY"},
     "together":     {"base_url": "https://api.together.xyz/v1", "local": False, "key_env": "TOGETHER_API_KEY"},
+    "pollinations": {"base_url": "https://text.pollinations.ai/openai", "local": False, "key_env": ""},   # free, no key
     "llm7":         {"base_url": "https://api.llm7.io/v1", "local": False, "key_env": "LLM7_API_KEY"},
     "novita":       {"base_url": "https://api.novita.ai/openai", "local": False, "key_env": "NOVITA_API_KEY"},
     "cohere":       {"base_url": "https://api.cohere.ai/compatibility/v1", "local": False, "key_env": "COHERE_API_KEY"},
@@ -561,6 +562,26 @@ class ProviderManager:
         elif "google-medium" in linked:
             self.set_default("google-medium")
         return {"ok": bool(linked), "linked": linked}
+
+    def connect_free(self) -> dict:
+        """The free provider that needs no key (Pollinations): linked to every level only after a real chat answers.
+        The person chose it on purpose: their prompts go to that service."""
+        pid = "pollinations"
+        if pid in self._cfg()["items"]:
+            self.remove(pid)
+        r = self.add(pid, "pollinations", model="openai-fast", paid=False)
+        if not r.get("ok"):
+            return r
+        p = self.ping(pid)
+        if not p.get("ok"):
+            self.remove(pid)
+            return {"ok": False, "error": str(p.get("error", ""))[:300]}
+        for lv in ("max", "strong", "medium", "light", "fast"):
+            self.add(f"pollinations-{lv}", "pollinations", model="openai-fast", tier=lv, paid=False)
+        self.remove(pid)
+        self.set_default("pollinations-medium")
+        return {"ok": True, "linked": [f"pollinations-{lv}" for lv in ("max", "strong", "medium", "light", "fast")],
+                "model": "openai-fast", "note": "free service without a key: your prompts go to it"}
 
     def connect_key(self, key: str, provider: str = "") -> dict:
         """Any provider's key: tested with real chats, and only the models that answered are linked."""

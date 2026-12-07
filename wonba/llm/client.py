@@ -340,7 +340,11 @@ class LLMClient:
                 return self._provider
         except LLMError:
             pass
-        self._get(self.v1 + "/models", 6)          # raises if nothing answers
+        try:
+            self._get(self.v1 + "/models", 6)          # raises if nothing answers
+        except LLMError as e:
+            if not re.search(r"HTTP (4\d\d|501)\b", str(e)):   # the server answered but has no model list (chat-only endpoint): fine
+                raise
         self._provider = "openai-compatible"
         return self._provider
 

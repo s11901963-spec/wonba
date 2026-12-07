@@ -1135,6 +1135,12 @@ $("#btn-local").onclick = async () => {
   if (!r.ok) setSt("#local-st", r.error || "تعذّر البدء", "bad");
   loadSetup();
 };
+$("#btn-free").onclick = async () => {
+  setSt("#keys-st", "… أجرّب المزود المجاني بطلب حقيقي");
+  const r = await api("POST", "/api/setup/free", {});
+  setSt("#keys-st", r.ok ? "✅ انربط مزود مجاني بدون مفتاح (نموذج GPT-OSS 20B). تنبيه: رسائلك تذهب إلى خدمته." : "❌ " + (r.error || "تعذّر الربط"), r.ok ? "ok" : "bad");
+  if (r.ok) { setupForced = false; loadSetup(); }
+};
 $("#btn-keys").onclick = async () => {
   const key = $("#key-any").value.trim();
   if (!key) return setSt("#keys-st", "الصق المفتاح أولاً", "bad");

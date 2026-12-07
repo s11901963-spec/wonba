@@ -514,6 +514,19 @@ def _setup_keys(h, q, b):
     return {"ok": bool(res.get("ok")), "linked": res.get("linked", [])}
 
 
+@route("POST", r"/api/setup/free")
+def _setup_free(h, q, b):
+    """One click, on purpose: link the free provider that needs no key (tested with a real chat first)."""
+    m = h.app.models
+    if m is None:
+        raise ModuleMissing("models")
+    res = m.connect_free()
+    if res.get("ok"):
+        h.app.llm = m.client("chat")
+        h.app.events.emit("providers_changed")
+    return res
+
+
 @route("GET", r"/api/levels")
 def _levels(h, q, b):
     m = h.app.models

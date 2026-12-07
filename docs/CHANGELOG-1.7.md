@@ -26,3 +26,13 @@
   shared `sk-` format); every candidate model gets one real chat; only the models that answered are linked, and each
   failure is reported with its reason. A key is only sent to the provider it belongs to.
 - **Local models:** `models-check` workflow verifies that each catalog file exists on Hugging Face with the expected size.
+
+## 1.7.3
+
+- **Providers:** 20 providers wired in the server (OpenRouter, Groq, Cerebras, SambaNova, Hugging Face, Mistral, GitHub
+  Models, Together, DeepSeek, Fireworks, NVIDIA, OrcaRouter, Moonshot, Google, SiliconFlow, Novita, Cohere, Zhipu, LLM7,
+  Pollinations) plus the Workers AI backup. Each is used once its key is set; a key is a secret named like the provider
+  (`GROQ_API_KEY`, `CEREBRAS_API_KEY`, ..., `LLM7_API_KEY`, `ZAI_API_KEY`).
+- **App:** a one-click, opt-in link to a free provider that needs no key (Pollinations), tested with a real chat first;
+  a chat-only endpoint without a model list is accepted.
+- **Server:** the all-unavailable answer carries `x-wonba-tried` (which routes failed and why).

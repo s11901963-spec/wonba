@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wonba"
-version = "1.7.2"
+version = "1.7.3"
 license = {text = "MIT"}
 description = "Local AI engine that executes real work on the computer, with human approval"
 readme = "README.md"
