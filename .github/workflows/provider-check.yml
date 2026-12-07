@@ -15,7 +15,16 @@ jobs:
       ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+      MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
+      OWNER_KEY: ${{ secrets.OWNER_KEY }}
     steps:
+      - name: Which keys are set (names only)
+        run: |
+          for n in GOOGLE_API_KEY ORCAROUTER_API_KEY OPENROUTER_API_KEY NVIDIA_API_KEY GROQ_API_KEY CEREBRAS_API_KEY MOONSHOT_API_KEY OWNER_KEY; do
+            if [ -n "${!n}" ]; then echo "KEY $n: set"; else echo "KEY $n: not set"; fi
+          done
       - name: Each key, one tiny question
         run: |
           short() { jq -r '(.error.message // .error // .message // .detail // empty) | tostring' 2>/dev/null | tr '\n' ' ' | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g' | cut -c1-220; }
@@ -41,3 +50,6 @@ jobs:
           openai_like orcarouter https://api.orcarouter.ai/v1 "$ORCAROUTER_API_KEY" deepseek/deepseek-chat
           openai_like openrouter https://openrouter.ai/api/v1 "$OPENROUTER_API_KEY" moonshotai/kimi-k2.6:free
           openai_like nvidia https://integrate.api.nvidia.com/v1 "$NVIDIA_API_KEY" moonshotai/kimi-k2.6
+          openai_like nvidia https://integrate.api.nvidia.com/v1 "$NVIDIA_API_KEY" z-ai/glm-5.3
+          openai_like groq https://api.groq.com/openai/v1 "$GROQ_API_KEY" moonshotai/kimi-k2-instruct
+          openai_like moonshot https://api.moonshot.ai/v1 "$MOONSHOT_API_KEY" kimi-k3
