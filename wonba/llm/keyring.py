@@ -25,17 +25,22 @@ CANDIDATES = {
     "mistral": ["mistral-large-latest", "mistral-medium-latest"],
     "sambanova": ["DeepSeek-V3.1", "gpt-oss-120b"],
     "together": ["moonshotai/Kimi-K2-Instruct", "openai/gpt-oss-120b"],
+    "siliconflow": ["deepseek-ai/DeepSeek-V3.1", "Qwen/Qwen3-235B-A22B-Instruct-2507"],
+    "novita": ["deepseek/deepseek-v3.1", "qwen/qwen3-235b-a22b-instruct-2507"],
+    "cohere": ["command-a-03-2025", "command-r-plus"],
+    "glm": ["glm-4.6", "glm-4.5-flash"],
     "orcarouter": ["kimi/kimi-k3.1-pro", "deepseek/deepseek-chat", "kimi/kimi-k3"],
     "kimi": ["kimi-k2-turbo-preview", "kimi-k2-0905-preview", "moonshot-v1-128k"],
     "deepseek": ["deepseek-chat", "deepseek-reasoner"],
     "openai": ["gpt-4.1", "gpt-4.1-mini"],
     "gemini": ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest"],
 }
-SHARED_SK = ("orcarouter", "kimi", "deepseek", "openai")      # `sk-` keys: the person says which
+SHARED_SK = ("orcarouter", "kimi", "deepseek", "openai", "siliconflow")      # `sk-` keys: the person says which
 LABEL = {"openrouter": "OpenRouter", "nvidia": "NVIDIA", "groq": "Groq", "cerebras": "Cerebras", "huggingface": "Hugging Face",
          "github": "GitHub Models", "fireworks": "Fireworks", "mistral": "Mistral", "sambanova": "SambaNova",
          "together": "Together", "orcarouter": "OrcaRouter", "kimi": "Moonshot (Kimi)", "deepseek": "DeepSeek",
-         "openai": "OpenAI", "gemini": "Google"}
+         "openai": "OpenAI", "gemini": "Google", "siliconflow": "SiliconFlow", "novita": "Novita AI", "cohere": "Cohere",
+         "glm": "Zhipu (GLM)"}
 
 
 def detect(key: str, chosen: str = "") -> tuple[str, str]:

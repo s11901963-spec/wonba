@@ -51,6 +51,8 @@ PRESETS = {
     "mistral":      {"base_url": "https://api.mistral.ai/v1", "local": False, "key_env": "MISTRAL_API_KEY"},
     "sambanova":    {"base_url": "https://api.sambanova.ai/v1", "local": False, "key_env": "SAMBANOVA_API_KEY"},
     "together":     {"base_url": "https://api.together.xyz/v1", "local": False, "key_env": "TOGETHER_API_KEY"},
+    "novita":       {"base_url": "https://api.novita.ai/openai", "local": False, "key_env": "NOVITA_API_KEY"},
+    "cohere":       {"base_url": "https://api.cohere.ai/compatibility/v1", "local": False, "key_env": "COHERE_API_KEY"},
     "fireworks":    {"base_url": "https://api.fireworks.ai/inference/v1", "local": False, "key_env": "FIREWORKS_API_KEY"},
     "custom":       {"base_url": "", "local": None},
 }

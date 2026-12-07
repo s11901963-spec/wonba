@@ -29,7 +29,7 @@ jobs:
           try:
               d = json.loads(urllib.request.urlopen(urllib.request.Request("https://api.llm7.io/v1/models", headers={"User-Agent": "WONBA-probe/1.0"}), timeout=40).read())
               import re
-              ids = [m["id"] for m in d if re.search(r"qwen|glm|deepseek|kimi|llama|gpt-oss|mistral|gemma|nemotron|minimax", m["id"], re.I)]
+              ids = [m["id"] for m in (d["data"] if isinstance(d, dict) else d) if re.search(r"qwen|glm|deepseek|kimi|llama|gpt-oss|mistral|gemma|nemotron|minimax", m["id"], re.I)]
               print("LLM7OPEN", ids[:40])
               for mid in ids[:6]:
                   chat("llm7:" + mid, "https://api.llm7.io/v1/chat/completions", mid, "unused")

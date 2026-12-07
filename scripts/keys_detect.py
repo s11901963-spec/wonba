@@ -34,6 +34,10 @@ PROVIDERS = {
     "GH_MODELS_TOKEN": (r"^(github_pat_|ghp_)", "https://models.github.ai/inference", "openai/gpt-4.1"),
     "TOGETHER_API_KEY": (r"^$", "https://api.together.xyz/v1", "openai/gpt-oss-120b"),
     "DEEPSEEK_API_KEY": (r"^$", "https://api.deepseek.com/v1", "deepseek-chat"),
+    "SILICONFLOW_API_KEY": (r"^$", "https://api.siliconflow.com/v1", "deepseek-ai/DeepSeek-V3.1"),
+    "NOVITA_API_KEY": (r"^$", "https://api.novita.ai/openai", "deepseek/deepseek-v3.1"),
+    "COHERE_API_KEY": (r"^$", "https://api.cohere.ai/compatibility/v1", "command-a-03-2025"),
+    "ZAI_API_KEY": (r"^$", "https://api.z.ai/api/paas/v4", "glm-4.5-flash"),
     "FIREWORKS_API_KEY": (r"^fw_", "https://api.fireworks.ai/inference/v1", "accounts/fireworks/models/gpt-oss-120b"),
 }
 OTHER = {r"^sk-ant-": "Anthropic", r"^sk-proj-": "OpenAI", r"^xai-": "xAI"}

@@ -15,13 +15,14 @@ import m10 from "../migrations/0010_openrouter_free.sql";
 import m11 from "../migrations/0011_openrouter_fast_free.sql";
 import m12 from "../migrations/0012_openrouter_kimi.sql";
 import m13 from "../migrations/0013_backup_providers.sql";
+import m14 from "../migrations/0014_more_providers.sql";
 
 export type Param = string | number | null;
 type Mode = "first" | "all" | "run";
 interface Item { readonly text: string; readonly params: ReadonlyArray<Param> }
 
 const MIGRATIONS: ReadonlyArray<readonly [string, string]> = [
-  ["0001_init", m1], ["0002_levels", m2], ["0003_google_backups", m3], ["0004_free_flash_backup", m4], ["0005_flash_lite_free", m5], ["0006_pages", m6], ["0007_presence", m7], ["0008_ai_usage", m8], ["0009_model_health", m9], ["0010_openrouter_free", m10], ["0011_openrouter_fast_free", m11], ["0012_openrouter_kimi", m12], ["0013_backup_providers", m13],
+  ["0001_init", m1], ["0002_levels", m2], ["0003_google_backups", m3], ["0004_free_flash_backup", m4], ["0005_flash_lite_free", m5], ["0006_pages", m6], ["0007_presence", m7], ["0008_ai_usage", m8], ["0009_model_health", m9], ["0010_openrouter_free", m10], ["0011_openrouter_fast_free", m11], ["0012_openrouter_kimi", m12], ["0013_backup_providers", m13], ["0014_more_providers", m14],
 ];
 
 export function statements(text: string): string[] {
