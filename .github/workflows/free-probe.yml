@@ -1,0 +1,40 @@
+# Which free, keyless endpoints really answer right now (real tiny chats, nothing stored).
+name: free-probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, time
+          def chat(name, url, model, key="", extra=None):
+              body = {"model": model, "messages": [{"role": "user", "content": "Reply with one word: OK"}], "max_tokens": 16}
+              h = {"Content-Type": "application/json", "User-Agent": "WONBA-probe/1.0"}
+              if key: h["Authorization"] = "Bearer " + key
+              t = time.time()
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), h), timeout=60)
+                  d = json.loads(r.read())
+                  print("PROBE", name, r.status, f"{time.time()-t:.1f}s", repr((d.get("choices") or [{}])[0].get("message", {}).get("content", ""))[:60])
+              except urllib.error.HTTPError as e:
+                  print("PROBE", name, e.code, e.read()[:140])
+              except Exception as e:
+                  print("PROBE", name, type(e).__name__, str(e)[:100])
+          chat("pollinations-anon-openai", "https://text.pollinations.ai/openai", "openai-fast")
+          chat("pollinations-gen-nokey", "https://gen.pollinations.ai/v1/chat/completions", "openai")
+          chat("llm7-anon", "https://api.llm7.io/v1/chat/completions", "gpt-4o-mini-2024-07-18", "unused")
+          chat("apifreellm-ish", "https://apifreellm.com/api/v1/chat/completions", "apifreellm")
+          for u in ("https://text.pollinations.ai/models", "https://gen.pollinations.ai/v1/models", "https://api.llm7.io/v1/models"):
+              try:
+                  d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "WONBA-probe/1.0"}), timeout=40).read())
+                  ids = [m.get("id") or m.get("name") for m in (d.get("data") if isinstance(d, dict) else d)][:14]
+                  print("MODELS", u, ids)
+              except Exception as e:
+                  print("MODELS", u, type(e).__name__, str(e)[:80])
+          PY
