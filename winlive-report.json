@@ -1,0 +1,43 @@
+{
+ "platform": "windows",
+ "live": "strong",
+ "goal": "افتح المفكرة Notepad واكتب فيها: WONBA test 123 مرحبا من وونبا\nثم احفظ الملف على سطح المكتب باسم wonba_live.txt (المسار الكامل C:\\Users\\runneradmin\\Desktop\\wonba_live.txt) وتأكد أنه انحفظ، ثم أغلق المفكرة.",
+ "status": "blocked",
+ "result": "the model could not choose a step: no local model configured/available (start Ollama or llama-server, or set llm.model)",
+ "seconds": 32.0,
+ "file": "C:\\Users\\runneradmin\\Desktop\\wonba_live.txt",
+ "file_exists": false,
+ "file_text": null,
+ "approvals_asked": [],
+ "vision_error": null,
+ "steps": [
+  {
+   "n": 1,
+   "say": "choose a step",
+   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
+   "alerts": [],
+   "thought": ""
+  },
+  {
+   "n": 2,
+   "say": "choose a step",
+   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
+   "alerts": [],
+   "thought": ""
+  },
+  {
+   "n": 3,
+   "say": "choose a step",
+   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
+   "alerts": [],
+   "thought": ""
+  },
+  {
+   "n": 4,
+   "say": "choose a step",
+   "outcome": "error: model: no local model configured/available (start Ollama or llama-server, or set llm.model)",
+   "alerts": [],
+   "thought": ""
+  }
+ ]
+}
