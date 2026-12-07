@@ -33,7 +33,7 @@ function openTab(name) {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + name));
   const loaders = { brain: loadBrain, files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
     skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); },
-    code: codeLoad, work: workLoad, design: designLoad };
+    code: codeLoad, work: workLoad, design: designLoad, genesis: genLoad };
   if (loaders[name]) loaders[name]();
 }
 
@@ -309,6 +309,89 @@ $("#design-png").onclick = async () => {
   const sep = SPACE.designFile.includes("\\") ? "\\" : "/";
   const r = await tool("show_image", { source: "html", path: SPACE.designFile + sep + "index.html", caption: $("#design-name").textContent });
   $("#design-out").textContent = r.ok ? "✓ الصورة في المحادثة (تقدر تحفظها من هناك)" : "✗ " + (r.error || r.status);
+};
+/* ---------------- Genesis: goal -> plan with proofs -> approval -> real work within a time budget ---------------- */
+const GEN = { plan: null, id: "", timer: null };
+const GEN_STATE = { ready: "جاهز", running: "يعمل", pausing: "يوقف بعد المهمة الحالية", paused: "متوقف مؤقتاً", stopping: "يوقف…", stopped: "أُوقف",
+  done: "✅ تحقق الهدف", blocked: "⛔ متوقف بسبب عائق", needs_you: "✋ يحتاجك", budget_used: "⏱ انتهى الوقت", interrupted: "انقطع — تقدر تكمل" };
+const TASK_AR = { PENDING: "⏳", RUNNING: "⚙️", DONE: "✅", SKIPPED: "↷", FAILED: "❌", BLOCKED: "⛔", INTERRUPTED: "⏸", STUCK: "⚠️" };
+async function genLoad() {
+  const r = await api("GET", "/api/genesis"), ul = $("#gen-list"); ul.textContent = "";
+  if (!(r.goals || []).length) ul.appendChild(el("li", "muted", "ما عندك أهداف بعد."));
+  (r.goals || []).forEach(g => { const li = el("li", "", `${GEN_STATE[g.state] || g.state} · ${(g.goal || "").slice(0, 90)}`); li.dir = "auto"; li.onclick = () => genOpen(g.id); ul.appendChild(li); });
+  if (!GEN.id && (r.goals || []).length) genOpen(r.goals[0].id);
+}
+function genPlanView(p) {
+  const box = $("#gen-preview"); box.textContent = "";
+  if (!p.ok) { box.appendChild(el("p", "bad", p.error || "تعذّر التخطيط")); return; }
+  box.appendChild(el("p", "", "🎯 النتيجة المطلوبة: " + (p.outcome || "")));
+  const ol = el("ol", "gen-plan");
+  p.tasks.forEach((t, i) => {
+    const li = el("li", ""); li.dir = "auto";
+    const ti = el("input"); ti.value = t.title; ti.dir = "auto";
+    const dw = el("div", "muted small", (t.done_when ? "✔ يثبت بـ: " + t.done_when : "") + (t.minutes ? ` · ~${t.minutes} د` : ""));
+    const rm = el("button", "", "✕"); rm.title = "احذف المهمة"; rm.onclick = () => { p.tasks.splice(i, 1); genPlanView(p); };
+    ti.oninput = () => { t.title = ti.value; };
+    li.append(ti, rm, dw); ol.appendChild(li);
+  });
+  box.appendChild(ol);
+  if ((p.assumptions || []).length) box.appendChild(el("p", "muted small", "افتراضات: " + p.assumptions.join(" · ")));
+  if ((p.risks || []).length) box.appendChild(el("p", "muted small", "مخاطر: " + p.risks.join(" · ")));
+  if (p.note) box.appendChild(el("p", "muted small", p.note));
+  const add = el("button", "", "➕ مهمة"); add.onclick = () => { p.tasks.push({ title: "", detail: "", done_when: "", depends_on: [] }); genPlanView(p); };
+  const go = el("button", "primary", `✅ وافقت — ابدأ (${p.estimate_min ? "تقدير ~" + p.estimate_min + " دقيقة" : p.tasks.length + " مهام"})`);
+  go.onclick = async () => {
+    const tasks = p.tasks.filter(t => t.title.trim());
+    const r = await api("POST", "/api/genesis/start", { goal: $("#gen-goal").value.trim(), outcome: p.outcome, tasks, budget_min: +$("#gen-budget").value, autonomy: $("#gen-autonomy").value });
+    if (!r.ok) { box.appendChild(el("p", "bad", r.error || "تعذّر البدء")); return; }
+    box.textContent = ""; $("#gen-goal").value = ""; genOpen(r.id); genLoad();
+  };
+  box.append(add, go);
+}
+$("#gen-plan").onclick = async () => {
+  const goal = $("#gen-goal").value.trim(); if (!goal) return;
+  $("#gen-preview").textContent = "… أفهم الهدف وأخطط (قد يأخذ دقيقة)";
+  GEN.plan = await api("POST", "/api/genesis/plan", { goal, level: ($("#level") || {}).value || "" });
+  genPlanView(GEN.plan);
+};
+async function genOpen(id) {
+  GEN.id = id; clearTimeout(GEN.timer);
+  const r = await api("GET", "/api/genesis/" + id);
+  if (!r.ok) return;
+  $("#gen-run").classList.remove("hidden");
+  $("#gen-title").textContent = r.goal;
+  $("#gen-state").textContent = (GEN_STATE[r.state] || r.state) + (r.reason ? " — " + r.reason : "");
+  $("#gen-time").textContent = ` · الوقت: ${r.used_min} من ${r.budget_min} دقيقة · ${({ assisted: "مساعد", supervised: "بإشراف", autonomous: "ذاتي" })[r.autonomy] || ""}`;
+  $("#gen-appr").textContent = r.approvals ? ` · ⚠ ${r.approvals} بانتظار موافقتك (تبويب المحادثة)` : "";
+  $("#gen-prog").style.width = Math.round(100 * (r.progress || 0)) + "%";
+  const ol = $("#gen-tasks"); ol.textContent = "";
+  r.tasks.forEach(t => {
+    const li = el("li", "gen-task " + (t.status || "").toLowerCase()); li.dir = "auto";
+    li.appendChild(el("div", "", `${TASK_AR[t.status] || "•"} ${t.title}${t.stage && t.status === "RUNNING" ? " — " + t.stage : ""}${t.attempts > 1 ? " (محاولة " + t.attempts + ")" : ""}`));
+    if (t.last_error) li.appendChild(el("div", "bad small", t.last_error.slice(0, 240)));
+    (t.evidence || []).forEach(e => li.appendChild(el("div", "ok small", "دليل: " + String(e).slice(0, 200))));
+    if ((t.files || []).length) li.appendChild(el("div", "muted small", "ملفات: " + t.files.map(f => f.path || f).join("، ").slice(0, 240)));
+    ol.appendChild(li);
+  });
+  const lg = $("#gen-log"); lg.textContent = ""; (r.log || []).slice().reverse().forEach(x => { const li = el("li", "", `${fmtTime(x.t)} ${x.text}`); li.dir = "auto"; lg.appendChild(li); });
+  const live = ["running", "pausing", "stopping"].includes(r.state);
+  $("#gen-go").disabled = live; $("#gen-one").disabled = live; $("#gen-pause").disabled = r.state !== "running"; $("#gen-stop").disabled = !live;
+  if (live) GEN.timer = setTimeout(() => genOpen(id), 3000);
+}
+for (const [btn, op] of [["#gen-go", "run"], ["#gen-one", "one"], ["#gen-pause", "pause"], ["#gen-stop", "stop"]])
+  $(btn).onclick = async () => { if (!GEN.id) return; const r = await api("POST", `/api/genesis/${GEN.id}/${op}`, {}); if (!r.ok) $("#gen-out").textContent = r.error || ""; genOpen(GEN.id); genLoad(); };
+$("#gen-report").onclick = async () => {
+  const r = await api("POST", `/api/genesis/${GEN.id}/report`, {});
+  const box = $("#gen-extra"); box.textContent = ""; const d = el("div", "md"); d.dir = "auto"; d.innerHTML = mdToHtml(r.markdown || r.error || ""); box.appendChild(d);
+};
+$("#gen-improve").onclick = async () => {
+  $("#gen-out").textContent = "… أراجع النتيجة وأقترح";
+  const r = await api("POST", `/api/genesis/${GEN.id}/improve`, { level: ($("#level") || {}).value || "" });
+  $("#gen-out").textContent = ""; const box = $("#gen-extra"); box.textContent = "";
+  if (!r.ok) { box.appendChild(el("p", "bad", r.error)); return; }
+  const picks = r.ideas.map(i => { const l = el("label", "gen-idea"), c = el("input"); c.type = "checkbox"; c.checked = true; l.dir = "auto"; l.append(c, ` ${i.title} — `, el("span", "muted small", i.why || i.detail)); box.appendChild(l); return [c, i]; });
+  const b = el("button", "primary", "➕ أضف المختار ونفّذه"); b.onclick = async () => { await api("POST", `/api/genesis/${GEN.id}/add`, { ideas: picks.filter(([c]) => c.checked).map(([, i]) => i) }); box.textContent = ""; genOpen(GEN.id); };
+  box.appendChild(b);
 };
 function addMsg(cls, text) { const m = el("div", "msg " + cls); m.dir = "auto"; if (cls === "final" || (cls === "" && text)) m.innerHTML = mdToHtml(text); else m.textContent = text; messages.appendChild(m); messages.scrollTop = messages.scrollHeight; return m; }
 $("#chat-form").addEventListener("submit", async (e) => {

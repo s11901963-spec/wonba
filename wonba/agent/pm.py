@@ -162,7 +162,7 @@ class ProjectEngine:
         parts = heuristic_split(goal)
         return [{"title": p[:120], "detail": p, "deps": [i] if i else []} for i, p in enumerate(parts)], src
 
-    def new_project(self, goal: str, name: str = "", priority: int = 50) -> dict:
+    def new_project(self, goal: str, name: str = "", priority: int = 50, plan: list | None = None) -> dict:
         goal = (goal or "").strip()
         if not goal:
             raise ValueError("goal is empty")
@@ -175,7 +175,12 @@ class ProjectEngine:
         folder.mkdir(parents=True, exist_ok=True)
         self.db.execute("INSERT INTO pm_projects(id,name,goal,status,priority,created,updated,workspace) VALUES(?,?,?,?,?,?,?,?)",
                         (pid, name, goal, "active", int(priority), now, now, str(folder)))
-        plan, src = self.plan(goal)
+        if plan:                                   # a plan the user already saw and approved (Genesis)
+            src = "approved plan"
+            plan = [{"title": str(p.get("title", ""))[:200], "detail": str(p.get("detail") or p.get("title", "")),
+                     "deps": [int(d) for d in (p.get("deps") or []) if str(d).isdigit()]} for p in plan if p.get("title")]
+        else:
+            plan, src = self.plan(goal)
         ids = []
         n = len(plan)
         for i, p in enumerate(plan):

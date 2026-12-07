@@ -1133,3 +1133,54 @@ def _recent(h, q, b):
                     continue
     found.sort(key=lambda x: -x["mtime"])
     return {"ok": True, "files": found[:60]}
+
+
+# ---------------------------------------------------------------------- Genesis: goal -> approved plan -> real work
+def _gen(h):
+    g = getattr(h.app, "genesis", None)
+    if g is None:
+        raise ModuleMissing("genesis")
+    return g
+
+
+@route("GET", r"/api/genesis")
+def _genesis_list(h, q, b):
+    return {"ok": True, "goals": _gen(h).list()}
+
+
+@route("POST", r"/api/genesis/plan")
+def _genesis_plan(h, q, b):
+    return _gen(h).preview(str(b.get("goal") or ""), str(b.get("level") or ""))
+
+
+@route("POST", r"/api/genesis/start")
+def _genesis_start(h, q, b):
+    """Pressing Start on a plan the user just read is the approval of that plan (sensitive steps still ask)."""
+    if h.app.stop.stopped:
+        h.app.stop.reset()
+    return _gen(h).start(str(b.get("goal") or ""), list(b.get("tasks") or []), float(b.get("budget_min") or 60),
+                         str(b.get("autonomy") or "supervised"), str(b.get("outcome") or ""))
+
+
+@route("GET", r"/api/genesis/([0-9a-f]{6,20})")
+def _genesis_get(h, q, b, gid):
+    return _gen(h).get(gid)
+
+
+@route("POST", r"/api/genesis/([0-9a-f]{6,20})/(run|one|pause|stop|improve|add|report)")
+def _genesis_op(h, q, b, gid, op):
+    g = _gen(h)
+    if op in ("run", "one"):
+        if h.app.stop.stopped:
+            h.app.stop.reset()
+        return g.run(gid, one=op == "one")
+    if op == "pause":
+        return g.pause(gid)
+    if op == "stop":
+        return g.stop(gid)
+    if op == "improve":
+        return g.improve(gid, str(b.get("level") or ""))
+    if op == "add":
+        return g.add(gid, list(b.get("ideas") or []))
+    r = g.report(gid)
+    return {"ok": True, "path": r.get("path"), "markdown": Path(r["path"]).read_text(encoding="utf-8") if r.get("path") else ""}

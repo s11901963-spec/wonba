@@ -23,6 +23,7 @@
 </header>
 <nav id="tabs">
   <button data-tab="chat" class="active">المحادثة <span id="appr-count" class="count hidden"></span></button>
+  <button data-tab="genesis">🚀 الهدف</button>
   <button data-tab="code">💻 البرمجة</button>
   <button data-tab="work">📄 العمل</button>
   <button data-tab="design">🎨 التصميم</button>
@@ -88,6 +89,33 @@
         <div id="brain-hover" class="small"></div>
         <ul id="brain-activity" class="list small"></ul>
       </div>
+    </div>
+  </section>
+
+  <section id="tab-genesis" class="tab">
+    <div class="gen">
+      <div class="gen-new card">
+        <h2>🚀 WONBA Genesis — قل هدفك، وWONBA يحققه</h2>
+        <p class="muted small">يفهم الهدف، يخطط مهام لكل وحدة منها إثبات، توافق عليها، ثم ينفّذها بنفسه خلال الوقت اللي تحدده: يبرمج، يصمم، يكتب الملفات، يتحكم بالشاشة، يختبر ويتحقق، ويعطيك تقريراً من الأدلة الحقيقية.</p>
+        <textarea id="gen-goal" rows="3" dir="auto" placeholder="مثال: أبغى موقع لمتجر عطور فيه صفحة منتجات وسلة وطلب عبر واتساب، وبوستر إعلان للافتتاح، وملف Excel للمخزون"></textarea>
+        <div class="gen-opts">
+          <label>الوقت <select id="gen-budget"><option value="30">30 دقيقة</option><option value="60" selected>ساعة</option><option value="120">ساعتين</option><option value="300">5 ساعات</option><option value="600">10 ساعات</option></select></label>
+          <label>الاستقلالية <select id="gen-autonomy"><option value="assisted">مساعد: أنفّذ المهام بنفسي واحدة واحدة</option><option value="supervised" selected>بإشراف: يكمل ويوقف عند أول مشكلة</option><option value="autonomous">ذاتي: يكمل كل اللي يقدر عليه</option></select></label>
+          <button id="gen-plan" class="primary">🧭 خطّط</button>
+        </div>
+        <div id="gen-preview"></div>
+      </div>
+      <div class="gen-run card hidden" id="gen-run">
+        <div class="toolbar"><h3 id="gen-title" dir="auto"></h3><span class="spacer"></span>
+          <button id="gen-go">▶ تشغيل</button><button id="gen-one">⏭ مهمة واحدة</button><button id="gen-pause">⏸ إيقاف مؤقت</button><button id="gen-stop" class="stop">⏹ إيقاف</button></div>
+        <div class="gen-stat"><span id="gen-state"></span><span id="gen-time"></span><span id="gen-appr"></span></div>
+        <div class="bar"><div id="gen-prog" style="width:0%"></div></div>
+        <ol id="gen-tasks" class="gen-tasks"></ol>
+        <details><summary>سجل التنفيذ</summary><ul id="gen-log" class="list small"></ul></details>
+        <div class="toolbar"><button id="gen-report">📄 التقرير</button><button id="gen-improve">✨ اقترح تحسينات</button><span id="gen-out" class="muted small"></span></div>
+        <div id="gen-extra"></div>
+      </div>
+      <div class="card"><h3>أهدافي</h3><ul id="gen-list" class="list small"></ul></div>
     </div>
   </section>
 

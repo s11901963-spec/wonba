@@ -30,6 +30,7 @@ MODULES = [
     ("skills", "wonba.skills.manager", "SkillManager"),
     ("agent", "wonba.agent.orchestrator", "Orchestrator"),
     ("pm", "wonba.agent.pm", "ProjectEngine"),
+    ("genesis", "wonba.agent.genesis", "Genesis"),
     ("documents", "wonba.dev.documents", "DocumentEngine"),
     ("file_operator", "wonba.dev.file_operator", "FileOperator"),
     ("browser", "wonba.control.browser", "BrowserController"),

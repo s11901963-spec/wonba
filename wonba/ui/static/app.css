@@ -106,3 +106,11 @@ label.btnlike{display:inline-flex;align-items:center;padding:6px 10px;border:1px
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.quick button{padding:10px 14px}
 .docs li{display:flex;gap:8px;align-items:center}.docs li span:first-child{flex:1}
 @media (max-width:1100px){.space,#tab-work .space{grid-template-columns:1fr;height:auto}.space-ai{min-height:320px}}
+
+/* Genesis */
+.gen{display:flex;flex-direction:column;gap:10px;max-width:1100px;margin:0 auto}.gen h2{margin:0 0 4px}
+.gen textarea{width:100%}.gen-opts{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0}.gen-opts label{display:flex;flex-direction:column;gap:2px}
+.gen-opts label select,.card .gen-opts label select{width:auto}
+.gen-plan li{margin:6px 0}.gen-plan input{width:calc(100% - 44px)}.gen-stat{margin:6px 0}
+.gen-tasks li{margin:6px 0;padding:6px;border-radius:8px;background:rgba(127,127,127,.08)}.gen-tasks li.running{outline:1px solid #60a5fa}
+.gen-tasks li.done{opacity:.9}.gen-tasks .ok{color:#22c55e}.gen-tasks .bad,.gen .bad{color:#ef4444}.gen-idea{display:block;margin:6px 0}
