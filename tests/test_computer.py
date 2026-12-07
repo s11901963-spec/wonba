@@ -411,3 +411,20 @@ class ModelMistakeTests(unittest.TestCase):
         self.assertNotIn(("type", "ctrl+s"), self.fake.calls)                             # never typed as words
         i = self.fake.calls.index(("type", "new"))
         self.assertEqual(self.fake.calls[i - 1], ("keys", "ctrl+a"))                      # replace selects first
+
+
+class ConfirmDialogTests(unittest.TestCase):
+    def test_yes_on_a_replace_dialog_needs_its_own_approval(self):
+        app = make_app(approve=lambda req: (asked.append(req) or True, "once"))
+        asked = []
+        try:
+            app.settings.data.setdefault("computer", {}).update({"step_delay": 0.0, "recover_delay": 0.05})
+            fake = FakeScreen(Path(app._tmp))
+            fake.BUTTONS = {**FakeScreen.BUTTONS, "Yes": (400, 300, 460, 330)}
+            fake.status = "wonba.txt already exists. Do you want to replace it?"
+            patch_desktop(app, fake)
+            r = app.computer.start("g", "autonomous", approved=True, wait=True, timeout=30, planner=scripted([
+                lambda o: {"action": "click", "target": by_label("Yes")(o)}, {"action": "fail", "summary": "end"}]))
+            self.assertTrue(any("destructive" in q.categories for q in asked), [q.categories for q in asked])
+        finally:
+            cleanup(app)

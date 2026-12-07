@@ -390,6 +390,7 @@ class SystemController:
             cwd = os.path.abspath(os.path.expanduser(cwd))
             if not os.path.isdir(cwd):
                 return {"ok": False, "error": f"cwd is not a directory: {cwd}"}
+        before = self._all_handles()
         r = self.app_launch(name, args, cwd)
         if r.get("ok") is False:
             return r
@@ -417,8 +418,29 @@ class SystemController:
         out = {**r, "running": running, "exit_code": exit_code, "process": proc_info, "windows": windows[:10],
                "waited": round(time.time() - t0, 2), "safe_viewer": self.launch_is_safe_viewer(name, args)}
         if exit_code not in (None, 0) and not windows:
-            out.update(ok=False, error=f"the program exited immediately with code {exit_code}")
+            # some programs (explorer, a browser already running) pass the request to their running copy and exit:
+            # a NEW window of a process with the same name is the evidence that it opened
+            stem = os.path.splitext(os.path.basename(str(name)))[0].lower()
+            time.sleep(0.8)
+            handed = [w for w in self._all_windows() if w.get("handle") not in before
+                      and os.path.splitext(str(w.get("process") or ""))[0].lower() == stem]
+            if handed:
+                out.update(windows=handed[:10], handed_off=True)
+            else:
+                out.update(ok=False, error=f"the program exited immediately with code {exit_code}")
         return out
+
+    def _all_windows(self) -> list:
+        desk = getattr(self.app, "desktop", None)
+        if desk is None:
+            return []
+        try:
+            return desk.window_list(300)["windows"]
+        except Exception:
+            return []
+
+    def _all_handles(self) -> set:
+        return {w.get("handle") for w in self._all_windows()}
 
     @staticmethod
     def _descendants(pid: int) -> set:

@@ -57,6 +57,10 @@ SENSITIVE = [
     ("system_change", r"\b(registry|regedit|turn off firewall|disable antivirus|factory reset)\b|"
                       r"\b(سجل النظام|ايقاف جدار الحمايه|ضبط المصنع)\b"),
 ]
+# a "Yes/OK" on a dialog that asks to replace or delete something is as sensitive as the deletion itself
+CONFIRM_WORDS = r"\s*(yes|ok|replace|overwrite|delete|enter|نعم|موافق|استبدال|حذف)\s*"
+REPLACE_WORDS = r"already exists|do you want to replace|overwrite|موجود بالفعل|هل تريد استبدال|استبداله|الكتابه فوق"
+DELETE_CONFIRM = r"are you sure you want to (permanently )?delete|delete \d+ items|هل تريد بالتاكيد حذف|حذف نهائي"
 ERROR_WORDS = re.compile(r"\b(error|failed|failure|exception|not responding|warning|denied|cannot|can't|unable|"
                          r"invalid|crash)\b|\b(خطا|فشل|تحذير|لا يستجيب|مرفوض|تعذر|غير صالح|لا يمكن)\b", re.I)
 
@@ -666,6 +670,12 @@ class ComputerUse:
                 for cat, rx in SENSITIVE:
                     if re.search(rx, label):
                         a.add(cat, f"the target says {run.get('_label')!r}")
+            if name in ("mouse_click", "ui_click", "key_press") and re.fullmatch(CONFIRM_WORDS, label or "enter"):
+                screen = norm_text(run.get("_screen") or "")
+                if re.search(REPLACE_WORDS, screen):
+                    a.add("destructive", "confirms replacing an existing file")
+                elif re.search(DELETE_CONFIRM, screen):
+                    a.add("delete", "confirms deleting")
             if run.get("_password") and name in ("keyboard_type", "ui_set_text"):
                 a.add("credential", "the target is a password field")
             return a
@@ -719,6 +729,7 @@ class ComputerUse:
 
     def _do(self, run, act, obs, ctx) -> dict:
         a = act["action"]
+        run["_screen"] = " ".join([obs.get("ocr_text", "")[:3000]] + [w.get("title") or "" for w in obs.get("windows", [])])
         if a == "type" and re.fullmatch(r"\s*((ctrl|control|alt|shift|win|cmd)\s*\+\s*)+[\w]+\s*|\s*(enter|tab|escape|esc)\s*",
                                         str(act.get("text") or ""), re.I):
             act["keys"] = str(act["text"]).strip().lower().replace(" ", "")   # a shortcut written as text:
@@ -800,7 +811,9 @@ class ComputerUse:
         checks = []
         if exp.get("text"):
             q = norm_text(str(exp["text"]))
-            checks.append({"what": f"text {exp['text']!r} visible", "ok": bool(q) and q in hay})
+            stem = re.sub(r"\.[a-z0-9]{1,5}$", "", q) if re.search(r"\w\.[a-z0-9]{1,5}$", q) else ""
+            seen = bool(q) and (q in hay or bool(stem and len(stem) >= 4 and any(stem in t for t in titles)))
+            checks.append({"what": f"text {exp['text']!r} visible", "ok": seen})
         if exp.get("window"):
             q = norm_text(str(exp["window"]))
             checks.append({"what": f"window {exp['window']!r} open", "ok": bool(q) and any(q in t for t in titles)})
