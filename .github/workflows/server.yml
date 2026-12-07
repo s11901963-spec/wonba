@@ -109,8 +109,6 @@ jobs:
           K_NEW_KEY: ${{ secrets.NEW_KEY }}
           K_TOKEN: ${{ secrets.TOKEN }}
           K_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          K_DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          K_HF_TOKEN: ${{ secrets.HF_TOKEN }}
           K_CEREBRAS: ${{ secrets.CEREBRAS }}
           K_WONBA_KEY: ${{ secrets.WONBA_KEY }}
           K_SECRET: ${{ secrets.SECRET }}
