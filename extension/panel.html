@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>WONBA</title>
+<style>
+:root{color-scheme:dark light;--bg:#0b0b14;--panel:#151527;--line:#2a2a45;--pri:#6d4aff;--txt:#eee}
+@media(prefers-color-scheme:light){:root{--bg:#fff;--panel:#f3f3fa;--line:#d8d8e8;--txt:#111}}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100vh}
+header{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}header b{flex:1}
+#log{flex:1;overflow:auto;padding:10px}.m{margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.u{background:var(--pri);color:#fff;border:0}.t{font-size:12px;opacity:.7}.ask{border-color:#f59e0b}
+form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}textarea{flex:1;resize:none;height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit}
+button,select{border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit;padding:6px 10px;font:inherit;cursor:pointer}button.go{background:var(--pri);color:#fff;border:0}button.stop{background:#dc2626;color:#fff;border:0}
+</style></head><body>
+<header><b>WONBA</b><select id="lvl" title="المستوى"><option value="medium">متوسط</option><option value="strong">قوي</option><option value="max">ماكس</option><option value="light">خفيف</option><option value="fast">سريع</option></select><button id="stop" class="stop">■</button></header>
+<div id="log"><div class="m">أنا على جنب صفحتك. اطلب مني أقرأ الصفحة أو أضغط أو أعبّي حقلاً. الخطوات الحساسة (إرسال، دفع، حذف) أسألك قبلها، وكلمات السر ما ألمسها.</div></div>
+<form id="f"><textarea id="q" placeholder="مثال: اقرأ هذه الصفحة ولخّصها"></textarea><button class="go">إرسال</button></form>
+<script src="pagetools.js"></script><script src="agent.js"></script><script src="panel.js"></script></body></html>

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "WONBA",
+  "version": "1.0.0",
+  "description": "لوحة جانبية: WONBA يقرأ صفحتك المفتوحة ويضغط ويكتب فيها بإذنك.",
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage", "tabs"],
+  "host_permissions": ["https://wonba-api.s11901963.workers.dev/*"],
+  "side_panel": { "default_path": "panel.html" },
+  "action": { "default_title": "WONBA" },
+  "background": { "service_worker": "background.js" },
+  "minimum_chrome_version": "114"
+}
