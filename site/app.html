@@ -81,7 +81,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <div id="banner"></div>
 <nav id="tabs"><button id="langBtn" class="icon" title="Language / اللغة">EN</button><button id="themeBtn" class="icon" title="Theme / المظهر">◐</button>
 <button data-t="chats">💬 المحادثات</button><button data-t="mind">🧠 العقل</button><button data-t="tpls">📄 القوالب</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
-<button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button>
+<button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button><button data-t="screen">🖥 الشاشة</button>
 </nav>
 <main>
 <style>
@@ -215,6 +215,13 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <div class="bar"><strong>📄 القوالب</strong><button id="tpUp" class="yes">⬆ رفع قوالب (PDF أو Word أو HTML)</button><input id="tpFile" type="file" accept=".pdf,.docx,.html,.htm,.txt,.md" multiple hidden></div>
 <p class="hint">ارفع قالب (عرض سعر، فاتورة، عقد، سيرة ذاتية…) وبعدين قل مثلاً: «سوّ عرض سعر لعميل اسمه أحمد على قالب عرض السعر». الذكاء يقرأ القالب ويطلع لك ملف PDF جاهز للتحميل.</p>
 <div id="tpList"></div>
+</section>
+<section id="screen">
+<div class="bar"><b>التحكم بالشاشة</b> <span id="scNote" style="color:var(--mute)">يحتاج الاتصال بمحرك WONBA على جهازك (☰ ← ربط المحرك)</span></div>
+<div class="bar"><input id="scGoal" placeholder="وش تبغى WONBA يسوي على شاشتك؟ مثال: افتح الحاسبة واحسب 25*4" style="flex:1;min-width:220px;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit">
+<select id="scMode" title="الوضع"><option value="supervised">بإشراف (يسأل عن الحساس)</option><option value="assist">مساعد (يسألك كل خطوة)</option></select>
+<button id="scGo" class="yes">▶ ابدأ</button><button id="scPause">⏸</button><button id="scResume">▶▶</button><button id="scStop" class="no">■ إيقاف</button></div>
+<div id="scStatus" style="margin:8px 0"></div><div id="scSteps"></div>
 </section>
 <section id="log">
 <div class="bar"><button id="verify" data-i18n="verify">تحقق من سلامة السجل</button><span id="vres"></span></div>

@@ -1285,5 +1285,44 @@ let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catc
 const cb = el("button", "", "🔌 ربط بجهازي"); cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
 if (saved) connectEngine(saved).catch(() => {});
 }
+/* ---------------- screen control panel: starts a run on the PC engine and shows every step with its picture ---------------- */
+(() => {
+const sc = { id: "", timer: 0, urls: new Map() };
+const box = $("#scSteps"), stat = $("#scStatus");
+const need = () => { if (!S.eng) { stat.textContent = "✗ اربط محرك WONBA أولاً (☰ ← ربط المحرك). الموقع وحده لا يقدر يتحكم بشاشتك."; return false; } return true; };
+async function pic(name) {
+  if (sc.urls.has(name)) return sc.urls.get(name);
+  const r = await fetch(S.eng.base + "/api/screenshots/" + encodeURIComponent(name), { headers: { "X-WONBA-Token": S.eng.token } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const u = URL.createObjectURL(await r.blob()); sc.urls.set(name, u); return u;
+}
+async function refresh() {
+  if (!sc.id || !S.eng) return;
+  let run; try { run = (await eng("/api/computer/" + sc.id)).run; } catch (e) { stat.textContent = "✗ " + e.message; return; }
+  const done = !["starting", "running", "paused"].includes(run.status);
+  stat.textContent = `الحالة: ${run.status} · الخطوات ${run.steps.length}${run.max_steps ? "/" + run.max_steps : ""}` + (run.result ? " · " + run.result : "");
+  for (const st of run.steps) {
+    if (box.querySelector(`[data-n="${st.n}"]`)) continue;
+    const d = el("div", "m t " + (st.verify && st.verify.ok === false ? "bad" : "ok")); d.dataset.n = st.n;
+    d.append(el("div", "", `${st.n}. ${st.say || (st.action && st.action.type) || ""}`));
+    if (st.thought) d.append(el("div", "", "💭 " + st.thought));
+    d.append(el("div", "", st.outcome || ""));
+    const name = st.shot && String(st.shot.path || st.shot).split(/[\\/]/).pop();
+    if (name) pic(name).then(u => { const im = el("img"); im.src = u; im.style.cssText = "max-width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--line)"; d.append(im); }).catch(() => {});
+    box.append(d);
+  }
+  if (done) { clearInterval(sc.timer); sc.timer = 0; $("#scGo").disabled = false; }
+}
+$("#scGo").onclick = async () => {
+  if (!need()) return; const goal = $("#scGoal").value.trim(); if (!goal) { stat.textContent = "اكتب المهمة أولاً"; return; }
+  $("#scGo").disabled = true; box.replaceChildren(); stat.textContent = "… يبدأ";
+  try { const j = await eng("/api/computer/start", { goal, mode: $("#scMode").value });
+    sc.id = j.id || (j.run && j.run.id) || ""; if (!sc.id) throw new Error("لم يرجع المحرك رقم الجلسة");
+    clearInterval(sc.timer); sc.timer = setInterval(refresh, 2000); refresh();
+  } catch (e) { stat.textContent = "✗ " + e.message; $("#scGo").disabled = false; }
+};
+for (const [id, act] of [["#scPause", "pause"], ["#scResume", "resume"], ["#scStop", "stop"]])
+  $(id).onclick = async () => { if (!need() || !sc.id) return; try { await eng(`/api/computer/${sc.id}/${act}`, {}); refresh(); } catch (e) { stat.textContent = "✗ " + e.message; } };
+})();
 boot();
 }
