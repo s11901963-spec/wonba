@@ -54,7 +54,7 @@
     if (btn) btn.onclick = () => { const n = $("#navLinks"); n.classList.toggle("open"); btn.setAttribute("aria-expanded", n.classList.contains("open")); };
     const foot = $("#site-footer");
     if (foot) foot.outerHTML = `<footer class="site">© ${new Date().getFullYear()} WONBA ·
-      <a href="app.html">المساعد</a><a href="download.html">التحميل</a><a href="${RELEASES}" rel="noreferrer">الإصدارات</a></footer>`;
+      <a href="app.html">المساعد</a><a href="build.html">الاستوديو</a><a href="evolution.html">سجل التطور</a><a href="download.html">التحميل</a><a href="${RELEASES}" rel="noreferrer">الإصدارات</a></footer>`;
   }
 
   /* ---------------- downloads ---------------- */

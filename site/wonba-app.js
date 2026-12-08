@@ -450,6 +450,8 @@ const TIERS = { max: "🔥 ماكس", strong: "🟣 قوي", medium: "🔵 مت�
 const tierName = t => (TIERS[t] || "").replace(/^\S+\s/u, "");
 /* what each level costs from the daily balance, from the server (the model behind a level is never shown) */
 S.lv = {};
+/* what the website builder has learned from its daily self-tests (site/learned.json): used when building a website */
+S.learned = []; fetch("learned.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.lessons)) S.learned = j.lessons.filter(x => typeof x === "string").slice(0, 30); }).catch(() => {});
 if (SRV) fetch(SRV.url.replace(/\/api\/chat$/, "/api/levels")).then(r => r.json()).then(j => { S.lv = Object.fromEntries((j.levels || []).map(l => [l.id, l])); if (typeof renderProv === "function") renderProv(); }).catch(() => {});
 const STRONG_RX = /(gemini-[\d.]+-pro|reasoner|qwen-max|qwen3-coder-plus|kimi-k2|glm-4\.6|minimax-m2|qwen\/qwen3-coder|moonshotai\/kimi|z-ai\/glm|deepseek\/deepseek-chat)/i;
 const LIGHT_RX = /(flash-lite|qwen-turbo|glm-4\.5-air|:\d+(\.\d+)?b$|local-model|^default$)/i;
@@ -944,7 +946,7 @@ ${deepWork("") ? "The user chose the professional level: take as many steps as n
 IMAGES: when the user asks for a picture, drawing, logo, poster, cover, card, illustration or diagram (even inside another request, e.g. pictures for a book or a feature), draw each one as a complete, detailed SVG and call make_image; never say you cannot make images.
 TEMPLATES AND PDF: the user can upload file templates (PDF, Word, HTML). When asked for a document "on a template" (عرض سعر، فاتورة، عقد، سيرة…): template_list, template_read, then write ONE complete HTML page (dir="rtl" for Arabic, inline CSS, A4 width ~190mm) that follows the template's sections, order, headings, wording and table columns with the user's details filled in, and call make_pdf. For any PDF the user wants, use make_pdf.
 WEBSITES: when the user wants a website, write it as real files (index.html with its css/js); the user gets a "🌐 انشره كموقع" button that publishes it at its own web address.
-FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
+${S.learned.length ? "WEBSITE LESSONS (learned from WONBA's daily self-tests; follow them whenever you build a website or web app):\n- " + S.learned.join("\n- ") + "\n" : ""}FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
 If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
 async function handle(text) {
 if (!text.trim()) return; document.body.classList.add("started"); window.WV && WV.note(text);
