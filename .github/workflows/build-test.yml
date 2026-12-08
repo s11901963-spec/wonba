@@ -1,0 +1,20 @@
+name: build-test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          URL=$(jq -r .api site/server.json)
+          SYS=$(sed -n '/const SYSTEM = \[/,/\].join/p' site/assets/build.js | grep -o '"[^"]*"' | sed 's/^"//;s/"$//' | head -n -1 | tr '\n' ' ')
+          for L in medium strong; do
+            S=$(date +%s)
+            jq -n --arg m "wonba-$L" --arg s "$SYS" '{model:$m,messages:[{role:"system",content:$s},{role:"user",content:"موقع بسيط لمطعم قهوة"}],max_tokens:24000}' > /tmp/b.json
+            curl -sS -m 150 -D /tmp/h -o /tmp/o.json -X POST "$URL/api/chat" -H "content-type: application/json" -d @/tmp/b.json; echo "curl exit $?"
+            echo "BUILD $L $(head -1 /tmp/h | tr -d '\r') $(( $(date +%s) - S ))s files=$(jq -r '.choices[0].message.content // empty' /tmp/o.json | grep -c '=== FILE') err=$(jq -c '.error // empty' /tmp/o.json | head -c 300)"
+            jq -r '.choices[0].message.content // empty' /tmp/o.json | head -c 200
+          done

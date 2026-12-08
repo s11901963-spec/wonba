@@ -1097,9 +1097,9 @@ async function loadSetup() {
     pair.map((t, i) => `«${ct[t].label}» (${ct[t].size_gb} GB) لمستوى ${i ? "قوي" : "ماكس"}`).join(" و");
   const p = l.progress || {}, pct = p.total ? Math.min(100, Math.round(p.done * 100 / p.total)) : 0;
   $("#local-bar").classList.toggle("hidden", !running);
-  $("#local-bar > div").style.width = (j.step === "model" ? pct : j.step === "start" ? 100 : 5) + "%";
+  $("#local-bar > div").style.width = (j.step === "start" ? 100 : pct || 5) + "%";
   $("#btn-local").disabled = running;
-  if (running) setSt("#local-st", (STEP[j.step] || "…") + (j.step === "model" && pct ? ` ${pct}%` : "") + " — وافق على طلب التحميل إذا ظهر لك");
+  if (running) setSt("#local-st", (STEP[j.step] || "…") + (pct && j.step !== "start" ? ` ${pct}% (${Math.round(p.done / 1048576)} من ${Math.round(p.total / 1048576)} MB)` : "") + (pct ? "" : " — إن لم يبدأ التحميل فهناك طلب موافقة ينتظرك (لوحة «بانتظار موافقتك»)"));
   else if (j.state === "failed") setSt("#local-st", "تعذّر: " + j.error, "bad");
   else if ((l.installed || []).length) setSt("#local-st", "✅ النموذج المجاني جاهز على جهازك", "ok");
   else setSt("#local-st", "");
