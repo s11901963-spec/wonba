@@ -1,0 +1,65 @@
+{
+ "model": "Qwen/Qwen3.5-2B",
+ "round": 2,
+ "run": "48083921659",
+ "from_run": "47866689648",
+ "machines": 8,
+ "machine_minutes": 2350.8,
+ "examples_trained": 7019,
+ "before": {
+  "fully_right": 0.13,
+  "right_action": 0.24,
+  "valid_json": 0.99,
+  "n": 100
+ },
+ "after": {
+  "fully_right": 0.88,
+  "right_action": 0.95,
+  "valid_json": 1.0,
+  "n": 100,
+  "seconds_per_answer": 26.2
+ },
+ "times_better_fully_right": 6.77,
+ "machines_detail": [
+  {
+   "examples_seen": 232,
+   "minutes": 276.6,
+   "last_loss": 0.0264
+  },
+  {
+   "examples_seen": 5,
+   "minutes": 319.6,
+   "last_loss": null
+  },
+  {
+   "examples_seen": 1376,
+   "minutes": 257.4,
+   "last_loss": 0.0029
+  },
+  {
+   "examples_seen": 1681,
+   "minutes": 300.1,
+   "last_loss": 0.0025
+  },
+  {
+   "examples_seen": 1768,
+   "minutes": 295.2,
+   "last_loss": 0.0046
+  },
+  {
+   "examples_seen": 4,
+   "minutes": 307.1,
+   "last_loss": null
+  },
+  {
+   "examples_seen": 969,
+   "minutes": 300.3,
+   "last_loss": 0.0073
+  },
+  {
+   "examples_seen": 984,
+   "minutes": 294.5,
+   "last_loss": 0.0037
+  }
+ ]
+}
