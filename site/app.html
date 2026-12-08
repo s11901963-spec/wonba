@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WONBA</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c0a1d"><link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Geist+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
 <style>
@@ -237,5 +238,6 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <script src="assets/visual.js"></script>
 <script src="wonba-owner-models.js" defer></script>
 <script src="wonba-app.js"></script>
+<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="127.0.0.1"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
