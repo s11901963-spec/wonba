@@ -12,5 +12,10 @@ button,select{border-radius:10px;border:1px solid var(--line);background:var(--p
 </style></head><body>
 <header><b>WONBA</b><select id="lvl" title="المستوى"><option value="medium">متوسط</option><option value="strong">قوي</option><option value="max">ماكس</option><option value="light">خفيف</option><option value="fast">سريع</option></select><button id="stop" class="stop">■</button></header>
 <div id="log"><div class="m">أنا على جنب صفحتك. اطلب مني أقرأ الصفحة أو أضغط أو أعبّي حقلاً. الخطوات الحساسة (إرسال، دفع، حذف) أسألك قبلها، وكلمات السر ما ألمسها.</div></div>
+<div id="ex" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px">
+<button type="button" data-q="اقرأ هذه الصفحة ولخّصها لي في 5 نقاط">لخّص الصفحة</button>
+<button type="button" data-q="ادخل على ar.wikipedia.org وابحث عن «الرياض» وأعطني أول فقرة من المقال">ابحث في ويكيبيديا</button>
+<button type="button" data-q="ابحث في هذه الصفحة عن حقل البحث، اكتب فيه «سماعات بلوتوث» وافتح أول نتيجة، ثم أخبرني بالسعر">ابحث في الموقع وافتح النتيجة</button>
+<button type="button" data-q="عبّي نموذج هذه الصفحة بالاسم «أحمد» والبريد test@example.com، ولا ترسله قبل أن أوافق">عبّي النموذج</button></div>
 <form id="f"><textarea id="q" placeholder="مثال: اقرأ هذه الصفحة ولخّصها"></textarea><button class="go">إرسال</button></form>
 <script src="pagetools.js"></script><script src="agent.js"></script><script src="panel.js"></script></body></html>

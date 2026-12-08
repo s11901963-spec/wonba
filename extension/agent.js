@@ -7,8 +7,11 @@ const WONBA_TOOLS = [
   ["page_open", "Open an address (http/https) in the current tab and read it.", { url: { type: "string" } }, ["url"]],
 ].map(([name, description, properties, required]) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required: required || [] } } }));
 
-const WONBA_SYSTEM = "You are WONBA in the browser's side panel. You act on the user's open tab only through the page_* tools: read the page, then click or type by element number, then read again to check. " +
-  "Never invent what is on the page. Never type passwords or card numbers. Keep answers short, in the user's language (Arabic by default). When the task is done, say what you did.";
+const WONBA_SYSTEM = "You are WONBA in the browser's side panel, working like a person at the user's keyboard. The user gives you a goal in plain words (for example: go to a site, find something, fill a form). " +
+  "You see the page only through page_read (its text and numbered elements) and act with page_click, page_type, page_scroll and page_open (a new address in the same tab). " +
+  "Work on your own until the goal is done: if the address is unknown, open a search page and look; after every click or open, read the result and decide the next step; if something fails, try another way before giving up. " +
+  "Say one short line of your plan first, then act. Never invent what is on the page. Never type passwords, card numbers or codes. Send, pay, delete and confirm steps ask the user first, and you wait for the answer. " +
+  "Finish with a short report in the user's language (Arabic by default): what you did and what you found.";
 
 const RISKY = /(send|submit|pay|buy|purchase|order|delete|remove|confirm|checkout|transfer|sign\s?out|log\s?out|post|publish|إرسال|ارسال|أرسل|ارسل|دفع|ادفع|شراء|اشتر|حذف|احذف|إزالة|تأكيد|أكد|تحويل|حوّل|اطلب|طلب|نشر|انشر|خروج)/i;
 
@@ -20,7 +23,7 @@ function wonbaRisk(name, args, info) {
 }
 
 // deps: { callModel(messages, tools) -> assistant message, run(name, args) -> result, ask(text) -> Promise<bool>, say(kind, text), stopped() -> bool }
-async function wonbaAgent(history, deps, maxSteps = 12) {
+async function wonbaAgent(history, deps, maxSteps = 30) {
   const messages = [{ role: "system", content: WONBA_SYSTEM }, ...history];
   for (let step = 0; step < maxSteps; step++) {
     if (deps.stopped()) return "أوقفتَ المهمة.";

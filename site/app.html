@@ -80,7 +80,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 </style>
 <div id="banner"></div>
 <nav id="tabs"><button id="langBtn" class="icon" title="Language / اللغة">EN</button><button id="themeBtn" class="icon" title="Theme / المظهر">◐</button>
-<button data-t="chats">💬 المحادثات</button><button data-t="mind">🧠 العقل</button><button data-t="tpls">📄 القوالب</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="screen">🖥 الشاشة</button><button data-t="web">🌐 المتصفح</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
+<button data-t="chats">💬 المحادثات</button><button data-t="mind">🧠 العقل</button><button data-t="tpls">📄 القوالب</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="screen">🖥 الشاشة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
 <button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button>
 </nav>
 <main>
@@ -222,13 +222,6 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <select id="scMode" title="الوضع"><option value="supervised">بإشراف (يسأل عن الحساس)</option><option value="assist">مساعد (يسألك كل خطوة)</option></select>
 <button id="scGo" class="yes">▶ ابدأ</button><button id="scPause">⏸</button><button id="scResume">▶▶</button><button id="scStop" class="no">■ إيقاف</button></div>
 <div id="scStatus" style="margin:8px 0"></div><div id="scSteps"></div>
-</section>
-<section id="web">
-<div class="bar"><b>متصفح WONBA</b> <span id="wbNote" style="color:var(--mute)">نافذة متصفح خاصة بـ WONBA على جهازك، تحتاج ربط المحرك (☰ ← ربط المحرك)</span></div>
-<div class="bar"><input id="wbUrl" placeholder="https://..." dir="ltr" style="flex:1;min-width:220px;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit">
-<button id="wbGo" class="yes">فتح</button><button id="wbRead">قراءة</button><button id="wbBack">رجوع</button><button id="wbClose" class="no">إغلاق</button></div>
-<div id="wbStatus" style="margin:8px 0"></div><img id="wbShot" alt="" style="display:none;max-width:100%;border-radius:10px;border:1px solid var(--line)">
-<pre id="wbText" style="white-space:pre-wrap;max-height:200px;overflow:auto"></pre><div id="wbEls"></div>
 </section>
 <section id="log">
 <div class="bar"><button id="verify" data-i18n="verify">تحقق من سلامة السجل</button><span id="vres"></span></div>

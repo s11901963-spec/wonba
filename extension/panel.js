@@ -37,3 +37,5 @@ $("#f").onsubmit = async (e) => {
 };
 $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#f").requestSubmit(); } });
 $("#stop").onclick = () => { stopFlag = true; };
+
+document.querySelectorAll("#ex button").forEach((b) => { b.onclick = () => { $("#q").value = b.dataset.q; $("#q").focus(); }; });
