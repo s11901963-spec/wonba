@@ -78,6 +78,8 @@ def main() -> int:
         print(json.dumps({"setting": setting, "status": st, "s": s, "in_chars": len(user), "out_chars": len(text), "finish": ch.get("finish_reason"),
                           "route": route, "edits": [f"{p}:{applies(files, p, sr)}" for p, sr, _ in e],
                           "full_files": re.findall(r"^=== FILE: ([^\n=]+?) ===", text, re.M), "error": str(j.get("error", ""))[:160]}, ensure_ascii=False), flush=True)
+        print("REPLY-HEAD", json.dumps(text[:1500], ensure_ascii=False), flush=True)
+        print("REPLY-TAIL", json.dumps(text[-600:], ensure_ascii=False), flush=True)
         time.sleep(5)
     return 0
 
