@@ -105,7 +105,7 @@ interface Picked {
 }
 
 export const DEFAULT_GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const TIMEOUT_MS = 90_000;
+const TIMEOUT_MS = 40_000;          // a route that has not answered by then is skipped (cooled down), the next one answers
 const LIST_TIMEOUT_MS = 20_000;
 const PICK_TTL_MS = 3_600_000;
 const SKIP_SIGNATURE = "skip_thought_signature_validator";
