@@ -3,10 +3,10 @@
 name: android
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-22.04
@@ -71,3 +71,7 @@ jobs:
         with:
           name: WONBA-Android
           path: /tmp/out/*
+      - name: Attach the APK to the release
+        if: github.event_name == 'release'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release upload "${{ github.event.release.tag_name }}" /tmp/out/WONBA-Android.apk /tmp/out/WONBA-Android.sha256 --clobber
