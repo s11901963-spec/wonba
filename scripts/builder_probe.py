@@ -22,7 +22,8 @@ def ask(level: str, max_tokens: int) -> dict:
     if max_tokens > 0:
         body["max_tokens"] = max_tokens
     req = urllib.request.Request(API + "/api/chat", data=json.dumps(body).encode(), method="POST",
-                                 headers={"content-type": "application/json", "x-wonba-purpose": "test", "origin": "https://s11901963-spec.github.io"})
+                                 headers={"content-type": "application/json", "x-wonba-purpose": "test", "origin": "https://s11901963-spec.github.io",
+                                          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) WONBA-builder-eval/1.0"})
     t = time.time()
     try:
         with urllib.request.urlopen(req, timeout=170) as r:
@@ -40,7 +41,7 @@ def ask(level: str, max_tokens: int) -> dict:
     text = (ch.get("message") or {}).get("content") or ""
     files = re.findall(r"===\s*FILE:\s*([^\n=]+?)\s*===", text)
     return {"level": level, "max_tokens": max_tokens, "status": status, "s": s, "chars": len(text), "files": files,
-            "finish": ch.get("finish_reason"), "usage": j.get("usage"), "error": (j.get("error") or {}).get("message", "")[:160],
+            "finish": ch.get("finish_reason"), "usage": j.get("usage"), "error": ((j.get("error") or {}).get("message", "") if isinstance(j, dict) else "") or ("" if status == 200 else raw[:160]),
             "tried": hdr.get("x-wonba-tried", hdr.get("X-Wonba-Tried", ""))[:300], "srv_error": hdr.get("x-wonba-error", "")[:160]}
 
 
