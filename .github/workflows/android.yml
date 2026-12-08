@@ -3,6 +3,8 @@
 name: android
 on:
   workflow_dispatch:
+    inputs:
+      tag: { description: "attach the APK to this existing release (optional)", default: "" }
   release:
     types: [published]
 permissions:
@@ -72,6 +74,6 @@ jobs:
           name: WONBA-Android
           path: /tmp/out/*
       - name: Attach the APK to the release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.tag != ''
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release upload "${{ github.event.release.tag_name }}" /tmp/out/WONBA-Android.apk /tmp/out/WONBA-Android.sha256 --clobber
+        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" /tmp/out/WONBA-Android.apk /tmp/out/WONBA-Android.sha256 --clobber
