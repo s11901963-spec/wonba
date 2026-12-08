@@ -1,0 +1,30 @@
+# Pictures of the live WONBA site for reports (by hand): the main pages on a computer and a phone, and one real answer.
+# Kept on the "shots" branch (report/).
+name: report-shots
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
+      - name: The live site
+        env: { OUT: "out" }
+        run: python scripts/report_shots.py
+      - name: Keep the pictures on the shots branch
+        if: always()
+        run: |
+          ls out/* >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/keep && cp out/* /tmp/keep/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+          mkdir -p report && rm -f report/* && cp /tmp/keep/* report/
+          git add report && git commit -qm "Report pictures" && git push -q origin shots
