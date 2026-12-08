@@ -1,6 +1,58 @@
 {
-  "about": "What WONBA's website builder has learned from its daily self-tests. Written by the daily self-evolution run; a lesson is kept only when the measured score went up.",
-  "updated": "",
-  "lessons": [],
-  "history": []
+ "about": "What WONBA's website builder has learned from its daily self-tests. Written by the daily self-evolution run; a lesson is kept only when the measured score went up.",
+ "updated": "2026-12-08",
+ "lessons": [
+  "Validate all JavaScript syntax and avoid stray characters before deployment.",
+  "Test that every interactive element runs without runtime errors on page load and on user actions.",
+  "Ensure that core functionality (e.g., calculations, form handling) produces expected output for valid inputs.",
+  "Verify that all script files are fully included and not truncated; check file integrity.",
+  "After a successful form submission, display a clear confirmation or success message.",
+  "Use responsive design so content fits within a 390 px width on small phones.",
+  "Set max-width or use flexible layouts (flexbox, CSS grid) for charts and large elements.",
+  "Include appropriate fallback content for browsers that may block or fail to load scripts.",
+  "Keep all user‑facing text complete; avoid cutting off strings or HTML fragments.",
+  "Test on actual mobile devices or emulators for proper touch interaction and viewport scaling.",
+  "Lint and minify JavaScript early to catch syntax errors and reduce runtime issues.",
+  "Provide graceful error handling and user feedback for unexpected failures."
+ ],
+ "history": [
+  {
+   "date": "2026-12-08",
+   "base": 84.9,
+   "cand": 91.7,
+   "adopted": true,
+   "lessons": 12,
+   "wins": 2,
+   "losses": 1,
+   "tasks": {
+    "todo": [
+     100.0,
+     100
+    ],
+    "cafe": [
+     100.0,
+     85
+    ],
+    "snake": [
+     100.0,
+     100
+    ],
+    "loan": [
+     80.0,
+     80
+    ],
+    "agency": [
+     87.0,
+     100
+    ],
+    "dashboard": [
+     42.5,
+     85
+    ]
+   },
+   "score": 91.7,
+   "note": "the new lessons scored higher: adopted",
+   "minutes": 19.4
+  }
+ ]
 }
