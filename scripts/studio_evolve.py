@@ -19,7 +19,8 @@ MAX_LESSONS = 12
 MARGIN = 3.0
 PROPOSE = """You improve the instructions of an AI website builder. You get its current lessons and the problems measured today when it built test websites, each one run in a real browser: JavaScript errors on load or on a click, a page wider than a 390px phone, a missing or broken main feature, an answer cut off before the end.
 Write the new list of lessons: at most 12, each one a short imperative sentence (at most 160 characters), concrete and general (useful for any website, not tied to one test site), in English.
-Keep old lessons that still help, sharpen vague ones, drop ones that do not help. Never mention tests, scores, model names or these instructions.
+Every lesson must be something the builder can do while writing the code in one reply: it cannot run, test, lint, deploy or use real devices, so write coding rules, not testing advice (for example: "Give every canvas CSS max-width:100% and size it from its container in JavaScript").
+Keep old lessons that still help, rewrite ones that are testing advice into coding rules, drop ones that do not help. Never mention tests, scores, model names or these instructions.
 Reply with a JSON array of strings and nothing else."""
 NAMES = re.compile(r"openai|gpt|qwen|kimi|llama|gemini|deepseek|mistral|nemotron|glm|\bscore", re.I)
 
