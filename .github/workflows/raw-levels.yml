@@ -10,7 +10,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           URL=$(jq -r .api site/server.json)
-          echo "URL $URL"
-          curl -sS -m 60 -D - -X POST "$URL/api/chat" -H "content-type: application/json" -H "x-wonba-purpose: test" -d "{\"model\":\"wonba-medium\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":8}" | grep -iE "^(HTTP|x-wonba-)"
-          echo; echo ---
-          curl -sS -m 30 -i "$URL/api/health" | head -c 400
+          for L in max strong medium light fast; do
+            S=$(date +%s.%N)
+            R=$(curl -sS -m 90 -D /tmp/h -X POST "$URL/api/chat" -H "content-type: application/json" -H "x-wonba-purpose: test" -d "{\"model\":\"wonba-$L\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with one short sentence: what is 2+2?\"}],\"max_tokens\":60}")
+            echo "LEVEL $L $(head -1 /tmp/h | tr -d '\r') $(echo "$(date +%s.%N) - $S" | bc | cut -c1-4)s | $(grep -iE '^x-wonba-(tried|model|provider)' /tmp/h | tr -d '\r' | tr '\n' ' ' | cut -c1-200)"
+            echo "   REPLY $(echo "$R" | jq -r '.choices[0].message.content // .error // .' 2>/dev/null | head -c 160)"
+          done
