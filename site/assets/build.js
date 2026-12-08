@@ -125,7 +125,7 @@
   function parseReply(text, finish) {
     const res = { name: "", plan: [], summary: "", files: [], edits: [], deletes: [], cut: [] };
     text = String(text || "").replace(/\r\n/g, "\n").replace(/<think>[\s\S]*?<\/think>/g, "");
-    const H = /^[ \t]*={3,}[ \t]*(FILE|EDIT|DELETE)[ \t]*:[ \t]*([^\n=]+?)[ \t]*={3,}[ \t]*$/gm;
+    const H = /^[ \t]*(?:={2,}|#{1,4}|\*\*)[ \t]*(FILE|EDIT|DELETE)[ \t]*:?[ \t]*`?([\w./@-]+?)`?[ \t]*(?:={2,}|\*\*)?[ \t]*$/gm;
     const heads = [];
     let m;
     while ((m = H.exec(text))) heads.push({ kind: m[1], raw: m[2].trim().replace(/^[`"']|[`"']$/g, ""), at: m.index, body: H.lastIndex + 1 });
@@ -135,7 +135,7 @@
       const path = norm(h.raw);
       const stop = i + 1 < heads.length ? heads[i + 1].at : text.length;
       const seg = text.slice(Math.min(h.body, stop), stop);
-      const end = /^[ \t]*={3,}[ \t]*END[ \t]*={3,}[ \t]*$/m.exec(seg);
+      const end = /^[ \t]*={2,}[ \t]*END(?:[ \t]+(?:FILE|EDIT))?[ \t]*={2,}[ \t]*$/m.exec(seg);
       let body = end ? seg.slice(0, end.index) : seg;
       if (end) outside += seg.slice(end.index + end[0].length);
       else if (i === heads.length - 1) {

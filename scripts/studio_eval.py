@@ -94,8 +94,8 @@ class Api:
 
 
 # ---------------------------------------------------------------- reading the reply (the studio's own format)
-HEAD = re.compile(r"^[ \t]*={3,}[ \t]*(FILE|EDIT|DELETE)[ \t]*:[ \t]*([^\n=]+?)[ \t]*={3,}[ \t]*$", re.M)
-END = re.compile(r"^[ \t]*={3,}[ \t]*END[ \t]*={3,}[ \t]*$", re.M)
+HEAD = re.compile(r"^[ \t]*(?:={2,}|#{1,4}|\*\*)[ \t]*(FILE|EDIT|DELETE)[ \t]*:?[ \t]*`?([\w./@-]+?)`?[ \t]*(?:={2,}|\*\*)?[ \t]*$", re.M)
+END = re.compile(r"^[ \t]*={2,}[ \t]*END(?:[ \t]+(?:FILE|EDIT))?[ \t]*={2,}[ \t]*$", re.M)
 PATH = re.compile(r"^[\w.@-]+(/[\w.@-]+)*$")
 
 

@@ -297,6 +297,9 @@ class StudioTests(unittest.TestCase):
               out.a = [a.files.map(f => f.path + ':' + f.content), a.summary, a.cut];
               const c = S.parseReply("=== FILE: index.html ===\\n<p>half", "length");
               out.c = [c.cut, c.files.length];
+              // looser markers some models write: two equals signs, no colon, a heading
+              const l = S.parseReply("== FILE index.html ==\\n<p>a</p>\\n== END ==\\n### EDIT: style.css\\n<<<<<<< SEARCH\\na{}\\n=======\\nb{}\\n>>>>>>> REPLACE\\n=== END EDIT ===\\nSUMMARY: ok", "stop");
+              out.l = [l.files.map(f => f.path + ':' + f.content), l.edits.map(e => e.path + ':' + e.pairs.length), l.summary];
               // fenced code instead of blocks
               const f = S.parseReply("Here:\\n```html\\n<h1>x</h1>\\n```\\n```css\\nh1{}\\n```");
               out.f = f.files.map(x => x.path);
@@ -317,6 +320,7 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(r["a"][2], [])
             self.assertEqual(r["c"], [["index.html"], 1])
             self.assertEqual(r["f"], ["index.html", "style.css"])
+            self.assertEqual(r["l"], [["index.html:<p>a</p>"], ["style.css:1"], "ok"])
             self.assertEqual(r["e1"], "<div>\n    <p>new</p>\n</div>")
             self.assertIsNone(r["e2"])
             self.assertEqual(r["e3"], "a\nb {\n  color: green;\n}\nz")
