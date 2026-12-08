@@ -1,0 +1,73 @@
+# Builds the WONBA Android app (an APK you install directly) from the site, on a real Linux runner with the Android SDK.
+# The app bundles the site's pages (they open without internet) and talks to WONBA's server for answers.
+name: android
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Web assets for the app
+        run: |
+          mkdir -p /tmp/andr/www && cd /tmp/andr
+          cp -r "$GITHUB_WORKSPACE"/site/. www/
+          rm -f www/wonba-extension.zip
+          echo 'window.WONBA_API = "https://wonba-api.s11901963.workers.dev";' > www/config.js
+          echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=app.html"><script>location.replace("app.html")</script>' > www/index.html
+          # no service worker inside the app (the app is its own offline copy)
+          sed -i 's|navigator.serviceWorker.register("sw.js").catch(()=>{})|void 0|' www/app.html
+          grep -c 'WONBA_API' www/config.js
+      - name: Android project
+        run: |
+          cd /tmp/andr
+          npm init -y >/dev/null
+          npm i --silent @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          VER=$(python3 -c "import re;print(re.search(r'__version__ = \"([\d.]+)\"', open('$GITHUB_WORKSPACE/wonba/__init__.py').read()).group(1))")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then VER="${GITHUB_REF_NAME#v}"; fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          cat > capacitor.config.json <<JSON
+          {"appId":"app.wonba.mobile","appName":"WONBA","webDir":"www","server":{"androidScheme":"https"},"android":{"allowMixedContent":false}}
+          JSON
+          npx cap add android
+          npx cap sync android
+          # launcher icon from the site's icon (plain PNGs; the default adaptive icon is removed so these show)
+          pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os, shutil
+          src = Image.open(os.environ["GITHUB_WORKSPACE"] + "/site/assets/icon-512.png").convert("RGB")
+          base = "android/app/src/main/res"
+          for d, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+              for n in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  src.resize((px, px)).save(f"{base}/mipmap-{d}/{n}")
+          shutil.rmtree(f"{base}/mipmap-anydpi-v26", ignore_errors=True)
+          PY
+          sed -i "s/versionName \".*\"/versionName \"$VER\"/" android/app/build.gradle
+      - name: Build the APK
+        run: |
+          cd /tmp/andr/android
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          ./gradlew --no-daemon -q assembleDebug
+          mkdir -p /tmp/out
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/WONBA-Android.apk
+          ls -la /tmp/out
+      - name: Check the APK
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort | tail -1)
+          "$AAPT" dump badging /tmp/out/WONBA-Android.apk | grep -E "^package:|application-label:|launchable-activity|uses-permission" | head
+          unzip -l /tmp/out/WONBA-Android.apk | grep -E "assets/public/(app.html|wonba-app.js|config.js)"
+          unzip -p /tmp/out/WONBA-Android.apk assets/public/config.js | head -2
+          sha256sum /tmp/out/WONBA-Android.apk | tee /tmp/out/WONBA-Android.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WONBA-Android
+          path: /tmp/out/*
