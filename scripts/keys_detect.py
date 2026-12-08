@@ -85,6 +85,14 @@ def tiny_answer(canon, key):
         code, d = http("POST", f"{base}/models/{model}:generateContent", key, {"contents": [{"parts": [{"text": "Reply with one word: OK"}]}]}, google=True)
     else:
         code, d = http("POST", base + "/chat/completions", key, {"model": model, "messages": [{"role": "user", "content": "Reply with one word: OK"}], "max_tokens": 8})
+    if code == 404 and canon != "GOOGLE_API_KEY":      # the test model is gone for this account: list what it does have
+        lc, ld = http("GET", base + "/models", key)
+        ids = [m.get("id") for m in (ld.get("data") or []) if isinstance(m, dict) and m.get("id")] if isinstance(ld, dict) else []
+        print(f"MODELS {canon}: HTTP {lc} {len(ids)} ids: {', '.join(ids[:60])}")
+        pref = [i for i in ids if re.search(r"gpt-oss|llama|qwen|kimi|deepseek", i, re.I) and not re.search(r"guard|whisper|tts|embed|prompt", i, re.I)]
+        if pref:
+            code, d = http("POST", base + "/chat/completions", key, {"model": pref[0], "messages": [{"role": "user", "content": "Reply with one word: OK"}], "max_tokens": 8})
+            return code, ("OK via " + pref[0] if code == 200 else reason(d))
     return code, ("OK" if code == 200 else reason(d))
 
 
