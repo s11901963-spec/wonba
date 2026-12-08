@@ -76,6 +76,8 @@ export interface ChatOutcome {
   readonly resolvedModel: string;
   readonly ms: number;
   readonly error: string;
+  // the routes tried for this answer, by position and time only (never a model name): "1:413:0.4s 2:200:12.1s"
+  route?: string;
 }
 
 export interface Attempt {

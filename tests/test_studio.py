@@ -249,6 +249,10 @@ class StudioTests(unittest.TestCase):
               // an edit that only matches when indentation is ignored, and one that does not match at all
               out.e1 = S.replaceOnce("<div>\\n    <p>old</p>\\n</div>", "  <p>old</p>", "  <p>new</p>");
               out.e2 = S.replaceOnce("abc", "zzz", "y");
+              // nearly the same block (one line of four changed by the model): replaced in its one place
+              out.e3 = S.replaceOnce("a\\nb {\\n  color: red;\\n  margin: 0;\\n}\\nz", "b {\\n  color: blue;\\n  margin: 0;\\n}", "b {\\n  color: green;\\n}");
+              // two equally close places: left alone
+              out.e4 = S.replaceOnce("x\\n1\\ny\\nx\\n2\\ny", "x\\n3\\ny", "q");
               const ap = S.apply({"s.css": "a{}"}, { files: [], edits: [{ path: "s.css", pairs: [{ search: "nope", replace: "x" }] }], deletes: [], cut: [] });
               out.ap = ap.failed;
               out.paths = [S.norm("./css/../style.css"), S.norm("../etc/passwd"), S.norm("a b.html")];
@@ -261,6 +265,8 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(r["f"], ["index.html", "style.css"])
             self.assertEqual(r["e1"], "<div>\n    <p>new</p>\n</div>")
             self.assertIsNone(r["e2"])
+            self.assertEqual(r["e3"], "a\nb {\n  color: green;\n}\nz")
+            self.assertIsNone(r["e4"])
             self.assertEqual(r["ap"], ["s.css"])
             self.assertEqual(r["paths"], ["style.css", None, None])
             b.close()

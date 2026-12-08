@@ -78,6 +78,7 @@ function cors(req: Request, env: Env): Record<string, string> {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "authorization, content-type, x-owner-key",
     "Access-Control-Max-Age": "86400",
+    "Access-Control-Expose-Headers": "x-wonba-route",
     "Cache-Control": "no-store",
     Vary: "Origin",
   };
@@ -297,15 +298,19 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
   }
   let last: ChatOutcome | null = null;
   const cool = await cooling(env);
-  for (const m of rows.filter((r) => !cool.has(r.id))) {
+  const tried: string[] = [];
+  const note = (o: ChatOutcome): ChatOutcome => { o.route = tried.join(" "); return o; };
+  for (const [i, m] of rows.entries()) {
+    if (cool.has(m.id)) continue;
     last = await runModel(env, m, input);
     await noteHealth(env, m, last);
-    if (last.ok) return last;
+    tried.push(`${String(i + 1)}:${/^(?:http|models)_(\d+)$/u.exec(last.error)?.[1] ?? (last.ok ? "200" : last.error.slice(0, 12))}:${(last.ms / 1000).toFixed(1)}s`);
+    if (last.ok) return note(last);
   }
   if (input.search !== true && input.test !== true) {
     // rather an answer from a free open model than "busy" (a test run never spends the visitors' allocation)
     const spare = await lastResort(env, tier, input);
-    if (spare !== null) return spare;
+    if (spare !== null) { tried.push(`backup:${String(spare.status)}:${(spare.ms / 1000).toFixed(1)}s`); return note(spare); }
   }
   if (last === null && rows.length > 0) {
     // everything is resting after recent failures and there is no backup left: try the one that rests the shortest
@@ -313,9 +318,10 @@ async function routeChat(env: Env, tier: Tier, input: ChatInput): Promise<ChatOu
     if (m !== undefined) {
       last = await runModel(env, m, input);
       await noteHealth(env, m, last);
+      tried.push(`rest:${last.ok ? "200" : last.error.slice(0, 12)}:${(last.ms / 1000).toFixed(1)}s`);
     }
   }
-  return last;
+  return last === null ? null : note(last);
 }
 
 // For diagnosis: which routes of the level failed and with what (provider note, HTTP status, first words of the reason; no keys).
@@ -584,7 +590,9 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
       return r;
     }
   }
-  return reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);
+  const res = reply(req, env, out.ok ? 200 : out.status, out.ok ? { ...out.body, model: name } : out.body);
+  if (out.route !== undefined && out.route !== "") res.headers.set("x-wonba-route", out.route.slice(0, 300));
+  return res;
 }
 
 /* ---------------- websites from code: a page from the chat gets its own address ---------------- */

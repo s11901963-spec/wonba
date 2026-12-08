@@ -34,7 +34,12 @@ def main() -> int:
                     kind = "fix" if "PROBLEMS:" in last else "pick" if "THE USER SELECTED" in last else "change" if "CHANGE REQUEST" in last else "build" if "BUILD REQUEST" in last else "other"
                 except ValueError:
                     kind = "?"
-                report["requests"].append({"kind": kind, "status": r.status, "s": round(time.time() - starts.get(r.request, time.time()), 1)})
+                try:
+                    head = ((r.json().get("choices") or [{}])[0].get("message") or {}).get("content", "")[:1500]
+                except Exception:  # noqa: BLE001
+                    head = ""
+                report["requests"].append({"kind": kind, "status": r.status, "s": round(time.time() - starts.get(r.request, time.time()), 1),
+                                           "in_chars": len(r.request.post_data or ""), "route": r.headers.get("x-wonba-route", ""), "reply_head": head})
         pg.on("response", done)
         pg.goto(URL, wait_until="domcontentloaded")
         pg.wait_for_selector("#starters button", timeout=30000)

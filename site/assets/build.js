@@ -170,11 +170,25 @@
     while (sl.length && !sl[0].trim()) sl.shift();
     while (sl.length && !sl[sl.length - 1].trim()) sl.pop();
     if (!sl.length) return null;
-    outer: for (let i = 0; i + sl.length <= cl.length; i++) {
-      for (let j = 0; j < sl.length; j++) if (cl[i + j].trim() !== sl[j].trim()) continue outer;
+    const key = (x) => x.replace(/\s+/g, " ").trim(), sk = sl.map(key);
+    const put = (i) => {
       const have = (cl[i].match(/^\s*/) || [""])[0], had = (sl[0].match(/^\s*/) || [""])[0];
       const rep = replace.split("\n").map((l) => (l.startsWith(had) ? have + l.slice(had.length) : l));
       return [...cl.slice(0, i), ...(replace === "" ? [] : rep), ...cl.slice(i + sl.length)].join("\n");
+    };
+    outer: for (let i = 0; i + sl.length <= cl.length; i++) {           // the same lines, spaces aside
+      for (let j = 0; j < sl.length; j++) if (key(cl[i + j]) !== sk[j]) continue outer;
+      return put(i);
+    }
+    if (sl.length >= 3) {                                                  // nearly the same: 3 in 4 lines, same first and last, one place only
+      let best = -1, top = 0, ties = 0;
+      for (let i = 0; i + sl.length <= cl.length; i++) {
+        let same = 0;
+        for (let j = 0; j < sl.length; j++) if (key(cl[i + j]) === sk[j]) same++;
+        const sc = same / sl.length;
+        if (sc > top) { top = sc; best = i; ties = 0; } else if (sc === top && sc > 0) ties++;
+      }
+      if (best >= 0 && top >= 0.75 && !ties && key(cl[best]) === sk[0] && key(cl[best + sl.length - 1]) === sk[sl.length - 1]) return put(best);
     }
     return null;
   }
