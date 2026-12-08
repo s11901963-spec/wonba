@@ -228,6 +228,60 @@ class StudioTests(unittest.TestCase):
         self.assertNotIn("id", pubs[0])
         self.assertEqual(pubs[1]["id"], "abcdefghjk")                   # publishing again keeps the same address
 
+    def test_changes_read_only_the_files_they_need(self):
+        pad = "/* " + "x" * 26000 + " */"
+        big = BUILD.replace("body{font-family:sans-serif}", "body{font-family:sans-serif}\n" + pad)
+        asked = []
+
+        def answer(route):
+            body = json.loads(route.request.post_data or "{}")
+            last = body["messages"][-1]["content"]
+            asked.append(last)
+            if "BUILD REQUEST" in last:
+                text = big
+            elif "PROBLEMS:" in last:
+                text = FIX
+            elif "OUTLINE ONLY: about.html" in last and "الصفحة الثانية" in last:
+                text = "NEED: about.html"
+            elif "الصفحة الثانية" in last:
+                text = "PLAN:\n- x\n=== EDIT: about.html ===\n<<<<<<< SEARCH\n<p>مقهى صغير في الحي.</p>\n=======\n<p>مقهى صغير في حي النخيل.</p>\n>>>>>>> REPLACE\n=== END ===\nSUMMARY: عدلت."
+            else:
+                text = PICK
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(completion(text)))
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1300, "height": 850})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", answer)
+            pg = ctx.new_page()
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_selector("#starters button")
+            pg.fill("#prompt", "موقع")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 2 && !document.querySelector('#go').disabled", timeout=60000)
+            focus = pg.evaluate("""() => [WONBA_STUDIO.focusFiles('خلّ لون الأزرار أخضر'), WONBA_STUDIO.focusFiles('خلّ السلة تحفظ المنتجات في المتصفح'),
+                                         WONBA_STUDIO.focusFiles('غيّر العنوان في about.html')]""")
+            self.assertEqual(focus[0], ["index.html", "style.css"])
+            self.assertIn("script.js", focus[1])
+            self.assertIn("about.html", focus[2])
+            # a style change: the script and the other page go as an outline only
+            pg.fill("#prompt", "خلّ لون العنوان أخضر")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 3 && !document.querySelector('#go').disabled", timeout=30000)
+            last = asked[-1]
+            self.assertIn("=== OUTLINE ONLY: script.js ===", last)
+            self.assertNotIn("=== FILE: script.js ===", last)
+            self.assertIn("=== FILE: style.css ===", last)
+            # the model needs an outlined page: it says NEED and gets everything
+            n = len(asked)
+            pg.fill("#prompt", "غيّر وصف المقهى في الصفحة الثانية")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 4 && !document.querySelector('#go').disabled", timeout=30000)
+            self.assertEqual(len(asked) - n, 2)
+            self.assertIn("=== FILE: about.html ===", asked[-1])
+            self.assertIn("حي النخيل", pg.evaluate("() => WONBA_STUDIO.project.files['about.html']"))
+            b.close()
+
     def test_parser_and_edits(self):
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])

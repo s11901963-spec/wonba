@@ -262,15 +262,53 @@
     }
     return lines.slice(-10).join("\n");
   }
-  function messagesFor(request, pick, extra) {
+  /* a change reads the files it needs in full and the rest as an outline: a smaller request is answered faster and by more
+     routes; when the model needs an outlined file it says NEED and gets everything */
+  const BEHAVIOR = /(ضغط|سلة|السلة|احسب|حساب|فلتر|تصفية|بحث|ابحث|حفظ|يحفظ|تخزين|لعبة|اللعبة|نقاط|مؤقت|عداد|تفاعل|يشتغل|خطأ|خلل|صلح|أصلح|اصلح|إصلاح|بيانات|منتج|مشروب|عنصر|عناصر|قائمة|القائمة|نموذج|تحقق|إرسال|ارسال|واتساب|حركة|يتحرك|ليلي|داكن|click|cart|filter|search|save|storage|game|score|timer|bug|error|fix|data|form|valid|menu|dark|item)/iu;
+  const STOP = new Set(["هذا", "هذه", "الى", "إلى", "على", "عشان", "ابغى", "أبغى", "ابي", "أبي", "خلي", "خله", "اجعل", "سوي", "يكون", "تكون", "شوي", "مره", "مرة", "the", "and", "with", "make", "add", "change", "this", "that"]);
+  const words = (t) => [...new Set(String(t).toLowerCase().match(/[\p{L}\p{N}_-]{3,}/gu) || [])].filter((w) => !STOP.has(w)).slice(0, 40);
+  function outline(path, c) {
+    if (/\.html?$/i.test(path)) {
+      const d = new DOMParser().parseFromString(c, "text/html");
+      const heads = [...d.querySelectorAll("h1,h2,h3")].slice(0, 12).map((h) => h.tagName.toLowerCase() + ": " + h.textContent.trim().slice(0, 60));
+      return `title: ${d.title}\n${heads.join("\n")}\nids: ${[...d.querySelectorAll("[id]")].slice(0, 40).map((n) => "#" + n.id).join(" ")}`;
+    }
+    if (/\.js$/i.test(path)) return (c.match(/^\s*(?:async\s+)?function\s+[\w$]+|^\s*(?:const|let|var)\s+[\w$]+\s*=/gm) || []).slice(0, 60).map((x) => x.trim()).join("\n");
+    if (/\.css$/i.test(path)) return (c.match(/^[^{}@\n][^{}\n]{0,80}(?=\s*\{)/gm) || []).slice(0, 60).map((x) => x.trim()).join(", ");
+    return `(${c.split("\n").length} lines)`;
+  }
+  function focusFiles(request, pick) {
+    const paths = Object.keys(P.files), total = paths.reduce((n, p) => n + P.files[p].length, 0);
+    if (total <= 24_000 || paths.length <= 1) return null;
+    const want = new Set(), page = (pick && pick.page) || P.page || "index.html";
+    if (P.files[page] != null) want.add(page);
+    if (!pick && P.files["index.html"] != null) want.add("index.html");
+    for (const p of paths) if (/\.css$/i.test(p)) want.add(p);
+    const behave = BEHAVIOR.test(request), ws = words(request + " " + (pick ? `${pick.text} ${pick.sel}` : ""));
+    for (const p of paths) {
+      if (want.has(p)) continue;
+      const low = P.files[p].toLowerCase();
+      if ((/\.js$/i.test(p) && behave) || ws.filter((w) => low.includes(w)).length >= 2 || request.toLowerCase().includes(p.toLowerCase())) want.add(p);
+    }
+    return want.size >= paths.length ? null : order([...want]);
+  }
+  function messagesFor(request, pick, extra, full) {
     const has = Object.keys(P.files).length > 0, h = recent();
+    const focus = has && !full ? focusFiles(request, pick) : null;
     let u = "";
     if (h) u += "EARLIER IN THIS PROJECT:\n" + h + "\n\n";
-    if (has) u += `CURRENT PROJECT FILES (${Object.keys(P.files).length}):\n${dump(P.files)}\n`;
+    if (has && !focus) u += `CURRENT PROJECT FILES (${Object.keys(P.files).length}):\n${dump(P.files)}\n`;
+    if (focus) {
+      u += `CURRENT PROJECT FILES (${Object.keys(P.files).length}: ${focus.length} in full, the others as an outline):\n${dump(Object.fromEntries(focus.map((p) => [p, P.files[p]])))}`;
+      for (const p of order(Object.keys(P.files)).filter((x) => !focus.includes(x))) u += `=== OUTLINE ONLY: ${p} ===\n${outline(p, P.files[p])}\n=== END ===\n`;
+      u += "If your change needs a file that is shown only as an outline, reply with exactly one line, NEED: file1, file2, and nothing else.\n\n";
+    }
     if (pick) u += `THE USER SELECTED THIS ELEMENT IN THE PREVIEW (page ${pick.page}): selector \`${pick.sel}\`\n${pick.html}\nApply the request to this element and only what it needs.\n\n`;
     u += (has ? "CHANGE REQUEST: " : "BUILD REQUEST: ") + request;
     if (extra) u += "\n\n" + extra;
-    return [{ role: "system", content: system() }, { role: "user", content: u }];
+    const m = [{ role: "system", content: system() }, { role: "user", content: u }];
+    m.focus = focus;
+    return m;
   }
 
   /* ---------------- pages for the preview (the project's own css/js/svg put inside, the probe first) ---------------- */
@@ -461,7 +499,7 @@
     if (!request || busy) return;
     const pick = picked; clearPick();
     const level = $("#level").value; P.level = level; lvNow = level;
-    const msgs = messagesFor(request, pick);
+    let msgs = messagesFor(request, pick);
     P.thread.push({ r: "u", t: request, pick: pick ? { sel: pick.sel, text: pick.text } : null });
     renderThread(); save();
     ctrl = new AbortController(); setBusy(true);
@@ -470,6 +508,12 @@
       const first = !Object.keys(P.files).length;
       let reply = await callLevel(msgs);
       let res = parseReply(reply.text, reply.finish);
+      if (msgs.focus && !res.files.length && !res.edits.length && /^\s*NEED:/m.test(reply.text)) {
+        live.set("يحتاج ملفات أكثر، أرسلها كاملة…");
+        msgs = messagesFor(request, pick, null, true);
+        reply = await callLevel(msgs);
+        res = parseReply(reply.text, reply.finish);
+      }
       if (!res.files.length && !res.edits.length && !res.deletes.length) {
         live.set("الرد ما جاء بالشكل المطلوب، أطلبه مرة ثانية…");
         reply = await callLevel([...msgs, { role: "assistant", content: reply.text.slice(0, 3000) }, { role: "user", content: "Your reply had no file blocks. Reply again using ONLY the exact format: PLAN, then === FILE: ... === / === EDIT: ... === blocks, then SUMMARY." }]);
@@ -522,7 +566,7 @@
   }
   async function fixWith(list, auto) {
     const msgs = messagesFor("Fix these problems, found by running the site in a real browser. Change only what is needed and keep everything else as it is.", null,
-      "PROBLEMS:\n" + list.map((i) => "- " + i.en).join("\n"));
+      "PROBLEMS:\n" + list.map((i) => "- " + i.en).join("\n"), true);
     const r = await callLevel(msgs);
     const res = parseReply(r.text, r.finish);
     const a = apply(P.files, res);
@@ -927,5 +971,5 @@
     setBusy(false);
   })();
 
-  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, get project() { return P; } };
+  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, messagesFor, get project() { return P; } };
 })();
