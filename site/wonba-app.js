@@ -367,11 +367,26 @@ const card = el("div", "m ap"); card.append(el("strong", "", "⚠ موافقة �
 const row = el("div", "row"), y = el("button", "yes", tr("approve")), n = el("button", "no", tr("deny")); row.append(y, n); card.append(row);
 const dec = ok => eng("/api/approvals/" + req.id, { approve: ok, scope: "once" }).catch(e => say("✗ " + e.message, "t bad"));
 y.onclick = () => dec(true); n.onclick = () => dec(false); engCards.set("ap" + req.id, card); addMsg(card); show("chat"); }
+async function quickLink(btn) {   // the app shows a 4-digit code and asks for approval; no link to copy
+const base = "http://127.0.0.1:8765"; btn.disabled = true;
+const r = await fetch(base + "/api/pair/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+if (!r) throw new Error("ما وجدت تطبيق WONBA يعمل على هذا الجهاز. شغّله ثم أعد المحاولة (من الحاسب نفسه، لا من الجوال).");
+const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.error || "رفض التطبيق الطلب");
+say(`⚡ وافق داخل تطبيق WONBA على طلب الربط. الرمز يجب أن يكون ${j.code}`, "t");
+for (let i = 0; i < 90; i++) {
+await new Promise(s => setTimeout(s, 2000));
+const s = await fetch(base + "/api/pair/status?id=" + encodeURIComponent(j.id)).then(x => x.json()).catch(() => ({}));
+if (s.status === "approved" && s.token) { await connectEngine(`${base}/?token=${encodeURIComponent(s.token)}`); return; }
+if (s.status === "denied" || s.ok === false) throw new Error("رفضتَ الربط أو انتهت مهلته");
+}
+throw new Error("انتهت المهلة: لم توافق في التطبيق");
+}
 function connectUI() {
 const inp = el("input"); inp.placeholder = "http://127.0.0.1:8765/?token=..."; inp.className = "mono"; inp.style.cssText = "flex:1;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)";
 try { inp.value = localStorage.getItem("wonba-engine") || ""; } catch {}
 const b = el("button", "yes", tr("connect")); b.onclick = () => connectEngine(inp.value).catch(e => say("✗ " + e.message, "t bad"));
-$("#banner").replaceChildren(el("span", "", tr("connectLead")), inp, b);
+const q = el("button", "yes", "⚡ ربط سريع"); q.title = "يطلب موافقتك داخل تطبيق WONBA على هذا الجهاز"; q.onclick = () => quickLink(q).catch(e => { q.disabled = false; say("✗ " + e.message, "t bad"); });
+$("#banner").replaceChildren(el("span", "", "شغّل تطبيق WONBA ثم اضغط:"), q, el("span", "", " أو الصق الرابط: "), inp, b);
 }
 /* ---------------- model providers: the user's choice, no hidden provider ---------------- */
 const PRESETS = {

@@ -200,7 +200,10 @@ class _Handler(BaseHTTPRequestHandler):
                 if method != "GET":
                     return self._send(405, b"method not allowed", "text/plain")
                 return self._static(path)
-            if not self._token_ok(q):
+            if path.startswith("/api/pair/"):                    # quick link: no token yet, only the WONBA site, and the user decides in the app
+                if not self._remote_origin():
+                    return self._json(403, {"ok": False, "error": "only the WONBA site may ask to link"})
+            elif not self._token_ok(q):
                 return self._json(401, {"ok": False, "error": "missing or invalid token"})
             if method == "POST" and not self._origin_ok():
                 return self._json(403, {"ok": False, "error": "cross-origin request refused"})
@@ -474,6 +477,50 @@ def _setup_import(h, q, b):
     tier = str(b.get("tier") or "")
     _bg(lambda: m.embedded.import_url(source, tier, str(b.get("sha256") or "")))
     return {"ok": True, "started": True, "progress": "/api/setup"}
+
+
+PAIRS: dict = {}
+
+
+@route("GET", r"/api/pair/ping")
+def _pair_ping(h, q, b):
+    return {"ok": True, "wonba": True}
+
+
+@route("POST", r"/api/pair/request")
+def _pair_request(h, q, b):
+    """The site asks to be linked: the app shows an approval with a 4-digit code that the site shows too; only an approval
+    in the app releases the token, and only once."""
+    from ..core.risk import Assessment
+    origin = h._remote_origin()
+    now = time.time()
+    for k in [k for k, v in PAIRS.items() if now - v["t"] > 180]:
+        PAIRS.pop(k, None)
+    if any(v["status"] == "pending" for v in PAIRS.values()):
+        raise ValueError("a link request is already waiting in the app")
+    pid, code = secrets.token_hex(6), f"{secrets.randbelow(10000):04d}"
+    PAIRS[pid] = {"status": "pending", "t": now, "token": ""}
+    app, token = h.app, h.ui.token
+
+    def wait():
+        d = app.approvals.request("link_site", Assessment({"persistence"}, ["الموقع يطلب التحكم بهذا الجهاز"]),
+                                  f"ربط الموقع بجهازك — تأكد أن الرمز في الموقع هو {code}", {"origin": origin, "code": code}, "pair")
+        PAIRS[pid]["status"] = "approved" if d.approved else "denied"
+        if d.approved:
+            PAIRS[pid]["token"] = token
+    threading.Thread(target=wait, daemon=True).start()
+    return {"ok": True, "id": pid, "code": code}
+
+
+@route("GET", r"/api/pair/status")
+def _pair_status(h, q, b):
+    v = PAIRS.get((q.get("id") or [""])[0])
+    if v is None:
+        return {"ok": False, "error": "unknown or expired request", "_status": 404}
+    out = {"ok": True, "status": v["status"]}
+    if v["status"] == "approved" and v["token"]:
+        out["token"], v["token"] = v["token"], ""                  # handed over once
+    return out
 
 
 @route("POST", r"/api/setup/cloud")
