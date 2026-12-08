@@ -1,0 +1,33 @@
+# The live WONBA Studio with the real models (by hand): a build, a change, a change to a chosen element, publishing.
+# Pictures and the report are kept on the "shots" branch (studio/), so progress is shown with real pictures.
+name: studio-shot
+on:
+  workflow_dispatch:
+    inputs:
+      level: { description: "strong | medium | fast | max", default: "strong" }
+      ask: { description: "the first build", default: "" }
+permissions:
+  contents: write
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
+      - name: The live studio, step by step
+        env: { LEVEL: "${{ inputs.level }}", ASK: "${{ inputs.ask }}", OUT: "out" }
+        run: python scripts/studio_shot.py
+      - name: Keep the pictures on the shots branch
+        if: always()
+        run: |
+          ls out/* >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/keep && cp out/* /tmp/keep/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+          mkdir -p studio && rm -f studio/* && cp /tmp/keep/* studio/
+          git add studio && git commit -qm "Live studio pictures" && git push -q origin shots
