@@ -1,0 +1,270 @@
+"""WONBA Studio (site/build.html) in a real Chrome, with the WONBA server replaced by a stand-in that answers like a model:
+a first build that has a real script error on a click and a page wider than a phone, the studio's own check finding both
+and asking for a fix by itself, versions, undo, choosing an element, links between pages, storage in the sandbox, the
+code editor, and the project coming back after a reload."""
+import functools, http.server, json, os, re, shutil, threading, unittest
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent.parent / "site"
+CHROME = os.environ.get("WONBA_TEST_CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
+try:
+    from playwright.sync_api import sync_playwright
+except Exception:  # noqa: BLE001
+    sync_playwright = None
+
+INDEX = """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سنا</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1 id="title">مقهى سنا</h1>
+<nav><a id="toAbout" href="about.html">من نحن</a></nav>
+<div class="wide">قائمة المشروبات</div>
+<button id="add">أضف</button>
+<p id="count">0</p>
+<script src="script.js" defer></script>
+</body>
+</html>"""
+ABOUT = """<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>من نحن</title>
+<link rel="stylesheet" href="style.css"></head><body><h1>من نحن</h1><p>مقهى صغير في الحي.</p><a href="index.html">الرئيسية</a></body></html>"""
+BUILD = f"""NAME: cafe-sana
+PLAN:
+- واجهة رئيسية وقائمة
+- صفحة من نحن
+=== FILE: index.html ===
+{INDEX}
+=== END ===
+=== FILE: style.css ===
+body{{font-family:sans-serif}}
+.wide{{width:900px;background:#eee}}
+=== END ===
+=== FILE: script.js ===
+let n = Number(localStorage.getItem('n') || 0);
+document.getElementById('count').textContent = n;
+document.getElementById('add').addEventListener('click', () => {{ n++; localStorage.setItem('n', n); document.getElementById('count').textContent = n; document.getElementById('missing').textContent = 'x'; }});
+=== END ===
+=== FILE: about.html ===
+{ABOUT}
+=== END ===
+SUMMARY: بنيت موقع المقهى بصفحتين."""
+FIX = """PLAN:
+- إصلاح خطأ الزر وعرض الجوال
+=== EDIT: style.css ===
+<<<<<<< SEARCH
+.wide{width:900px;background:#eee}
+=======
+.wide{max-width:100%;background:#eee}
+>>>>>>> REPLACE
+=== END ===
+=== EDIT: script.js ===
+<<<<<<< SEARCH
+document.getElementById('missing').textContent = 'x';
+=======
+const m = document.getElementById('missing'); if (m) m.textContent = 'x';
+>>>>>>> REPLACE
+=== END ===
+SUMMARY: أصلحت خطأ الزر والعرض على الجوال."""
+PICK = """PLAN:
+- تلوين العنوان
+=== EDIT: style.css ===
+<<<<<<< SEARCH
+body{font-family:sans-serif}
+=======
+body{font-family:sans-serif}
+#title{color:green}
+>>>>>>> REPLACE
+=== END ===
+SUMMARY: لوّنت العنوان بالأخضر."""
+
+
+def completion(text):
+    return {"choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": "stop"}], "model": "wonba-strong"}
+
+
+@unittest.skipIf(sync_playwright is None or not CHROME, "playwright or Chrome not available")
+class StudioTests(unittest.TestCase):
+    def setUp(self):
+        h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(SITE))
+        h.log_message = lambda *a, **k: None
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}/build.html"
+        self.calls = []
+
+    def tearDown(self):
+        self.srv.shutdown()
+
+    def answer(self, route):
+        body = json.loads(route.request.post_data or "{}")
+        self.calls.append(body)
+        last = body["messages"][-1]["content"]
+        text = FIX if "PROBLEMS:" in last else PICK if "THE USER SELECTED THIS ELEMENT" in last else BUILD
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(completion(text)),
+                      headers={"access-control-allow-origin": "*"})
+
+    def test_build_check_fix_versions_pick_and_reload(self):
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1400, "height": 900})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", self.answer)
+            pg = ctx.new_page()
+            errors = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_selector("#starters button")
+            self.assertGreaterEqual(pg.locator("#starters button").count(), 6)
+
+            pg.fill("#prompt", "موقع لمقهى اسمه سنا")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => [...document.querySelectorAll('.msg.sys')].some(n => n.textContent.includes('أصلحت الملاحظات'))", timeout=60000)
+
+            # the first request: the builder's rules, a build request and a level, never a model name
+            first = self.calls[0]
+            self.assertEqual(first["model"], "wonba-strong")
+            self.assertIs(first["search"], False)
+            self.assertIn("=== FILE:", first["messages"][0]["content"])
+            self.assertIn("BUILD REQUEST:", first["messages"][-1]["content"])
+            # the studio's own check found the click error and the phone width, and asked for the fix by itself
+            fix = next(c for c in self.calls if "PROBLEMS:" in c["messages"][-1]["content"])
+            problems = fix["messages"][-1]["content"]
+            self.assertIn("when clicking", problems)
+            self.assertIn("missing", problems)
+            self.assertIn("wider than", problems)
+            self.assertIn("=== FILE: script.js ===", problems)       # the current files go with it
+            p = pg.evaluate("() => WONBA_STUDIO.project")
+            self.assertEqual(p["name"], "cafe-sana")
+            self.assertEqual(len(p["versions"]), 2)
+            self.assertIn("max-width:100%", p["files"]["style.css"])
+            self.assertIn("if (m) m.textContent", p["files"]["script.js"])
+            self.assertEqual(pg.locator("#health").inner_text().strip(), "✓ الفحص سليم")
+            # the only error so far is the built site's own click bug (inside the check's frame), which is now fixed
+            self.assertEqual(set(errors), {"Cannot set properties of null (setting 'textContent')"})
+            errors.clear()
+
+            # the preview runs: storage works inside the sandbox, a click counts
+            fr = pg.frame_locator("#preview")
+            fr.locator("#add").click()
+            fr.locator("#count").filter(has_text="1").wait_for(timeout=5000)
+            # a link to the project's own page opens that page in the preview
+            fr.locator("#toAbout").click()
+            pg.wait_for_function("() => document.querySelector('#pageName').textContent === 'about.html'", timeout=5000)
+            fr.locator("h1").filter(has_text="من نحن").wait_for(timeout=5000)
+            fr.locator("a").click()
+            pg.wait_for_function("() => document.querySelector('#pageName').textContent === 'index.html'", timeout=5000)
+
+            # choosing an element: the next request carries it
+            pg.click("#pickBtn")
+            pg.wait_for_timeout(300)
+            fr.locator("#title").click()
+            pg.wait_for_selector("#pickChip:not([hidden])", timeout=5000)
+            pg.fill("#prompt", "خلّه أخضر")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 3", timeout=30000)
+            pick = next(c for c in self.calls if "THE USER SELECTED THIS ELEMENT" in c["messages"][-1]["content"])
+            self.assertIn("#title", pick["messages"][-1]["content"])
+            self.assertIn("#title{color:green}", pg.evaluate("() => WONBA_STUDIO.project.files['style.css']"))
+
+            # undo and redo move between versions
+            pg.wait_for_function("() => !document.querySelector('#undo').disabled", timeout=30000)
+            pg.click("#undo")
+            self.assertNotIn("#title{color:green}", pg.evaluate("() => WONBA_STUDIO.project.files['style.css']"))
+            pg.click("#redo")
+            self.assertIn("#title{color:green}", pg.evaluate("() => WONBA_STUDIO.project.files['style.css']"))
+
+            # the code editor saves a manual change as a version
+            pg.click("[data-view=code]")
+            pg.click("#tree li:has-text('style.css')")
+            pg.locator("#code").press("End")
+            pg.locator("#code").type("\nh1{letter-spacing:1px}")
+            pg.click("#saveCode")
+            self.assertIn("letter-spacing", pg.evaluate("() => WONBA_STUDIO.project.files['style.css']"))
+            self.assertEqual(pg.evaluate("() => WONBA_STUDIO.project.versions.length"), 4)
+
+            # versions list and a reload: the project is still there
+            pg.click("[data-view=vers]")
+            self.assertEqual(pg.locator("#vers li").count(), 4)
+            pg.wait_for_timeout(800)
+            pg.reload(wait_until="domcontentloaded")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 4", timeout=10000)
+            self.assertEqual(pg.input_value("#pname"), "cafe-sana")
+            self.assertEqual(errors, [])
+            b.close()
+
+    def test_publish_whole_site_keeps_its_address(self):
+        pubs = []
+
+        def pages(route):
+            body = json.loads(route.request.post_data or "{}")
+            pubs.append(body)
+            route.fulfill(status=200, content_type="application/json", body=json.dumps({"id": "abcdefghjk", "url": "http://127.0.0.1:8787/p/abcdefghjk/"}))
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1300, "height": 850})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", self.answer)
+            ctx.route("http://127.0.0.1:8787/api/pages", pages)
+            pg = ctx.new_page()
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_selector("#starters button")
+            pg.fill("#prompt", "موقع")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 2 && !document.querySelector('#go').disabled", timeout=60000)
+            pg.click("#pubBtn")
+            pg.click("#pubWonba")
+            pg.wait_for_selector("#pubOut a", timeout=10000)
+            pg.click("#pubWonba")
+            pg.wait_for_function("() => document.querySelector('#pubOut').textContent.includes('منشور')", timeout=10000)
+            b.close()
+        self.assertEqual(len(pubs), 2)
+        self.assertEqual(sorted(pubs[0]["files"]), ["about.html", "index.html", "script.js", "style.css"])
+        self.assertIn("<style", pubs[0]["html"])                       # a one-page copy for older servers
+        self.assertNotIn("__WONBA_CFG", pubs[0]["html"])               # never the studio's probe
+        self.assertNotIn("id", pubs[0])
+        self.assertEqual(pubs[1]["id"], "abcdefghjk")                   # publishing again keeps the same address
+
+    def test_parser_and_edits(self):
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            pg = b.new_page()
+            pg.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_function("() => !!window.WONBA_STUDIO")
+            r = pg.evaluate("""() => {
+              const S = WONBA_STUDIO;
+              const out = {};
+              // a last block without END and a summary after it; a cut file when the answer stopped at the length limit
+              const a = S.parseReply("PLAN:\\n- x\\n=== FILE: a.html ===\\n<p>a</p>\\n=== FILE: b.css ===\\np{}\\nSUMMARY: done", "stop");
+              out.a = [a.files.map(f => f.path + ':' + f.content), a.summary, a.cut];
+              const c = S.parseReply("=== FILE: index.html ===\\n<p>half", "length");
+              out.c = [c.cut, c.files.length];
+              // fenced code instead of blocks
+              const f = S.parseReply("Here:\\n```html\\n<h1>x</h1>\\n```\\n```css\\nh1{}\\n```");
+              out.f = f.files.map(x => x.path);
+              // an edit that only matches when indentation is ignored, and one that does not match at all
+              out.e1 = S.replaceOnce("<div>\\n    <p>old</p>\\n</div>", "  <p>old</p>", "  <p>new</p>");
+              out.e2 = S.replaceOnce("abc", "zzz", "y");
+              const ap = S.apply({"s.css": "a{}"}, { files: [], edits: [{ path: "s.css", pairs: [{ search: "nope", replace: "x" }] }], deletes: [], cut: [] });
+              out.ap = ap.failed;
+              out.paths = [S.norm("./css/../style.css"), S.norm("../etc/passwd"), S.norm("a b.html")];
+              return out;
+            }""")
+            self.assertEqual(r["a"][0], ["a.html:<p>a</p>", "b.css:p{}"])
+            self.assertEqual(r["a"][1], "done")
+            self.assertEqual(r["a"][2], [])
+            self.assertEqual(r["c"], [["index.html"], 1])
+            self.assertEqual(r["f"], ["index.html", "style.css"])
+            self.assertEqual(r["e1"], "<div>\n    <p>new</p>\n</div>")
+            self.assertIsNone(r["e2"])
+            self.assertEqual(r["ap"], ["s.css"])
+            self.assertEqual(r["paths"], ["style.css", None, None])
+            b.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

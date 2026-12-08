@@ -51,6 +51,8 @@ export interface ChatInput {
   readonly search?: boolean | undefined;
   // a test or evaluation run (header x-wonba-purpose: test): never spends the visitors' free backup allocation
   readonly test?: boolean | undefined;
+  // how long one route may take: a whole website takes a slow route a minute or more (default TIMEOUT_MS)
+  readonly timeoutMs?: number | undefined;
 }
 
 export interface ErrorBody {
@@ -97,6 +99,7 @@ interface GeminiTarget {
   readonly baseUrl: string;
   readonly model: string;
   readonly key: string;
+  readonly timeoutMs?: number | undefined;
 }
 
 interface Picked {
@@ -219,7 +222,7 @@ async function callOpenAI(call: Call): Promise<ChatOutcome> {
     method: "POST",
     headers: { Authorization: `Bearer ${call.key}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(call.input.timeoutMs ?? TIMEOUT_MS),
   });
   const text = await res.text();
   if (!res.ok) {
@@ -704,7 +707,7 @@ function postGemini(target: GeminiTarget, body: string): Promise<Response> {
     method: "POST",
     headers: { "x-goog-api-key": target.key, "Content-Type": "application/json" },
     body,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(target.timeoutMs ?? TIMEOUT_MS),
   });
 }
 
@@ -720,14 +723,14 @@ async function callGemini(call: Call): Promise<ChatOutcome> {
     model = picked.model;
   }
   const body = JSON.stringify(toGemini(call.input));
-  let res = await postGemini({ baseUrl, model, key: call.key }, body);
+  let res = await postGemini({ baseUrl, model, key: call.key, timeoutMs: call.input.timeoutMs }, body);
   if (res.status === 404 && auto) {
     const repicked = await autoGeminiModel(call, baseUrl, true);
     if (repicked.status !== 200) {
       return failure(repicked.status, `models_${String(repicked.status)}`, { started: call.started, model: "auto" });
     }
     model = repicked.model;
-    res = await postGemini({ baseUrl, model, key: call.key }, body);
+    res = await postGemini({ baseUrl, model, key: call.key, timeoutMs: call.input.timeoutMs }, body);
   }
   const at = { started: call.started, model };
   const text = await res.text();

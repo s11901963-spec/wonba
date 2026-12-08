@@ -21,13 +21,14 @@ import m16 from "../migrations/0016_groq_real_models.sql";
 import m17 from "../migrations/0017_nvidia_real_models.sql";
 import m18 from "../migrations/0018_nvidia_priority.sql";
 import m19 from "../migrations/0019_max_speed_first.sql";
+import m20 from "../migrations/0020_page_files.sql";
 
 export type Param = string | number | null;
 type Mode = "first" | "all" | "run";
 interface Item { readonly text: string; readonly params: ReadonlyArray<Param> }
 
 const MIGRATIONS: ReadonlyArray<readonly [string, string]> = [
-  ["0001_init", m1], ["0002_levels", m2], ["0003_google_backups", m3], ["0004_free_flash_backup", m4], ["0005_flash_lite_free", m5], ["0006_pages", m6], ["0007_presence", m7], ["0008_ai_usage", m8], ["0009_model_health", m9], ["0010_openrouter_free", m10], ["0011_openrouter_fast_free", m11], ["0012_openrouter_kimi", m12], ["0013_backup_providers", m13], ["0014_more_providers", m14],  ["0015_groq_models", m15],  ["0016_groq_real_models", m16],  ["0017_nvidia_real_models", m17],  ["0018_nvidia_priority", m18],  ["0019_max_speed_first", m19],
+  ["0001_init", m1], ["0002_levels", m2], ["0003_google_backups", m3], ["0004_free_flash_backup", m4], ["0005_flash_lite_free", m5], ["0006_pages", m6], ["0007_presence", m7], ["0008_ai_usage", m8], ["0009_model_health", m9], ["0010_openrouter_free", m10], ["0011_openrouter_fast_free", m11], ["0012_openrouter_kimi", m12], ["0013_backup_providers", m13], ["0014_more_providers", m14],  ["0015_groq_models", m15],  ["0016_groq_real_models", m16],  ["0017_nvidia_real_models", m17],  ["0018_nvidia_priority", m18],  ["0019_max_speed_first", m19],  ["0020_page_files", m20],
 ];
 
 export function statements(text: string): string[] {

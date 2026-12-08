@@ -1,0 +1,195 @@
+/* WONBA Studio probe: runs first inside every preview of a site being built (and inside the daily self-test).
+   It keeps the page working in a sandboxed frame (storage and cookies in memory), reports real errors, lets the
+   user pick an element, follows links between the project's own pages, and in test mode presses the buttons to
+   find errors that only show on a click. Settings come from window.__WONBA_CFG. */
+(function () {
+  "use strict";
+  var cfg = window.__WONBA_CFG || {};
+  var post = function (m) { m.__wonba = 1; try { parent.postMessage(m, "*"); } catch (e) { /* no parent */ } };
+  var current = "";
+  var seen = {};
+  var count = 0;
+  function report(msg, where) {
+    msg = String(msg == null ? "" : msg).slice(0, 300);
+    if (!msg || /__wonba|ResizeObserver loop/.test(msg)) return;
+    var key = where + "|" + msg;
+    if (seen[key] || count > 40) return;
+    seen[key] = 1; count++;
+    post({ t: "err", msg: msg, where: where, on: current });
+  }
+
+  /* storage: a sandboxed frame may not use the real one; an in-memory one keeps the page running */
+  function memory(init, name) {
+    var data = {};
+    Object.keys(init || {}).forEach(function (k) { data[k] = String(init[k]); });
+    var sync = function () { if (cfg.sync && !cfg.test) post({ t: "ls", name: name, data: data }); };
+    return {
+      getItem: function (k) { k = String(k); return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function (k, v) { data[String(k)] = String(v); sync(); },
+      removeItem: function (k) { delete data[String(k)]; sync(); },
+      clear: function () { data = {}; sync(); },
+      key: function (i) { return Object.keys(data)[i] || null; },
+      get length() { return Object.keys(data).length; },
+    };
+  }
+  try { void window.localStorage.length; } catch (e) {
+    try {
+      Object.defineProperty(window, "localStorage", { value: memory(cfg.ls, "local"), configurable: true });
+      Object.defineProperty(window, "sessionStorage", { value: memory({}, "session"), configurable: true });
+    } catch (e2) { /* left as it is */ }
+  }
+  try { void document.cookie; } catch (e) {
+    var jar = {};
+    try {
+      Object.defineProperty(document, "cookie", { configurable: true,
+        get: function () { return Object.keys(jar).map(function (k) { return k + "=" + jar[k]; }).join("; "); },
+        set: function (v) { var p = String(v).split(";")[0], i = p.indexOf("="); if (i > 0) jar[p.slice(0, i).trim()] = p.slice(i + 1); } });
+    } catch (e2) { /* left as it is */ }
+  }
+
+  /* errors */
+  window.addEventListener("error", function (e) {
+    var t = e.target;
+    if (t && t !== window && t.tagName) {
+      var u = t.src || t.href || "";
+      if (u) report("تعذّر تحميل: " + u, "resource");
+      return;
+    }
+    report((e.message || "خطأ") + (e.lineno ? " (سطر " + e.lineno + ")" : ""), "script");
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    report("Promise: " + (r && r.message ? r.message : String(r)), "promise");
+  });
+  var ce = console.error;
+  console.error = function () {
+    var a = [].slice.call(arguments).map(function (x) { return x && x.message ? x.message : typeof x === "object" ? (function () { try { return JSON.stringify(x); } catch (e) { return String(x); } })() : String(x); });
+    report(a.join(" "), "console");
+    return ce.apply(console, arguments);
+  };
+
+  /* links between the project's own pages: the studio shows that page */
+  var local = function (h) { return h && !/^(https?:|mailto:|tel:|sms:|javascript:|data:|blob:|#|\/\/)/i.test(h); };
+  document.addEventListener("click", function (e) {
+    if (picking) return;
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var h = a.getAttribute("href");
+    if (local(h)) { e.preventDefault(); if (!cfg.test) post({ t: "nav", href: h.split("#")[0] || "index.html" }); }
+    else if (cfg.test && !/^#/.test(h || "")) e.preventDefault();
+  }, true);
+
+  if (cfg.test) {
+    window.alert = function () {};
+    window.confirm = function () { return true; };
+    window.prompt = function () { return ""; };
+    window.open = function () { return null; };
+    window.print = function () {};
+    document.addEventListener("submit", function (e) { e.preventDefault(); }, true);
+  }
+
+  /* what the page looks like once it has loaded */
+  function label(el) {
+    var t = (el.innerText || el.value || el.getAttribute("aria-label") || el.title || el.id || el.className || el.tagName || "").toString();
+    return t.replace(/\s+/g, " ").trim().slice(0, 40);
+  }
+  function selector(el) {
+    if (!el || el.nodeType !== 1) return "";
+    if (el.id) return "#" + (window.CSS && CSS.escape ? CSS.escape(el.id) : el.id);
+    var parts = [];
+    for (var e = el; e && e.nodeType === 1 && e !== document.documentElement && parts.length < 5; e = e.parentElement) {
+      if (e.id) { parts.unshift("#" + (window.CSS && CSS.escape ? CSS.escape(e.id) : e.id)); break; }
+      var s = e.tagName.toLowerCase();
+      var cls = [].slice.call(e.classList || []).filter(function (c) { return c.indexOf("__wonba") !== 0; }).slice(0, 2);
+      if (cls.length) s += "." + cls.map(function (c) { return window.CSS && CSS.escape ? CSS.escape(c) : c; }).join(".");
+      var p = e.parentElement;
+      if (p) {
+        var same = [].filter.call(p.children, function (x) { return x.tagName === e.tagName; });
+        if (same.length > 1) s += ":nth-of-type(" + (same.indexOf(e) + 1) + ")";
+      }
+      parts.unshift(s);
+      if (e === document.body) break;
+    }
+    return parts.join(" > ");
+  }
+  function wide() {
+    var out = [], w = document.documentElement.clientWidth;
+    var all = document.body ? document.body.getElementsByTagName("*") : [];
+    for (var i = 0; i < all.length && out.length < 4; i++) {
+      var r = all[i].getBoundingClientRect();
+      if (r.width > 0 && (r.right > w + 4 || r.left < -4) && getComputedStyle(all[i]).position !== "fixed") {
+        var parentWide = out.some(function (o) { return o.el.contains(all[i]); });
+        if (!parentWide) out.push({ el: all[i], sel: selector(all[i]), w: Math.round(r.width) });
+      }
+    }
+    return out.map(function (o) { return o.sel + " (" + o.w + "px)"; });
+  }
+  function visible(el) {
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+  }
+  function pressButtons(done) {
+    var list = [].slice.call(document.querySelectorAll("button, [role=button], input[type=button], input[type=submit], [onclick]"))
+      .filter(visible).slice(0, 14), i = 0, n = 0;
+    (function next() {
+      if (i >= list.length) { current = ""; done(n); return; }
+      var b = list[i++];
+      current = label(b);
+      try { b.click(); n++; } catch (e) { report(e.message, "click"); }
+      setTimeout(next, 120);
+    })();
+  }
+  function ready(clicked) {
+    var d = document.documentElement, b = document.body;
+    post({ t: "ready", sw: d.scrollWidth, iw: d.clientWidth || window.innerWidth, wide: d.scrollWidth > (d.clientWidth || window.innerWidth) + 4 ? wide() : [],
+      text: b ? (b.innerText || "").trim().length : 0, media: document.querySelectorAll("canvas,svg,img,video,iframe").length,
+      title: document.title, nodes: document.getElementsByTagName("*").length, clicked: clicked || 0 });
+  }
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      if (cfg.test && cfg.clicks) pressButtons(function (n) { setTimeout(function () { ready(n); }, 400); });
+      else ready(0);
+    }, cfg.wait || 700);
+  });
+
+  /* choosing an element: the user points at a part of the page and asks for a change to it */
+  var picking = false, box = null, over = null;
+  function frame() {
+    if (box) return box;
+    box = document.createElement("div");
+    box.className = "__wonba_pick";
+    box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #7c3aed;background:#7c3aed22;border-radius:4px;transition:all .06s;display:none";
+    document.documentElement.appendChild(box);
+    return box;
+  }
+  function move(e) {
+    if (!picking) return;
+    var el = e.target;
+    if (!el || el === box) return;
+    over = el;
+    var r = el.getBoundingClientRect(), f = frame();
+    f.style.display = "block";
+    f.style.left = r.left + "px"; f.style.top = r.top + "px"; f.style.width = r.width + "px"; f.style.height = r.height + "px";
+  }
+  function pick(e) {
+    if (!picking) return;
+    e.preventDefault(); e.stopPropagation();
+    var el = over || e.target;
+    var html = (el.outerHTML || "").replace(/\s+/g, " ").slice(0, 1200);
+    post({ t: "picked", sel: selector(el), tag: el.tagName ? el.tagName.toLowerCase() : "", text: label(el), html: html });
+    setPicking(false);
+  }
+  function setPicking(on) {
+    picking = !!on;
+    document.documentElement.style.cursor = on ? "crosshair" : "";
+    if (!on && box) box.style.display = "none";
+  }
+  document.addEventListener("mousemove", move, true);
+  document.addEventListener("click", pick, true);
+  window.addEventListener("message", function (e) {
+    var m = e.data || {};
+    if (m.__wonba !== 1) return;
+    if (m.t === "pick") setPicking(m.on);
+  });
+  window.addEventListener("keydown", function (e) { if (picking && e.key === "Escape") { setPicking(false); post({ t: "picked", cancel: true }); } }, true);
+})();

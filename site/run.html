@@ -1,0 +1,21 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>معاينة — WONBA</title><link rel="icon" href="assets/icon.png">
+<style>html,body{margin:0;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;display:block}p{font:16px system-ui;text-align:center;margin-top:30vh;color:#666}</style></head>
+<body><p id="wait">… يفتح المعاينة</p><iframe id="f" title="الموقع" sandbox="allow-scripts allow-forms allow-modals allow-popups" hidden></iframe>
+<script>
+/* A site from WONBA Studio, full size: its pages come from the studio window; the page runs sandboxed (it cannot reach
+   this site's storage), and links between its own pages switch the page here. */
+(function () {
+  var pages = null, f = document.getElementById("f");
+  function show(p) { if (!pages || pages[p] == null) return; f.srcdoc = pages[p]; history.replaceState(null, "", "#" + p); }
+  addEventListener("message", function (e) {
+    if (e.origin === location.origin && e.source === opener && e.data && e.data.pages) {
+      pages = e.data.pages; document.title = (e.data.title || "موقع") + " — WONBA";
+      document.getElementById("wait").remove(); f.hidden = false; show(e.data.start || "index.html");
+      return;
+    }
+    if (e.source === f.contentWindow && e.data && e.data.__wonba === 1 && e.data.t === "nav") show(String(e.data.href).replace(/^\.\//, ""));
+  });
+  if (opener) opener.postMessage("wonba-run-ready", location.origin);
+  else document.getElementById("wait").textContent = "افتح المعاينة من استوديو WONBA.";
+})();
+</script></body></html>

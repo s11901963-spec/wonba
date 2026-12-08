@@ -467,7 +467,9 @@ const chatBody = z.object({
   temperature: z.number().optional(),
   max_tokens: z.number().int().positive().max(32_768).optional(),
   search: z.union([z.boolean(), z.literal("auto")]).optional(),
+  long: z.boolean().optional(),           // a long answer (a whole website): each route may take up to LONG_ROUTE_MS
 });
+const LONG_ROUTE_MS = 100_000;
 
 const SEARCH_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
 // "ابحث / دوّر / فتّش / search / find / look up" in the last message: answer from a live Google search
@@ -560,7 +562,7 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
   let out: ChatOutcome | null;
   const test = (req.headers.get("x-wonba-purpose") ?? "").toLowerCase() === "test";
   const input: ChatInput = { messages: parsed.data.messages, tools: parsed.data.tools, temperature: parsed.data.temperature,
-    max_tokens: parsed.data.max_tokens, search: false, test };
+    max_tokens: parsed.data.max_tokens, search: false, test, timeoutMs: parsed.data.long === true ? LONG_ROUTE_MS : undefined };
   if (search) {
     out = await searchChat(env, tier, input, flat);
     // no searching model answered: a plain answer (the free backup included) beats "busy"
@@ -588,15 +590,46 @@ async function handleChat(req: Request, env: Env): Promise<Response> {
 /* ---------------- websites from code: a page from the chat gets its own address ---------------- */
 
 const PAGE_MAX = 400_000;
-const pageInput = z.object({ html: z.string().min(1).max(PAGE_MAX), title: z.string().max(120).optional(), id: z.string().regex(/^[a-z0-9]{10}$/u).optional() });
+const PAGE_PATH = /^[\w.@-]{1,80}(\/[\w.@-]{1,80}){0,4}$/u;
+const pageInput = z.object({
+  html: z.string().max(PAGE_MAX).optional(),
+  // a whole site: its files by path (index.html, about.html, style.css, ...), served at /p/<id>/<path>
+  files: z.record(z.string().regex(PAGE_PATH), z.string()).optional(),
+  title: z.string().max(120).optional(),
+  id: z.string().regex(/^[a-z0-9]{10}$/u).optional(),
+});
+const PAGE_TYPES: Readonly<Record<string, string>> = {
+  html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8", css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", json: "application/json; charset=utf-8",
+  svg: "image/svg+xml; charset=utf-8", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8",
+  xml: "application/xml; charset=utf-8", webmanifest: "application/manifest+json; charset=utf-8",
+};
+
+// The files of a site, or null when they are not a site that can be published (too many, too big, no home page, bad names).
+export function siteFiles(files: Readonly<Record<string, string>> | undefined): Record<string, string> | null {
+  if (files === undefined) return null;
+  const list = Object.entries(files);
+  if (list.length === 0 || list.length > 80 || files["index.html"] === undefined) return null;
+  let size = 0;
+  for (const [p, c] of list) {
+    if (p.split("/").some((part) => part === "." || part === "..")) return null;
+    size += p.length + c.length;
+  }
+  return size <= PAGE_MAX ? Object.fromEntries(list) : null;
+}
 
 async function publishPage(req: Request, env: Env): Promise<Response> {
   const parsed = pageInput.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail(req, env, 400, "الصفحة فاضية أو أكبر من 400 KB.");
+  const files = siteFiles(parsed.data.files);
+  if (parsed.data.files !== undefined && files === null) return fail(req, env, 400, "ملفات الموقع غير صالحة: يلزم index.html، و80 ملفاً بحد أقصى، و400 KB للكل.");
+  const html = files !== null ? files["index.html"] ?? "" : parsed.data.html ?? "";
+  if (html === "") return fail(req, env, 400, "الصفحة فاضية أو أكبر من 400 KB.");
   const caller = await identify(req, env);
   const daily = caller.kind === "anon" ? 10 : 100;
   if (tooFast(`pages:${caller.subject}`, daily, 86_400_000) && caller.kind !== "owner") return fail(req, env, 429, "وصلت لحد نشر الصفحات اليوم.");
-  const { html, title = "" } = parsed.data;
+  const title = parsed.data.title ?? "";
+  const stored = files === null ? "" : JSON.stringify(files);
   let id = parsed.data.id ?? "";
   if (id !== "") {                       // updating a page: only the one who made it
     const row = await env.DB.prepare("SELECT owner FROM pages WHERE id = ?").bind(id).first<{ owner: string }>();
@@ -604,26 +637,44 @@ async function publishPage(req: Request, env: Env): Promise<Response> {
   }
   if (id === "") {
     id = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
-    await env.DB.prepare("INSERT INTO pages (id, owner, title, html) VALUES (?, ?, ?, ?)").bind(id, caller.subject, title, html).run();
+    await env.DB.prepare("INSERT INTO pages (id, owner, title, html, files) VALUES (?, ?, ?, ?, ?)").bind(id, caller.subject, title, html, stored).run();
   } else {
-    await env.DB.prepare("UPDATE pages SET html = ?, title = ?, updated_at = datetime('now') WHERE id = ?").bind(html, title, id).run();
+    await env.DB.prepare("UPDATE pages SET html = ?, files = ?, title = ?, updated_at = datetime('now') WHERE id = ?").bind(html, stored, title, id).run();
   }
   const front = req.headers.get("x-wonba-front") ?? "";             // asked through the second address: its links use it too
   const base = /^https:\/\/[a-z0-9-]+\.pages\.dev$/u.test(front) ? front : new URL(req.url).origin;
-  return reply(req, env, 200, { id, url: `${base}/p/${id}` });
+  return reply(req, env, 200, { id, url: files === null ? `${base}/p/${id}` : `${base}/p/${id}/` });
 }
 
-async function servePage(env: Env, id: string): Promise<Response> {
-  const row = /^[a-z0-9]{10}$/u.test(id) ? await env.DB.prepare("SELECT html FROM pages WHERE id = ?").bind(id).first<{ html: string }>() : null;
-  if (row === null) return new Response("<!doctype html><meta charset=utf-8><title>غير موجودة</title><p style='font:18px system-ui;text-align:center;margin-top:20vh'>الصفحة غير موجودة.</p>", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+function pageNotFound(): Response {
+  return new Response("<!doctype html><meta charset=utf-8><title>غير موجودة</title><p style='font:18px system-ui;text-align:center;margin-top:20vh'>الصفحة غير موجودة.</p>", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+
+// rest: what follows /p/ in the address, as it was asked ("<id>", "<id>/", "<id>/about.html")
+async function servePage(env: Env, rest: string): Promise<Response> {
+  const slash = rest.indexOf("/");
+  const id = slash < 0 ? rest : rest.slice(0, slash);
+  const row = /^[a-z0-9]{10}$/u.test(id) ? await env.DB.prepare("SELECT html, files FROM pages WHERE id = ?").bind(id).first<{ html: string; files: string | null }>() : null;
+  if (row === null) return pageNotFound();
+  let body = row.html, type = PAGE_TYPES["html"] ?? "text/html";
+  if (row.files !== null && row.files !== "") {
+    // a whole site: its own address ends with "/" so the pages' relative links (style.css, about.html) work
+    if (slash < 0) return new Response(null, { status: 301, headers: { location: `/p/${id}/` } });
+    let path = decodeURIComponent(rest.slice(slash + 1));
+    if (path === "" || path.endsWith("/")) path += "index.html";
+    const files = JSON.parse(row.files) as Record<string, string>;
+    const hit = files[path] ?? (/\.[a-z0-9]+$/iu.test(path) ? undefined : files[`${path}.html`]);
+    if (hit === undefined) return pageNotFound();
+    const ext = (/\.([a-z0-9]+)$/iu.exec(path)?.[1] ?? "html").toLowerCase();
+    body = hit;
+    type = PAGE_TYPES[ext] ?? "text/plain; charset=utf-8";
+  } else if (slash >= 0 && rest.slice(slash + 1) !== "") {
+    return pageNotFound();
+  }
   // pages may keep data in the browser (a cart, a to-do list), but no form can send data away
-  return new Response(row.html, { headers: {
-    "content-type": "text/html; charset=utf-8",
-    "content-security-policy": "sandbox allow-scripts allow-same-origin allow-popups allow-modals; form-action 'none'",
-    "x-content-type-options": "nosniff",
-    "referrer-policy": "no-referrer",
-    "cache-control": "public, max-age=60",
-  } });
+  const headers: Record<string, string> = { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "public, max-age=60" };
+  if (type.startsWith("text/html") || type.startsWith("image/svg")) headers["content-security-policy"] = "sandbox allow-scripts allow-same-origin allow-popups allow-modals; form-action 'none'";
+  return new Response(body, { headers });
 }
 
 async function handleAuth(req: Request, env: Env, path: string): Promise<Response> {
@@ -864,7 +915,7 @@ export default {
         });
       }
       if (path === "/api/pages" && req.method === "POST") return await publishPage(req, env);
-      if (path.startsWith("/p/")) return await servePage(env, path.slice(3));
+      if (url.pathname.startsWith("/p/")) return await servePage(env, url.pathname.slice(3));
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);
       if (path.startsWith("/api/owner/")) return await handleOwner(req, env, path);
       return fail(req, env, 404, "غير موجود.");

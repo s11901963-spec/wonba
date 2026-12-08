@@ -1,28 +1,70 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/build.css"><title>ابنِ موقعك مع WONBA</title><meta name="description" content="اكتب وش تبي، وWONBA يبني الموقع: معاينة، ملف ZIP، ونشر على GitHub برابط مباشر."></head><body>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/build.css"><title>استوديو WONBA: ابنِ موقعك بالكلام</title><meta name="description" content="اكتب وش تبي، وWONBA يبني الموقع ويفحصه ويصلح أخطاءه بنفسه: معاينة حيّة، تعديل أي جزء بالضغط عليه، سجل نسخ، ونشر برابط."><meta name="theme-color" content="#0d0e1a"></head><body class="studio-page">
 <div id="site-header"></div>
-<main class="build wrap">
-  <section class="ask">
-    <h2>🏗️ ابنِ موقعك</h2>
-    <p class="sub">اكتب وش تبي، وWONBA يكتب الملفات. بعدها تشوفه، وتحمّله، أو تنشره على GitHub برابط.</p>
-    <textarea id="prompt" rows="3" placeholder="مثال: موقع لمقهى اسمه «سنا» فيه قائمة المشروبات والأسعار وزر واتساب للطلب"></textarea>
-    <div class="row"><button id="go" class="btn primary">ابنِ</button><button id="newp" class="btn">مشروع جديد</button><span id="status" class="sub"></span></div>
-  </section>
-  <section id="out" class="out hidden">
-    <div class="bar">
-      <strong id="pname"></strong>
+<div class="mtabs" role="tablist"><button data-pane="side" class="on">💬 المحادثة</button><button data-pane="stage">👁 المعاينة</button></div>
+<main class="studio" id="studio">
+  <aside class="side" id="side">
+    <div class="pbar">
+      <input id="pname" class="pname" aria-label="اسم المشروع" spellcheck="false" placeholder="مشروع جديد">
+      <button id="projBtn" class="ib" title="مشاريعي">🗂</button>
+      <button id="newBtn" class="ib" title="مشروع جديد">＋</button>
+    </div>
+    <div id="thread" class="thread" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <h2>🏗️ ابنِ موقعك بالكلام</h2>
+        <p>اكتب فكرتك، وWONBA يكتب الملفات، يشغّل الموقع، يفحصه، ويصلح أخطاءه بنفسه. بعدها اطلب أي تعديل، أو اضغط 🎯 واختر جزءاً من الصفحة وقل «غيّره».</p>
+        <div class="starters" id="starters"></div>
+      </div>
+    </div>
+    <form class="composer" id="composer">
+      <div id="pickChip" class="chip-pick" hidden><span id="pickText"></span><button type="button" id="pickClear" title="إلغاء الاختيار">✕</button></div>
+      <textarea id="prompt" rows="3" placeholder="مثال: موقع لمقهى اسمه «سنا» فيه قائمة المشروبات بالأسعار وزر واتساب للطلب"></textarea>
+      <div class="crow">
+        <select id="level" title="مستوى الذكاء"><option value="strong">🟣 قوي</option><option value="medium">🔵 متوسط</option><option value="fast">⚡ سريع</option><option value="max">🔥 ماكس</option></select>
+        <button type="button" id="enhance" class="ib" title="حسّن الوصف">✨</button>
+        <span class="sp"></span>
+        <button type="button" id="stop" class="btn sm" hidden>⏹ إيقاف</button>
+        <button id="go" class="btn primary sm">ابنِ ↵</button>
+      </div>
+    </form>
+  </aside>
+  <section class="stage" id="stage">
+    <div class="tbar">
+      <div class="seg" role="tablist"><button data-view="prev" class="on">👁 معاينة</button><button data-view="code">&lt;/&gt; الكود</button><button data-view="vers">🕘 النسخ</button></div>
+      <div class="seg dev" id="devs" title="حجم الشاشة"><button data-w="390" title="جوال">📱</button><button data-w="820" title="تابلت">📲</button><button data-w="0" class="on" title="كمبيوتر">🖥</button></div>
+      <button id="pickBtn" class="ib" title="اختر عنصراً من الصفحة وعدّله">🎯</button>
+      <button id="reload" class="ib" title="إعادة تشغيل المعاينة">↻</button>
+      <button id="openTab" class="ib" title="افتح في نافذة">↗</button>
       <span class="sp"></span>
-      <button id="zip" class="btn">⬇ ZIP</button>
-      <button id="gh" class="btn primary">🚀 نشر على GitHub</button>
+      <button id="undo" class="ib" title="تراجع">↶</button>
+      <button id="redo" class="ib" title="إعادة">↷</button>
+      <button id="zip" class="ib" title="تحميل ZIP">⬇</button>
+      <button id="pubBtn" class="btn primary sm">🚀 نشر</button>
     </div>
-    <div class="panes">
-      <iframe id="preview" title="معاينة" sandbox="allow-scripts allow-forms allow-modals"></iframe>
-      <div class="files"><ul id="flist"></ul><pre id="fview" dir="ltr"></pre></div>
+    <div class="addr"><span id="pageName">index.html</span><span id="health" class="health" hidden></span></div>
+    <div class="view" id="v-prev">
+      <div class="fwrap" id="fwrap"><iframe id="preview" title="معاينة الموقع" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+        <div class="empty" id="empty"><div>✦</div><p>المعاينة تظهر هنا بعد أول بناء</p></div>
+        <div class="busy" id="busy" hidden><div class="spin"></div><p id="busyText">يبني…</p></div>
+      </div>
+      <div id="issues" class="issues" hidden></div>
     </div>
-    <div id="ghbox" class="ghbox hidden">
-      <p class="sub">مرة وحدة: <a href="https://github.com/settings/tokens/new?scopes=repo&description=WONBA" target="_blank" rel="noreferrer">أنشئ مفتاح GitHub</a> (اختر المدة واضغط Generate)، وانسخه هنا. ينحفظ في متصفحك بس.</p>
-      <div class="row"><input id="ghtoken" type="password" dir="ltr" placeholder="ghp_..."><input id="ghrepo" dir="ltr" placeholder="اسم المستودع"><button id="ghgo" class="btn primary">نشر</button></div>
-      <div id="ghout" class="sub"></div>
+    <div class="view" id="v-code" hidden>
+      <div class="code">
+        <div class="tree"><ul id="tree"></ul><div class="trow"><button id="addFile" class="btn sm">＋ ملف</button><button id="delFile" class="btn sm">حذف</button></div></div>
+        <div class="editor" dir="ltr"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="الكود"></textarea></div>
+      </div>
+      <div class="erow"><span id="codeName" class="mono"></span><span class="sp"></span><span id="codeState" class="sub"></span><button id="saveCode" class="btn sm primary" disabled>حفظ وتشغيل</button></div>
     </div>
+    <div class="view" id="v-vers" hidden><ol id="vers" class="vers" reversed></ol></div>
   </section>
 </main>
-<div id="site-footer"></div><script src="config.js"></script><script src="assets/api-fallback.js"></script><script src="assets/ping.js"></script><script src="assets/site.js"></script><script src="assets/build.js"></script></body></html>
+<dialog id="projDlg" class="dlg"><form method="dialog"><h3>🗂 مشاريعي</h3><ul id="projList" class="plist"></ul><div class="row"><button class="btn">إغلاق</button></div></form></dialog>
+<dialog id="pubDlg" class="dlg"><form method="dialog">
+  <h3>🚀 نشر الموقع</h3>
+  <div class="pub"><h4>🌐 رابط WONBA</h4><p class="sub">رابط عام لموقعك بكل صفحاته، يتحدّث بنفس الرابط كلما نشرت من جديد.</p><button type="button" id="pubWonba" class="btn primary sm">انشر الآن</button><div id="pubOut" class="sub"></div></div>
+  <div class="pub"><h4>🐙 GitHub</h4><p class="sub">في مستودعك أنت، مع رابط GitHub Pages. مرة وحدة: <a href="https://github.com/settings/tokens/new?scopes=repo&description=WONBA" target="_blank" rel="noreferrer">أنشئ مفتاح GitHub</a> والصقه هنا. ينحفظ في متصفحك فقط.</p>
+    <div class="row"><input id="ghtoken" type="password" dir="ltr" placeholder="ghp_..." autocomplete="off"><input id="ghrepo" dir="ltr" placeholder="اسم المستودع"></div><button type="button" id="ghgo" class="btn sm">انشر على GitHub</button><div id="ghout" class="sub"></div></div>
+  <div class="row"><button class="btn">إغلاق</button></div>
+</form></dialog>
+<div id="toast" class="toast" hidden></div>
+<script src="config.js"></script><script src="assets/api-fallback.js"></script><script src="assets/ping.js"></script><script src="assets/site.js"></script><script src="assets/build.js"></script></body></html>
