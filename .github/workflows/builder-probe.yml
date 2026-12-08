@@ -1,0 +1,18 @@
+# Measures the website builder on the live server (by hand): real build requests per level and answer length.
+name: builder-probe
+on:
+  workflow_dispatch:
+    inputs:
+      settings: { description: "level:max_tokens list", default: "strong:24000,strong:7000,strong:0,max:12000,medium:6000,fast:2000" }
+      ask: { description: "the build request", default: "" }
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Real build requests
+        env: { SETTINGS: "${{ inputs.settings }}", ASK: "${{ inputs.ask }}", PYTHONUTF8: "1" }
+        run: python scripts/builder_probe.py
