@@ -1324,5 +1324,35 @@ $("#scGo").onclick = async () => {
 for (const [id, act] of [["#scPause", "pause"], ["#scResume", "resume"], ["#scStop", "stop"]])
   $(id).onclick = async () => { if (!need() || !sc.id) return; try { await eng(`/api/computer/${sc.id}/${act}`, {}); refresh(); } catch (e) { stat.textContent = "✗ " + e.message; } };
 })();
+/* ---------------- WONBA's own browser: open, read, click, type from the site (the engine's browser_* tools, same approvals) ---------------- */
+(() => {
+const st = $("#wbStatus"), els = $("#wbEls"); let timer = 0, last = "";
+const need = () => { if (!S.eng) { st.textContent = "✗ اربط محرك WONBA أولاً (☰ ← ربط المحرك)."; return false; } return true; };
+const tool = async (name, args) => { const j = await eng("/api/tool", { name, args: args || {} }); if (j.ok === false) throw new Error(j.error || j.status); return j.data || {}; };
+function show(d) {
+  if (!d || !d.url) return;
+  st.textContent = `${d.title || ""} — ${d.url}`; $("#wbText").textContent = (d.text || "").slice(0, 4000); els.replaceChildren();
+  for (const e of (d.elements || []).slice(0, 80)) {
+    const row = el("div", "bar"); row.append(el("span", "", `#${e.ref} ${e.tag || e.type || ""} ${String(e.text || e.name || e.placeholder || "").slice(0, 80)}`));
+    if (/input|textarea/i.test(e.tag || "") && !/password/i.test(e.type || "")) {
+      const i = el("input"); i.placeholder = "اكتب هنا"; i.style.cssText = "min-height:36px;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit";
+      const b = el("button", "", "كتابة"); b.onclick = () => run(() => tool("browser_type", { ref: e.ref, text: i.value })); row.append(i, b);
+    } else { const b = el("button", "", "اضغط"); b.onclick = () => run(() => tool("browser_click", { ref: e.ref })); row.append(b); }
+    els.append(row);
+  }
+}
+async function view() {
+  if (!S.eng) return;
+  try { const r = await fetch(S.eng.base + "/api/live/browser?ts=" + Date.now(), { headers: { "X-WONBA-Token": S.eng.token } });
+    if (!r.ok) { $("#wbShot").style.display = "none"; return; }
+    const u = URL.createObjectURL(await r.blob()); const im = $("#wbShot"); im.src = u; im.style.display = ""; if (last) URL.revokeObjectURL(last); last = u;
+  } catch { /* the engine is busy */ }
+}
+async function run(f) { if (!need()) return; st.textContent = "… ينفّذ (قد يطلب موافقتك)"; try { show(await f()); } catch (e) { st.textContent = "✗ " + e.message; } view(); }
+$("#wbGo").onclick = () => { const u = $("#wbUrl").value.trim(); if (u) run(() => tool("browser_open", { url: /^https?:\/\//.test(u) ? u : "https://" + u })); if (!timer) timer = setInterval(view, 2500); };
+$("#wbRead").onclick = () => run(() => tool("browser_read"));
+$("#wbBack").onclick = () => run(() => tool("browser_back"));
+$("#wbClose").onclick = async () => { if (!need()) return; try { await tool("browser_close"); } catch (e) { st.textContent = "✗ " + e.message; return; } st.textContent = "أُغلق المتصفح"; els.replaceChildren(); $("#wbShot").style.display = "none"; clearInterval(timer); timer = 0; };
+})();
 boot();
 }

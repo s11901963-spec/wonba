@@ -1170,3 +1170,28 @@ $("#btn-keys").onclick = async () => {
   setInterval(refreshStatus, 5000);
   document.body.dataset.ready = "1";
 })();
+
+// WONBA's own browser from a panel: the same browser_* tools, risk checks and approvals as the assistant
+(() => {
+  const st = $("#wb-status"), els = $("#wb-els");
+  if (!st) return;
+  const tool = async (name, args) => { const j = await api("POST", "/api/tool", { name, args: args || {} }); if (j.ok === false) throw new Error(j.error || j.status); return j.data || {}; };
+  function show(d) {
+    if (!d || !d.url) return;
+    st.textContent = (d.title || "") + " — " + d.url; $("#wb-text").textContent = (d.text || "").slice(0, 3000); els.replaceChildren();
+    for (const e of (d.elements || []).slice(0, 60)) {
+      const row = document.createElement("div"); row.className = "toolbar";
+      const t = document.createElement("span"); t.className = "small"; t.textContent = `#${e.ref} ${String(e.text || e.name || e.placeholder || e.tag || "").slice(0, 60)}`; row.append(t);
+      if (/input|textarea/i.test(e.tag || "") && !/password/i.test(e.type || "")) {
+        const i = document.createElement("input"); i.placeholder = "اكتب"; const b = document.createElement("button"); b.textContent = "كتابة";
+        b.onclick = () => run(() => tool("browser_type", { ref: e.ref, text: i.value })); row.append(i, b);
+      } else { const b = document.createElement("button"); b.textContent = "اضغط"; b.onclick = () => run(() => tool("browser_click", { ref: e.ref })); row.append(b); }
+      els.append(row);
+    }
+  }
+  async function run(f) { st.textContent = "… ينفّذ (قد يطلب موافقتك)"; try { show(await f()); } catch (e) { st.textContent = "✗ " + e.message; } }
+  $("#wb-go").onclick = () => { const u = $("#wb-url").value.trim(); if (u) run(() => tool("browser_open", { url: /^https?:\/\//.test(u) ? u : "https://" + u })); };
+  $("#wb-read").onclick = () => run(() => tool("browser_read"));
+  $("#wb-back").onclick = () => run(() => tool("browser_back"));
+  $("#wb-close").onclick = async () => { try { await tool("browser_close"); st.textContent = "أُغلق المتصفح"; els.replaceChildren(); } catch (e) { st.textContent = "✗ " + e.message; } };
+})();
