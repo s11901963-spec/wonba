@@ -1,19 +1,19 @@
 {
  "about": "What WONBA's website builder has learned from its daily self-tests. Written by the daily self-evolution run; a lesson is kept only when the measured score went up.",
- "updated": "2026-12-08",
+ "updated": "2026-12-09",
  "lessons": [
   "Validate all JavaScript syntax and avoid stray characters before deployment.",
-  "Test that every interactive element runs without runtime errors on page load and on user actions.",
-  "Ensure that core functionality (e.g., calculations, form handling) produces expected output for valid inputs.",
-  "Verify that all script files are fully included and not truncated; check file integrity.",
+  "Attach error handlers to all interactive elements to catch runtime errors.",
+  "Write pure functions for core calculations and validate inputs before processing.",
+  "Load scripts via module imports or defer with integrity hashes to guarantee full inclusion.",
   "After a successful form submission, display a clear confirmation or success message.",
-  "Use responsive design so content fits within a 390 px width on small phones.",
-  "Set max-width or use flexible layouts (flexbox, CSS grid) for charts and large elements.",
+  "Set viewport meta tag and use fluid layouts with max-width 100% for responsiveness.",
+  "Add touch-action CSS and ensure click targets are at least 48px for touch devices.",
+  "Use strict mode, avoid globals, and follow consistent style to prevent syntax errors.",
+  "Wrap async operations in try/catch and show user-friendly error messages.",
   "Include appropriate fallback content for browsers that may block or fail to load scripts.",
   "Keep all user‑facing text complete; avoid cutting off strings or HTML fragments.",
-  "Test on actual mobile devices or emulators for proper touch interaction and viewport scaling.",
-  "Lint and minify JavaScript early to catch syntax errors and reduce runtime issues.",
-  "Provide graceful error handling and user feedback for unexpected failures."
+  "Render calculation results immediately after computation and handle empty states."
  ],
  "history": [
   {
@@ -53,6 +53,44 @@
    "score": 91.7,
    "note": "the new lessons scored higher: adopted",
    "minutes": 19.4
+  },
+  {
+   "date": "2026-12-09",
+   "base": 94.3,
+   "cand": 100.0,
+   "adopted": true,
+   "lessons": 12,
+   "wins": 3,
+   "losses": 0,
+   "tasks": {
+    "todo": [
+     100.0,
+     100
+    ],
+    "cafe": [
+     100.0,
+     100
+    ],
+    "snake": [
+     100.0,
+     100
+    ],
+    "loan": [
+     90.0,
+     100
+    ],
+    "agency": [
+     96.0,
+     100
+    ],
+    "dashboard": [
+     80.0,
+     100
+    ]
+   },
+   "score": 100.0,
+   "note": "the new lessons scored higher: adopted",
+   "minutes": 20.3
   }
  ]
 }
