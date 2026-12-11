@@ -1,6 +1,6 @@
 {
  "about": "What WONBA's website builder has learned from its daily self-tests. Written by the daily self-evolution run; a lesson is kept only when the measured score went up.",
- "updated": "2026-12-10",
+ "updated": "2026-12-11",
  "lessons": [
   "Display a clear success message after valid form submission.",
   "Maintain viewport meta tag and use fluid layouts with max-width:100% for responsiveness.",
@@ -127,6 +127,44 @@
    "score": 97.0,
    "note": "the new lessons scored higher: adopted",
    "minutes": 13.1
+  },
+  {
+   "date": "2026-12-11",
+   "base": 95.8,
+   "cand": 92.0,
+   "adopted": false,
+   "lessons": 10,
+   "wins": 2,
+   "losses": 1,
+   "tasks": {
+    "todo": [
+     100.0,
+     100
+    ],
+    "cafe": [
+     100.0,
+     60
+    ],
+    "snake": [
+     90.0,
+     100
+    ],
+    "loan": [
+     100.0,
+     100
+    ],
+    "agency": [
+     92.0,
+     92
+    ],
+    "dashboard": [
+     92.5,
+     100
+    ]
+   },
+   "score": 95.8,
+   "note": "kept the old lessons (not better by 3 points with as many wins as losses)",
+   "minutes": 19.7
   }
  ]
 }
