@@ -350,5 +350,58 @@ class StudioTests(unittest.TestCase):
             self.assertIn("app.js", ph[0]["en"])
             b.close()
 
+    def test_pages_move_like_on_a_real_server(self):
+        head = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t}</title></head><body>'
+        index = head.format(t="Home") + ('<h1>Home</h1><p id="seen"></p><button id="go">open 7</button><a id="nine" href="detail.html?id=9">nine</a>'
+                 '<script>document.getElementById("seen").textContent = "seen:" + (localStorage.getItem("seen") || "none");'
+                 'document.getElementById("go").onclick = () => { location.href = "/detail.html?id=7"; };</script></body></html>')
+        detail = head.format(t="Detail") + ('<h1>Detail</h1><p id="id"></p><p id="origin"></p><p id="path"></p><a id="home" href="/">home</a>'
+                  '<script>const id = new URLSearchParams(window.location.search).get("id"); document.getElementById("id").textContent = "id:" + id;'
+                  'document.getElementById("origin").textContent = new URL("/api/x", location.href).origin;'
+                  'document.getElementById("path").textContent = location.pathname; localStorage.setItem("seen", id);</script></body></html>')
+        guard = head.format(t="Guard") + '<h1>Guard</h1><script>location.replace("index.html");</script></body></html>'
+        build = "NAME: moves\nPLAN:\n- pages\n" + "".join(f"=== FILE: {n} ===\n{c}\n=== END ===\n" for n, c in (("index.html", index), ("detail.html", detail), ("guard.html", guard))) + "SUMMARY: done."
+        asked = []
+
+        def answer(route):
+            asked.append(json.loads(route.request.post_data or "{}")["messages"][-1]["content"])
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(completion(build)))
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1300, "height": 850})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", answer)
+            pg = ctx.new_page()
+            errors = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_selector("#starters button")
+            pg.fill("#prompt", "pages")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length >= 1 && !document.querySelector('#go').disabled", timeout=60000)
+            pg.wait_for_timeout(500)
+            # the check: a page that redirects on load is not reported as one that never finished loading
+            self.assertFalse(any("did not finish loading" in a for a in asked), asked[-1][-600:] if asked else "")
+            self.assertNotIn("9", pg.inner_text("#health"))
+            fr = pg.frame_locator("#preview")
+            fr.locator("#seen").filter(has_text="seen:none").wait_for(timeout=10000)
+            # a move by the script to an address that starts with "/" and has a query string
+            fr.locator("#go").click()
+            pg.wait_for_function("() => document.querySelector('#pageName').textContent === 'detail.html?id=7'", timeout=10000)
+            fr.locator("#id").filter(has_text="id:7").wait_for(timeout=10000)
+            self.assertEqual(fr.locator("#origin").inner_text(), "https://app.local")
+            self.assertEqual(fr.locator("#path").inner_text(), "/detail.html")
+            # "/" is the app's home; what the detail page saved is there on the home page
+            fr.locator("#home").click()
+            pg.wait_for_function("() => document.querySelector('#pageName').textContent === 'index.html'", timeout=10000)
+            fr.locator("#seen").filter(has_text="seen:7").wait_for(timeout=10000)
+            # a link with a query string
+            fr.locator("#nine").click()
+            fr.locator("#id").filter(has_text="id:9").wait_for(timeout=10000)
+            self.assertEqual(pg.inner_text("#pageName"), "detail.html?id=9")
+            self.assertEqual(errors, [])
+            b.close()
+
+
 if __name__ == "__main__":
     unittest.main()

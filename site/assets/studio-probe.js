@@ -19,11 +19,18 @@
     post({ t: "err", msg: msg, where: where, on: current });
   }
 
-  /* storage: a sandboxed frame may not use the real one; an in-memory one keeps the page running */
+  /* storage: a sandboxed frame may not use the real one; an in-memory one keeps the page running, and it moves with the
+     frame from page to page (window.name stays with the frame), so a cart filled on one page is there on the next */
+  var NAME = "__wonba_store__:", kept = null;
+  try { if (String(window.name).indexOf(NAME) === 0) kept = JSON.parse(String(window.name).slice(NAME.length)); } catch (e) { kept = null; }
+  kept = kept && typeof kept === "object" ? kept : {};
+  var stores = {};
+  var keep = function () { try { window.name = NAME + JSON.stringify(stores); } catch (e) { /* too big or blocked */ } };
   function memory(init, name) {
     var data = {};
     Object.keys(init || {}).forEach(function (k) { data[k] = String(init[k]); });
-    var sync = function () { if (cfg.sync && !cfg.test) post({ t: "ls", name: name, data: data }); };
+    stores[name] = data;
+    var sync = function () { stores[name] = data; keep(); if (cfg.sync && !cfg.test && name === "local") post({ t: "ls", name: name, data: data }); };
     return {
       getItem: function (k) { k = String(k); return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
       setItem: function (k, v) { data[String(k)] = String(v); sync(); },
@@ -35,8 +42,9 @@
   }
   try { void window.localStorage.length; } catch (e) {
     try {
-      Object.defineProperty(window, "localStorage", { value: memory(cfg.ls, "local"), configurable: true });
-      Object.defineProperty(window, "sessionStorage", { value: memory({}, "session"), configurable: true });
+      Object.defineProperty(window, "localStorage", { value: memory(kept.local || cfg.ls, "local"), configurable: true });
+      Object.defineProperty(window, "sessionStorage", { value: memory(kept.session || {}, "session"), configurable: true });
+      keep();
     } catch (e2) { /* left as it is */ }
   }
   try { void document.cookie; } catch (e) {
@@ -48,6 +56,22 @@
     } catch (e2) { /* left as it is */ }
   }
 
+  /* the project's own data files (data.json, notes.txt) fetched by the page come from the project */
+  var assets = cfg.assets || {};
+  var assetOf = function (u) {
+    if (!Object.keys(assets).length) return null;
+    var s = String(u == null ? "" : u), p;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(s)) { try { var x = new URL(s); if (x.host !== "app.local") return null; p = x.pathname; } catch (e) { return null; } } else p = s;
+    p = String(p).split(/[?#]/)[0];
+    p = p.replace(/^(\.\.?\/)+/, "").replace(/^\/+/, "");
+    if (!Object.prototype.hasOwnProperty.call(assets, p)) return null;
+    var type = /\.json$/i.test(p) ? "application/json" : /\.svg$/i.test(p) ? "image/svg+xml" : /\.csv$/i.test(p) ? "text/csv" : "text/plain";
+    return new Response(assets[p], { status: 200, headers: { "content-type": type + "; charset=utf-8" } });
+  };
+  if (!cfg.server && Object.keys(assets).length) {
+    var plainFetch = window.fetch;
+    window.fetch = function (input) { var a = assetOf(typeof Request !== "undefined" && input instanceof Request ? input.url : input); return a ? Promise.resolve(a) : plainFetch.apply(this, arguments); };
+  }
   /* a full-stack app: its requests to /api/... go to its own server, which runs inside the studio */
   if (cfg.server) {
     var calls = {}, callSeq = 0, realFetch = window.fetch;
@@ -56,8 +80,8 @@
       u = String(u == null ? "" : u).trim();
       var path;
       if (/^[a-z][a-z0-9+.-]*:/i.test(u) || /^\/\//.test(u)) {
-        try { var x = new URL(u, base || undefined); if (!base || x.host !== base.host) return null; path = x.pathname + x.search; } catch (e) { return null; }
-      } else path = "/" + u.replace(/^(\.\.?\/)+/, "").replace(/^\/+/, "");
+        try { var x = new URL(u, base || undefined); if (x.host !== "app.local" && (!base || x.host !== base.host)) return null; path = x.pathname + x.search; } catch (e) { return null; }
+      } else path = "/" + u.replace(/^null(?=\/)/, "").replace(/^(\.\.?\/)+/, "").replace(/^\/+/, "");
       return /^\/api(\/|\?|$)/.test(path) ? path : null;
     };
     var headersOf = function (h) {
@@ -79,6 +103,8 @@
     };
     window.fetch = function (input, init) {
       var isReq = typeof Request !== "undefined" && input instanceof Request;
+      var asset = assetOf(isReq ? input.url : input);
+      if (asset) return Promise.resolve(asset);
       var path = apiPath(isReq ? input.url : input);
       if (!path) return realFetch.apply(this, arguments);
       init = init || {};
@@ -126,16 +152,74 @@
     return ce.apply(console, arguments);
   };
 
-  /* links between the project's own pages: the studio shows that page */
+  /* moving between the project's own pages: a link, or a move by the page's script (location.href = "login.html",
+     location.replace("/cart.html?id=3")), shows that page of the project in the studio, with its query string. In the
+     self-test the page stays where it is. An address that starts with "/" is the app's root. */
   var local = function (h) { return h && !/^(https?:|mailto:|tel:|sms:|javascript:|data:|blob:|#|\/\/)/i.test(h); };
+  var siteDir = (function () { try { return new URL(".", document.baseURI).pathname; } catch (e) { return "/"; } })();
+  function pageOf(url) {                       // an address of this app, as the project's page and query (or null)
+    var u;
+    try { u = new URL(url, document.baseURI); } catch (e) { return null; }
+    var p;
+    if (u.host === "app.local") p = u.pathname.replace(/^\/+/, "");
+    else if (u.protocol !== location.protocol && !/^about:/.test(location.href)) return null;
+    else {
+      var here = (function () { try { return new URL(document.baseURI); } catch (e) { return null; } })();
+      if (!here || u.host !== here.host) return null;
+      p = u.pathname.indexOf(siteDir) === 0 ? u.pathname.slice(siteDir.length) : u.pathname.replace(/^\/+/, "");
+    }
+    if (/^api(\/|$)/.test(p)) return null;
+    return { page: p || "index.html", search: u.search };
+  }
+  function go(to) { if (!cfg.test) post({ t: "nav", href: to.page + to.search }); }
   document.addEventListener("click", function (e) {
     if (picking) return;
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a) return;
     var h = a.getAttribute("href");
-    if (local(h)) { e.preventDefault(); if (!cfg.test) post({ t: "nav", href: h.split("#")[0] || "index.html" }); }
-    else if (cfg.test && !/^#/.test(h || "")) e.preventDefault();
+    if (/^#/.test(h || "")) return;
+    var to = local(h) || /^https?:\/\/app\.local\//i.test(h) ? pageOf(h) : null;
+    if (to) { e.preventDefault(); go(to); }
+    else if (cfg.test) e.preventDefault();
   }, true);
+  if (window.navigation && typeof navigation.addEventListener === "function") {
+    navigation.addEventListener("navigate", function (e) {
+      if (!e.cancelable || e.hashChange || e.downloadRequest) return;
+      var to = pageOf(e.destination.url);
+      if (!to && !cfg.test) return;
+      e.preventDefault();                       // the frame never leaves the studio for another address
+      if (to) setTimeout(function () { go(to); }, 0);
+    });
+  }
+  /* a move made by the page's script: a page of the project opens in the studio; another site opens as usual
+     (in the self-test the page stays where it is) */
+  function moveTo(v) {
+    var to = pageOf(String(v));
+    if (to) go(to);
+    else if (!cfg.test) location.href = v;
+  }
+  /* a form sent with GET to one of the project's pages (a search box with action="results.html") */
+  window.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (e.defaultPrevented || !f || (f.method || "get").toLowerCase() !== "get") return;
+    var to = pageOf(f.getAttribute("action") || (cfg.page || "index.html"));
+    if (!to) return;
+    e.preventDefault();
+    var q = new URLSearchParams(new FormData(f)).toString();
+    go({ page: to.page, search: q ? "?" + q : "" });
+  });
+  /* the page's own address as the app would have it on a real server (scripts read it through __wonbaLoc) */
+  var VORIGIN = "https://app.local";
+  window.__wonbaLoc = {
+    get href() { return VORIGIN + "/" + (cfg.page || "index.html") + (cfg.query || "") + location.hash; },
+    get origin() { return VORIGIN; }, get protocol() { return "https:"; }, get host() { return "app.local"; }, get hostname() { return "app.local"; },
+    get port() { return ""; }, get pathname() { return "/" + (cfg.page || "index.html"); }, get hash() { return location.hash; },
+    get search() { return cfg.query || ""; },
+    set search(v) { go({ page: cfg.page || "index.html", search: v ? (String(v).charAt(0) === "?" ? String(v) : "?" + v) : "" }); },
+    set href(v) { moveTo(v); },
+    assign: function (v) { moveTo(v); }, replace: function (v) { moveTo(v); }, reload: function () { location.reload(); },
+    toString: function () { return this.href; },
+  };
 
   if (cfg.test) {
     window.alert = function () {};

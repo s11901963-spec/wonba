@@ -60,6 +60,7 @@
     "- No require, no import, no npm packages and no other server framework: the WONBA runtime gives everything above, the same in the studio and on a real Node.js server.",
     "- Accounts are built in: never create a users table, sessions or password code. users(id, email, name, role, created_at) exists; reference users(id) from your tables. POST /api/auth/register {email, password (8 characters or more), name}, POST /api/auth/login {email, password}, POST /api/auth/logout, GET /api/auth/me. The first account is the admin (role \"admin\"), later ones are \"customer\".",
     "- Pages load <script src=\"/wonba-api.js\"></script> before their own script and reach the server only through it, with absolute /api/... paths: await api.get(\"/api/products\"), api.post(path, body), api.put, api.patch, api.del; await auth.register({ email, password, name }), auth.login({ email, password }), auth.logout(), auth.me() (the signed-in user or null). A failed call throws an Error with .status and the server's message: show that message in the page. Forms are handled in JavaScript (preventDefault), never posted by the browser.",
+    "- Links and redirects between pages use relative addresses (login.html, index.html, product.html?id=3), never addresses that start with /; only API calls use /api/....",
     "- Everything works end to end through the API and the database, nothing faked in the page: lists come from the server, forms save to it, the admin dashboard changes the real data, and a page that needs an account shows a sign-in form or a link to one. Prices and totals are computed on the server, never trusted from the page.",
     "- Payments: never fake a successful payment. Unless the user gave a payment provider, orders are saved with status \"pending payment\" and the page says that online payment is not connected yet.",
     "- A later change to a table that already exists: add server/migrations/NNN_name.sql with ALTER TABLE (schema.sql only adds new tables to a running app)."
@@ -345,6 +346,9 @@
     const dir = page.includes("/") ? page.replace(/[^/]+$/, "") : "";
     const full = fullStack(files);
     if (full) cfg = { ...cfg, server: true };
+    const assets = {};
+    for (const [p, c] of Object.entries(files)) if (/\.(json|txt|csv|md|svg)$/i.test(p) && !p.startsWith("server/") && c.length < 200_000) assets[p] = c;
+    if (Object.keys(assets).length) cfg = { ...cfg, assets };
     const get = (ref) => {
       const r = String(ref).split(/[?#]/)[0], p = norm(r.startsWith("/") ? r : dir + r);
       if (p === "wonba-api.js" && full && files[p] == null) return SRV.client || null;   // the app's client helper, from the runtime
@@ -370,6 +374,16 @@
       const c = get(src); return c == null ? all : a + "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c) + b;
     });
     if (!probe) return html;
+    cfg = { page, ...cfg };
+    // the page's address as the app would have it on a real server: reads (location.search, .href, .origin, .pathname)
+    // and moves (location.href = ..., location.replace(...)) go through __wonbaLoc, which the probe gives the page
+    const LOC = (code) => code
+      .replace(/(?<![\w$.])(?:(?:window|self|document)\.)?location(?:\.href)?\s*=(?!=)/g, (m) => (/^(?:var|let|const)\b/.test(m) ? m : "__wonbaLoc.href ="))
+      .replace(/(?<![\w$])(?:(?:window|self|document)\.)?location\.(assign|replace)\s*\(/g, (m, k) => `__wonbaLoc.${k}(`)
+      .replace(/(?<![\w$])(?:(?:window|self|document)\.)?location\.(search|origin|pathname|host|hostname|protocol|port|href)\b/g, (m, k) => "__wonbaLoc." + k);
+    html = html.replace(/(<script\b(?![^>]*\bsrc\s*=)[^>]*>)([\s\S]*?)(<\/script>)/gi, (all, open, code, close) =>
+      (/\btype\s*=\s*["']?(?!module\b|text\/javascript\b|application\/javascript\b)[\w/+-]+/i.test(open) ? all : open + LOC(code) + close));
+    html = html.replace(/(\son[a-z]+\s*=\s*)("([^"]*)"|'([^']*)')/gi, (all, a, q, d, sq) => (d != null ? a + '"' + LOC(d) + '"' : a + "'" + LOC(sq) + "'"));
     const inj = `<script>window.__WONBA_CFG=${JSON.stringify(cfg).replace(/</g, "\\u003c")};\n${(PROBE || "").replace(/<\/script/gi, "<\\/script")}\n</script>`;
     if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => m + inj);
     if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i, (m) => m + "<head>" + inj + "</head>");
@@ -413,6 +427,11 @@
       }
     }
     for (const p of paths.filter((x) => /\.js$/i.test(x))) if (!/^\s*(import|export)\s/m.test(files[p])) syntax(files[p], p, out);
+    const ABS = /(?:\bhref\s*=\s*|\blocation(?:\.href)?\s*=\s*|\blocation\.(?:assign|replace)\(\s*|\bwindow\.open\(\s*)(["'`])(\/(?!\/|api\/|wonba-api\.js)[^"'`]*)\1/;
+    for (const p of paths.filter((x) => /\.(html?|js)$/i.test(x) && !x.startsWith("server/"))) {
+      const m = ABS.exec(files[p]);
+      if (m) out.push({ lvl: "w", fix: true, ar: `${p}: رابط يبدأ بـ / (${m[2]})`, en: `${p} links or redirects to "${m[2]}", an address that starts with "/": use relative addresses between pages (${m[2] === "/" ? "index.html" : m[2].replace(/^\/+/, "")}) everywhere, so the pages work on a WONBA link and in a sub-folder; only API calls use /api/...` });
+    }
     const PH = /\b(?:https?:)?\/\/(via\.placeholder\.com|placehold\.(?:co|it)|picsum\.photos|dummyimage\.com|placekitten\.com|loremflickr\.com|source\.unsplash\.com|fakeimg\.pl)\b/i;
     for (const p of paths.filter((x) => /\.(html?|js|css)$/i.test(x))) {
       const m = PH.exec(files[p]);
@@ -742,19 +761,19 @@
   async function refreshHealth() { if (busy || !Object.keys(P.files).length) { showHealth([]); return; } showHealth(await doctor(P.files)); }
 
   /* ---------------- the preview ---------------- */
-  let width = 0;
+  let width = 0, pvQuery = "";
   async function renderPreview() {
     await probeReady;
     const has = Object.keys(P.files).length > 0;
     $("#empty").hidden = has;
-    $("#pageName").textContent = P.page || "index.html";
+    $("#pageName").textContent = (P.page || "index.html") + pvQuery;
     liveErrs = [];
     ensureServer();
     const f = $("#preview");
     f.style.width = width ? width + "px" : "100%";
     $("#fwrap").classList.toggle("dev", !!width);
-    f.srcdoc = has ? pageHtml(P.files, P.page || "index.html", { sync: true, ls: P.ls || {} }) : "<!doctype html><body style='background:#fff'></body>";
     if (picking) setPicking(false);
+    f.srcdoc = has ? pageHtml(P.files, P.page || "index.html", { sync: true, ls: P.ls || {}, query: pvQuery }) : "<!doctype html><body style='background:#fff'></body>";
   }
   addEventListener("message", (e) => {
     const f = $("#preview");
@@ -763,9 +782,9 @@
     if (m.__wonba !== 1) return;
     if (m.t === "err" && m.where !== "resource") { liveErrs.push(m); renderIssues(); markBad(); }
     else if (m.t === "nav") {
-      const p = norm(m.href);
-      if (p && P.files[p] != null) { P.page = p; renderPreview(); save(); }
-      else toast("الصفحة غير موجودة في المشروع: " + m.href);
+      const href = String(m.href || ""), p = norm(href.split("?")[0]), q = href.includes("?") ? "?" + href.split("?").slice(1).join("?") : "";
+      if (p && P.files[p] != null) { P.page = p; pvQuery = q; renderPreview(); save(); }
+      else toast("الصفحة غير موجودة في المشروع: " + href);
     } else if (m.t === "ls" && m.name === "local") { P.ls = m.data || {}; save(); }
     else if (m.t === "picked") {
       setPicking(false);
@@ -804,7 +823,7 @@
     const w = window.open("run.html", "_blank");
     if (!w) { toast("المتصفح منع فتح نافذة جديدة"); return; }
     runWin = w;
-    const send = (e) => { if (e.source === w && e.data === "wonba-run-ready") { w.postMessage({ pages, start: P.page || "index.html", title: P.name }, location.origin); removeEventListener("message", send); } };
+    const send = async (e) => { if (e.source === w && e.data === "wonba-run-ready") { removeEventListener("message", send); w.postMessage({ pages, start: P.page || "index.html", title: P.name }, location.origin); } };
     addEventListener("message", send);
   };
 
@@ -1040,13 +1059,13 @@
   async function openProject(id) {
     const p = await DB.get(id);
     if (!p) return false;
-    P = Object.assign(blank(), p); clearPick(); openPath = ""; lastIssues = []; liveErrs = [];
+    P = Object.assign(blank(), p); clearPick(); openPath = ""; lastIssues = []; liveErrs = []; pvQuery = "";
     renderAll(); showHealth([]); refreshHealth();
     return true;
   }
   async function newProject() {
     if (busy) return;
-    P = blank(); clearPick(); openPath = ""; lastIssues = [];
+    P = blank(); clearPick(); openPath = ""; lastIssues = []; pvQuery = "";
     renderAll(); showHealth([]); showView("prev"); showPane("side"); $("#prompt").focus();
   }
   $("#newBtn").onclick = newProject;
