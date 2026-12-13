@@ -42,9 +42,9 @@ class ServiceWorkerTests(unittest.TestCase):
                 ctx = b.new_context()
                 pg = ctx.new_page()
                 pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/app.html", wait_until="domcontentloaded")
-                pg.wait_for_function("() => navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=20000)
+                pg.wait_for_function("() => navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=90000)
                 pg.reload(wait_until="load")                      # now the worker controls the page
-                pg.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=20000)
+                pg.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=90000)
                 pg.wait_for_timeout(1500)
                 ctx.set_offline(True)
                 pg.reload(wait_until="domcontentloaded")

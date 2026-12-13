@@ -100,13 +100,13 @@ class Running:
                 self.proc.kill()
 
 
-def start(folder: str | Path, port: int | None = None, wait: float = 30) -> Running:
+def start(folder: str | Path, port: int | None = None, wait: float = 30, env: dict | None = None) -> Running:
     exe = node_exe()
     if not exe:
         raise RuntimeError("Node.js 22.5 or newer is needed to run this app (https://nodejs.org)")
     port = port or free_port()
     proc = subprocess.Popen([exe, "server.js", str(port)], cwd=str(folder), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding="utf-8", errors="replace", env={**os.environ, "NODE_NO_WARNINGS": "1"})
+                            text=True, encoding="utf-8", errors="replace", env={**os.environ, "NODE_NO_WARNINGS": "1", **(env or {})})
     log: list[str] = []
     url: list[str] = []
 
@@ -177,3 +177,91 @@ def api_check(base: str, files: dict) -> dict:
             line = f"GET {path} ({who}) -> {st}"
             (problems if st >= 500 or st == 0 else passed).append(line + (f": {body.get('error')}" if isinstance(body, dict) and st >= 500 else ""))
     return {"ok": not problems, "passed": passed, "problems": problems}
+
+
+def starter_files(title: str, lang: str = "ar") -> dict:
+    """A small real full-stack app to start from: accounts and each user's own notes, kept in SQLite."""
+    ar = lang == "ar"
+    t = (lambda a, e: a if ar else e)
+    index = f"""<!doctype html>
+<html lang="{'ar' if ar else 'en'}" dir="{'rtl' if ar else 'ltr'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>{title}</h1><span id="who"></span><button id="out" hidden>{t("خروج", "Sign out")}</button></header>
+<main>
+  <form id="auth" class="card">
+    <h2>{t("حسابك", "Your account")}</h2>
+    <input id="email" type="email" required placeholder="{t("البريد الإلكتروني", "Email")}" autocomplete="email">
+    <input id="pass" type="password" required minlength="8" placeholder="{t("كلمة المرور (8 أحرف أو أكثر)", "Password (8+ characters)")}">
+    <div class="row"><button id="login" type="submit">{t("دخول", "Sign in")}</button><button id="register" type="button">{t("حساب جديد", "New account")}</button></div>
+  </form>
+  <section id="notes" class="card" hidden>
+    <h2>{t("ملاحظاتي", "My notes")}</h2>
+    <form id="add" class="row"><input id="text" required maxlength="500" placeholder="{t("اكتب ملاحظة", "Write a note")}"><button>{t("أضف", "Add")}</button></form>
+    <ul id="list"></ul>
+  </section>
+  <p id="msg" role="status"></p>
+</main>
+<script src="/wonba-api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+"""
+    app = f"""const $ = (s) => document.querySelector(s);
+const say = (t) => {{ $("#msg").textContent = t || ""; }};
+async function show() {{
+  const user = await auth.me();
+  $("#auth").hidden = !!user; $("#notes").hidden = !user; $("#out").hidden = !user;
+  $("#who").textContent = user ? user.email + (user.role === "admin" ? " ({t("مدير", "admin")})" : "") : "";
+  if (!user) return;
+  const notes = await api.get("/api/notes");
+  $("#list").replaceChildren(...notes.map((n) => {{
+    const li = document.createElement("li"), del = document.createElement("button");
+    li.textContent = n.text; del.textContent = "✕"; del.title = "{t("حذف", "Delete")}";
+    del.onclick = async () => {{ try {{ await api.del("/api/notes/" + n.id); show(); }} catch (e) {{ say(e.message); }} }};
+    li.append(del); return li;
+  }}));
+}}
+$("#auth").onsubmit = async (e) => {{ e.preventDefault(); try {{ await auth.login({{ email: $("#email").value, password: $("#pass").value }}); say(""); show(); }} catch (err) {{ say(err.message); }} }};
+$("#register").onclick = async () => {{ try {{ await auth.register({{ email: $("#email").value, password: $("#pass").value }}); say(""); show(); }} catch (err) {{ say(err.message); }} }};
+$("#out").onclick = async () => {{ await auth.logout(); show(); }};
+$("#add").onsubmit = async (e) => {{ e.preventDefault(); try {{ await api.post("/api/notes", {{ text: $("#text").value }}); $("#text").value = ""; show(); }} catch (err) {{ say(err.message); }} }};
+show().catch((e) => say(e.message));
+"""
+    css = """*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f6f5fb;color:#1d1b2c}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 5vw;background:#2b2257;color:#fff}header h1{margin:0;font-size:22px;flex:1}
+main{max-width:640px;margin:24px auto;padding:0 16px}.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 18px #0001;margin-bottom:16px}
+input{width:100%;padding:10px;border:1px solid #d6d3e6;border-radius:10px;font:inherit;margin:6px 0}.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:0}
+button{padding:10px 14px;border:0;border-radius:10px;background:#5b3ee0;color:#fff;font:inherit;cursor:pointer}button[type=button]{background:#e9e5fb;color:#2b2257}
+#list{list-style:none;padding:0}#list li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eee}#list li button{background:#fde8e8;color:#b42318;padding:4px 10px}
+#msg{color:#b42318;min-height:1.6em}
+"""
+    api = """api({
+  "GET /api/notes": { auth: true, handler: async ({ db, user }) =>
+    db.all("SELECT id, text, created_at FROM notes WHERE user_id = ? ORDER BY id DESC", [user.id]) },
+  "POST /api/notes": { auth: true, handler: async ({ db, user, body, validate, reply }) => {
+    const v = validate(body, { text: "string|required|max:500" });
+    const r = await db.run("INSERT INTO notes (user_id, text) VALUES (?, ?)", [user.id, v.text]);
+    return reply(201, await db.get("SELECT id, text, created_at FROM notes WHERE id = ?", [r.lastId]));
+  } },
+  "DELETE /api/notes/:id": { auth: true, handler: async ({ db, user, params, error }) => {
+    const r = await db.run("DELETE FROM notes WHERE id = ? AND user_id = ?", [Number(params.id), user.id]);
+    if (!r.changes) throw error(404, "Note not found");
+    return { ok: true };
+  } },
+});
+"""
+    schema = """CREATE TABLE notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX idx_notes_user ON notes(user_id);
+"""
+    return export_files({"index.html": index, "app.js": app, "style.css": css, "server/api.js": api, "server/schema.sql": schema}, title)

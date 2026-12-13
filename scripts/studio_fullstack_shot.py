@@ -45,8 +45,15 @@ def main() -> int:
                                        "route": r.headers.get("x-wonba-route", ""), "problems": last.split("PROBLEMS:", 1)[1][:2500] if "PROBLEMS:" in last else "",
                                        "reply_chars": len(text), "reply_head": text[:600]})
         pg.on("response", done)
+        console = []
+        pg.on("console", lambda m: console.append(f"{m.type}: {m.text[:300]}") if m.type in ("error", "warning") else None)
         pg.goto(URL, wait_until="domcontentloaded")
-        pg.wait_for_selector("#starters button", timeout=30000)
+        try:
+            pg.wait_for_selector("#starters button", timeout=60000)
+        except Exception:
+            pg.screenshot(path=str(OUT / "fs-0-not-loaded.png"))
+            print("NOT LOADED", pg.url, "errors:", errors, "console:", console[:20], flush=True)
+            raise
         pg.select_option("#level", LEVEL)
         pg.fill("#prompt", ASK)
         pg.press("#prompt", "Enter")

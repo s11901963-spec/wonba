@@ -52,6 +52,8 @@ KINDS = {
                    "test": "{python} -m unittest discover -s tests -v", "src": ""},
     "desktop-app": {"needs": ["python"], "install": None, "start": None,
                     "test": "{python} -m unittest discover -s tests -v", "src": ""},
+    # pages + server/api.js on the WONBA runtime + SQLite (node:sqlite, Node.js 22.5+); the same app runs in the studio
+    "wonba-fullstack": {"needs": ["node"], "install": None, "start": "node server.js {port}", "test": None, "src": ""},
 }
 
 
@@ -434,6 +436,9 @@ if __name__ == "__main__":
 
 
 def template_files(template: str, slug: str, title: str, description: str, lang: str) -> tuple[dict, list]:
+    if template == "wonba-fullstack":
+        from . import fullstack
+        return fullstack.starter_files(title, lang), []
     if template == "python-api":
         return _api_files(title, description), []
     if template == "desktop-app":
@@ -925,6 +930,8 @@ class ProjectManager:
             else:
                 url = s["url"]
                 ev += self._http_checks(url, c.get("pages") or ["/"])
+                if (Path(p["path"]) / "server" / "api.js").is_file() and (Path(p["path"]) / "server" / "wonba-runtime.js").is_file():
+                    ev.append(self._api_check(p))
                 if browser:
                     ev.append(self._browser_check(url, c.get("checks") or [], p["name"]))
         counted = [e for e in ev if not e.get("skipped")]
@@ -936,6 +943,31 @@ class ProjectManager:
         self._step(task_id, "test", f"Test {p['name']}", "done" if ok else "failed",
                    f"{len(counted) - len(result['failed'])}/{len(counted)} checks passed", steps=steps)
         return result
+
+    def _api_check(self, p: dict) -> dict:
+        """A full-stack app's API end to end (health, a new account, signing in, every GET route), on a second server that
+        uses a copy of the app's data: checking never adds accounts to the user's own database (the first is the admin)."""
+        import tempfile
+        from . import fullstack
+        folder = Path(p["path"])
+        tmp = Path(tempfile.mkdtemp(prefix="wonba-apicheck-"))
+        try:
+            db = folder / "data" / "app.db"
+            if db.is_file():
+                shutil.copy2(db, tmp / "app.db")
+            files = {"server/api.js": (folder / "server" / "api.js").read_text(encoding="utf-8", errors="replace")}
+            app = fullstack.start(folder, env={"WONBA_DATA": str(tmp)})
+            try:
+                rep = fullstack.api_check(app.url, files)
+            finally:
+                app.stop()
+            self.app.audit.record("project_api_check", project=p["name"], ok=rep["ok"], problems=len(rep["problems"]))
+            return {"check": "api_end_to_end", "ok": rep["ok"], "passed": rep["passed"][:30], "problems": rep["problems"][:30],
+                    "server_log_tail": [x for x in app.log if not x.startswith("[api] GET /api/health")][-25:]}
+        except Exception as e:  # noqa: BLE001 - reported as a failed check with its reason
+            return {"check": "api_end_to_end", "ok": False, "error": str(e)[:2000]}
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def open_browser(self, name_or_url: str, task_id: str = "") -> dict:
         url = name_or_url
@@ -1176,7 +1208,7 @@ class ProjectManager:
                                   "create the project, install dependencies, start the dev server, open the browser, "
                                   "test pages and functions in a real browser, fix and retest.",
                  {"type": "object", "properties": {"name": {"type": "string"}, "description": {"type": "string"},
-                                                   "template": {"type": "string", "enum": ["vite-site", "node-web", "static-site"]}},
+                                                   "template": {"type": "string", "enum": ["vite-site", "node-web", "static-site", "wonba-fullstack"]}},
                   "required": ["name", "description"]},
                  lambda a, c: self.build_website(a["name"], a["description"], a.get("template", "vite-site"), c.task_id,
                                                  approved=approved(c)),
