@@ -308,9 +308,20 @@
     if (want.has("server/api.js")) for (const p of paths) if (/^server\/.*\.sql$/i.test(p)) want.add(p);   // the routes need their tables
     return want.size >= paths.length ? null : order([...want]);
   }
-  function messagesFor(request, pick, extra, full) {
+  /* a fix reads the files its problems name (scripts for script errors, the server for server errors) and the rest as an outline */
+  function fixFocus(list) {
+    const paths = Object.keys(P.files), total = paths.reduce((n, p) => n + P.files[p].length, 0);
+    if (total <= 24_000 || paths.length <= 1) return null;
+    const text = list.map((i) => i.en).join("\n"), want = new Set(paths.filter((p) => /\.css$/i.test(p)));
+    for (const p of paths) if (text.includes(p)) want.add(p);
+    if (/JavaScript|Promise|console|syntax error|did not finish loading/i.test(text)) for (const p of paths) if (/\.js$/i.test(p) && !p.startsWith("server/")) want.add(p);
+    if (/server|route|\/api\//i.test(text)) for (const p of paths) if (p.startsWith("server/")) want.add(p);
+    if (P.files["index.html"] != null) want.add("index.html");
+    return want.size >= paths.length ? null : order([...want]);
+  }
+  function messagesFor(request, pick, extra, full, want) {
     const has = Object.keys(P.files).length > 0, h = recent();
-    const focus = has && !full ? focusFiles(request, pick) : null;
+    const focus = has && !full ? (want !== undefined ? want : focusFiles(request, pick)) : null;
     let u = "";
     if (h) u += "EARLIER IN THIS PROJECT:\n" + h + "\n\n";
     if (has && !focus) u += `CURRENT PROJECT FILES (${Object.keys(P.files).length}):\n${dump(P.files)}\n`;
@@ -677,10 +688,16 @@
     }
   }
   async function fixWith(list, auto) {
-    const msgs = messagesFor("Fix these problems, found by running the site in a real browser. Change only what is needed and keep everything else as it is.", null,
-      "PROBLEMS:\n" + list.map((i) => "- " + i.en).join("\n"), true);
-    const r = await callLevel(msgs);
-    const res = parseReply(r.text, r.finish);
+    const ask = "Fix these problems, found by running the site in a real browser. Change only what is needed and keep everything else as it is.";
+    const probs = "PROBLEMS:\n" + list.map((i) => "- " + i.en).join("\n");
+    let msgs = messagesFor(ask, null, probs, false, fixFocus(list));
+    let r = await callLevel(msgs);
+    let res = parseReply(r.text, r.finish);
+    if (msgs.focus && !res.files.length && !res.edits.length && /^\s*NEED:/m.test(r.text)) {     // it needs an outlined file: all of them
+      msgs = messagesFor(ask, null, probs, true);
+      r = await callLevel(msgs);
+      res = parseReply(r.text, r.finish);
+    }
     const a = apply(P.files, res);
     if (!a.changed.length) { note("ما قدرت أصلحها تلقائياً هذه المرة.", true); return false; }
     const v = commit(a.next, "fix", auto ? "إصلاح تلقائي" : "إصلاح", list.map((i) => i.ar).join("؛ "));
@@ -1228,5 +1245,5 @@
     if (q && qp.get("go") === "1") { $("#prompt").value = ""; build(q); }
   })();
 
-  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, messagesFor, apiCalls, get project() { return P; }, get server() { return live; } };
+  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, fixFocus, messagesFor, apiCalls, get project() { return P; }, get server() { return live; } };
 })();

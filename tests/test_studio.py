@@ -259,6 +259,11 @@ class StudioTests(unittest.TestCase):
             pg.fill("#prompt", "موقع")
             pg.press("#prompt", "Enter")
             pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 2 && !document.querySelector('#go').disabled", timeout=60000)
+            # the fix after the first build read what its problems needed: the script (a click error) in full, the other page as an outline
+            fix = next(a for a in asked if "PROBLEMS:" in a)
+            self.assertIn("=== FILE: script.js ===", fix)
+            self.assertIn("=== OUTLINE ONLY: about.html ===", fix)
+            self.assertEqual(pg.evaluate("() => WONBA_STUDIO.fixFocus([{ en: 'Server error 500 on GET /api/x' }])"), ["index.html", "style.css"])
             focus = pg.evaluate("""() => [WONBA_STUDIO.focusFiles('خلّ لون الأزرار أخضر'), WONBA_STUDIO.focusFiles('خلّ السلة تحفظ المنتجات في المتصفح'),
                                          WONBA_STUDIO.focusFiles('غيّر العنوان في about.html')]""")
             self.assertEqual(focus[0], ["index.html", "style.css"])
