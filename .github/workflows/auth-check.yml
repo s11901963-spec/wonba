@@ -36,7 +36,7 @@ jobs:
               b = p.chromium.launch(); pg = b.new_page(); logs = []
               pg.on("console", lambda m: logs.append(m.text)); pg.on("requestfailed", lambda r: logs.append("FAILED " + r.url + " " + str(r.failure)))
               for page in ("signup.html", "login.html"):
-                  pg.goto(S + page, wait_until="load"); pg.wait_for_timeout(1000)
+                  pg.goto(S + page + "?solo=1", wait_until="load"); pg.wait_for_timeout(1000)
                   for inp in pg.locator("form input").all():
                       t = inp.get_attribute("type"); inp.fill(email if t == "email" else pw)
                   pg.locator("form button, form [type=submit]").first.click(); pg.wait_for_timeout(4000)

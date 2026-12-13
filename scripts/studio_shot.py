@@ -4,7 +4,7 @@ step and a report of what really happened (requests, times, the studio's own che
 import json, os, re, sys, time
 from pathlib import Path
 
-URL = os.environ.get("STUDIO_URL") or "https://s11901963-spec.github.io/wonba/build.html"
+URL = os.environ.get("STUDIO_URL") or "https://s11901963-spec.github.io/wonba/build.html?solo=1"
 OUT = Path(os.environ.get("OUT") or "shots")
 ASK = os.environ.get("ASK") or "موقع لمقهى اسمه «سنا»: قائمة مشروبات بالأسعار مع فلتر حسب النوع، سلة تحسب المجموع، وزر واتساب للطلب"
 EDIT = os.environ.get("EDIT") or "خلّ الأزرار خضراء وأضف قسم آراء العملاء (عينة واضحة أنها تجريبية)"

@@ -218,7 +218,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <div id="tpList"></div>
 </section>
 <section id="screen">
-<div class="bar"><b>التحكم بالشاشة</b> <span id="scNote" style="color:var(--mute)">يحتاج الاتصال بمحرك WONBA على جهازك (☰ ← ربط المحرك)</span></div>
+<div class="bar"><b>التحكم بالشاشة</b> <span id="scNote" style="color:var(--mute)">يحتاج تطبيق WONBA على جهازك: شغّله ثم اضغط «🔌 ربط بجهازي» فوق</span></div>
 <div class="bar"><input id="scGoal" placeholder="وش تبغى WONBA يسوي على شاشتك؟ مثال: افتح الحاسبة واحسب 25*4" style="flex:1;min-width:220px;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit">
 <select id="scMode" title="الوضع"><option value="supervised">بإشراف (يسأل عن الحساس)</option><option value="assist">مساعد (يسألك كل خطوة)</option></select>
 <button id="scGo" class="yes">▶ ابدأ</button><button id="scPause">⏸</button><button id="scResume">▶▶</button><button id="scStop" class="no">■ إيقاف</button></div>
@@ -238,6 +238,8 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <script src="assets/visual.js"></script>
 <script src="wonba-owner-models.js" defer></script>
 <script src="wonba-app.js"></script>
+<link rel="stylesheet" href="assets/shell.css">
+<script src="assets/shell.js"></script>
 <script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="127.0.0.1"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

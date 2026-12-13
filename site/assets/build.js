@@ -1180,12 +1180,29 @@
     $("#welcome").append(d);
   }
 
+  /* ---------------- a site written in the conversation, continued here as a new project ---------------- */
+  function importFromChat() {
+    let j = null;
+    try { j = JSON.parse(localStorage.getItem("wonba.studio.import") || "null"); localStorage.removeItem("wonba.studio.import"); } catch { return false; }
+    if (!j || !j.files || !Object.keys(j.files).length || busy) return false;
+    const files = {};
+    for (const [p, c] of Object.entries(j.files)) { const n = norm(p); if (n && typeof c === "string") files[n] = c; }
+    if (!files["index.html"]) return false;
+    P = blank(); P.name = String(j.name || "").slice(0, 60); clearPick(); openPath = ""; lastIssues = []; liveErrs = [];
+    commit(files, "build", "من المحادثة", "");
+    P.thread.push({ r: "s", t: "فتحت الموقع اللي انكتب في المحادثة. الاستوديو يفحصه الآن؛ بعدها اطلب أي تعديل أو انشره." });
+    renderAll(); showView("prev"); save(true); refreshHealth();
+    return true;
+  }
+  addEventListener("storage", (e) => { if (e.key === "wonba.studio.import" && e.newValue) importFromChat(); });
+
   /* ---------------- start ---------------- */
   (async () => {
     await probeReady;
     let opened = false;
     const last = ls.get("wonba.studio.last");
     if (last) opened = await openProject(last);
+    if (importFromChat()) opened = true;
     if (!opened) {
       try {                                       // the project of the older builder page, if there is one
         const old = JSON.parse(ls.get("wonba.build") || "null");
@@ -1200,10 +1217,11 @@
       if (opened) refreshHealth();
     }
     if (DB.memoryOnly) toast("التخزين في هذا المتصفح مقفل: المشروع ما راح ينحفظ بعد إغلاق الصفحة.", 5000);
-    const q = new URLSearchParams(location.search).get("q");
-    if (q && !opened) { $("#prompt").value = q; }
+    const qp = new URLSearchParams(location.search), q = qp.get("q");
+    if (q) { if (opened && Object.keys(P.files).length) await newProject(); $("#prompt").value = q; }   // a build asked for elsewhere: a new project
     setBusy(false);
+    if (q && qp.get("go") === "1") { $("#prompt").value = ""; build(q); }
   })();
 
-  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, messagesFor, get project() { return P; } };
+  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, messagesFor, apiCalls, get project() { return P; }, get server() { return live; } };
 })();

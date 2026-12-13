@@ -1,0 +1,36 @@
+# The live WONBA Studio builds a full-stack app with the real models (by hand): one sentence, the studio's own end-to-end
+# check, the preview signed in, the server's view, and the ZIP run on a real Node.js server. Pictures and the report are
+# kept on the "shots" branch (fullstack/).
+name: studio-fullstack
+on:
+  workflow_dispatch:
+    inputs:
+      level: { description: "strong | medium | fast | max", default: "strong" }
+      ask: { description: "the build request", default: "" }
+permissions:
+  contents: write
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
+      - name: A full-stack app from one sentence, live
+        env: { LEVEL: "${{ inputs.level }}", ASK: "${{ inputs.ask }}", OUT: "out" }
+        run: python scripts/studio_fullstack_shot.py
+      - name: Keep the pictures on the shots branch
+        if: always()
+        run: |
+          ls out/* >/dev/null 2>&1 || exit 0
+          mkdir -p /tmp/keep && cp out/* /tmp/keep/
+          git config user.name "wonba-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
+          mkdir -p fullstack && rm -f fullstack/* && cp /tmp/keep/* fullstack/
+          git add fullstack && git commit -qm "Live full-stack pictures" && git push -q origin shots

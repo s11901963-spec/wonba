@@ -1,5 +1,45 @@
-/* WONBA site: shared header/footer, sign-in with the WONBA server, and the download buttons. */
+/* WONBA site: shared header/footer, sign-in with the WONBA server, and the download buttons.
+   One WONBA: the studio, the history of its self-improvement, the downloads and the account are parts of the app
+   (app.html); opened on their own they move there, and inside it they show without their own header. */
 (() => {
+  const ROUTES = { "app.html": "chat/chat", "build.html": "build/studio", "evolution.html": "mind/evo", "download.html": "me/dl",
+                   "account.html": "me/acct", "login.html": "me/acct", "signup.html": "me/signup" };
+  const params = new URLSearchParams(location.search);
+  const thisPage = location.pathname.split("/").pop() || "index.html";
+  const embedded = (() => { try { return window.top !== window.self; } catch { return true; } })() || params.get("embed") === "1";
+  if (embedded) document.documentElement.classList.add("embed");
+  else if (ROUTES[thisPage] && thisPage !== "app.html" && params.get("solo") !== "1") {
+    const q = thisPage === "build.html" ? params.get("q") : "";
+    location.replace("app.html" + (q ? "?studio=" + encodeURIComponent(q) : "") + "#" + ROUTES[thisPage]);
+    return;
+  }
+  /* inside the app: links and moves to another part change the app's part instead of loading a page in the frame */
+  const ACCOUNT = ["login.html", "signup.html", "account.html"];
+  function routeOf(href) {
+    let u;
+    try { u = new URL(href, location.href); } catch { return null; }
+    if (u.origin !== location.origin) return null;
+    const p = u.pathname.split("/").pop() || "index.html";
+    if (p === "index.html") return u.hash === "#features" ? null : "me/acct";
+    if (!ROUTES[p] || (ACCOUNT.includes(p) && ACCOUNT.includes(thisPage))) return null;   // signing in and out stays in its frame
+    return { route: ROUTES[p], q: u.searchParams.get("q") || "" };
+  }
+  function nav(href) {
+    const r = embedded ? routeOf(href) : null;
+    if (r) parent.postMessage({ wonbaGo: typeof r === "string" ? r : r.route, q: r.q || "" }, location.origin);
+    else location.href = href;
+  }
+  if (embedded) {
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const r = routeOf(a.getAttribute("href"));
+      if (!r) return;
+      e.preventDefault();
+      parent.postMessage({ wonbaGo: typeof r === "string" ? r : r.route, q: r.q || "" }, location.origin);
+    });
+    if (thisPage === "index.html") parent.postMessage({ wonbaGo: "me/acct" }, location.origin);
+  }
   const API = (window.WONBA_API || "").replace(/\/+$/, "");
   const REPO = "s11901963-spec/wonba";
   const RELEASES = `https://github.com/${REPO}/releases/latest`;
@@ -32,18 +72,20 @@
   }
 
   function header() {
+    if (embedded) { for (const id of ["#site-header", "#site-footer"]) { const n = $(id); if (n) n.remove(); } return; }
     const signed = !!session();
     const page = location.pathname.split("/").pop() || "index.html";
     const link = (href, text, cls = "") => `<a href="${href}" class="${cls}${page === href ? " on" : ""}">${text}</a>`;
     const html = `
-      <div class="topbar"><a href="download.html">⬇ حمّل تطبيق WONBA لويندوز ولينكس ←</a></div>
+      <div class="topbar"><a href="app.html#me/dl">⬇ حمّل تطبيق WONBA لويندوز ولينكس ←</a></div>
       <header class="site"><div class="wrap">
         <a class="brand" href="index.html"><img src="assets/icon.png" alt="">WONBA</a>
         <nav class="links" id="navLinks">
-          ${link("download.html", "⬇ التحميل", "dl")}
-          ${link("build.html", "🏗️ ابنِ موقعك")}
-          ${link("index.html#features", "المزايا")}
-          ${signed ? link("account.html", "حسابي") : link("login.html", "تسجيل الدخول") + link("signup.html", "إنشاء حساب")}
+          ${link("app.html#me/dl", "⬇ التحميل", "dl")}
+          ${link("app.html#chat/chat", "💬 المساعد")}
+          ${link("app.html#build/studio", "🏗️ الاستوديو")}
+          ${link("app.html#mind/evo", "🧠 التطور")}
+          ${signed ? link("app.html#me/acct", "حسابي") : link("app.html#me/acct", "تسجيل الدخول") + link("app.html#me/signup", "إنشاء حساب")}
         </nav>
         <a class="btn primary start" href="app.html">ابدأ الآن</a>
         <button class="btn menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false">☰</button>
@@ -54,7 +96,7 @@
     if (btn) btn.onclick = () => { const n = $("#navLinks"); n.classList.toggle("open"); btn.setAttribute("aria-expanded", n.classList.contains("open")); };
     const foot = $("#site-footer");
     if (foot) foot.outerHTML = `<footer class="site">© ${new Date().getFullYear()} WONBA ·
-      <a href="app.html">المساعد</a><a href="build.html">الاستوديو</a><a href="evolution.html">سجل التطور</a><a href="download.html">التحميل</a><a href="${RELEASES}" rel="noreferrer">الإصدارات</a></footer>`;
+      <a href="app.html#chat/chat">المساعد</a><a href="app.html#build/studio">الاستوديو</a><a href="app.html#mind/evo">سجل التطور</a><a href="app.html#me/dl">التحميل</a><a href="${RELEASES}" rel="noreferrer">الإصدارات</a></footer>`;
   }
 
   /* ---------------- downloads ---------------- */
@@ -129,7 +171,7 @@
       try {
         const j = await api(`/api/auth/${mode}`, { body: { email, password } });
         ls.set("wonba.session", j.token); ls.set("wonba.email", j.email);
-        location.href = safeNext(mode === "signup" ? "app.html" : "account.html");
+        nav(safeNext(mode === "signup" ? "app.html" : "account.html"));
       } catch (err) { say(out, "err", err.message); btn.disabled = false; }
     };
   }
@@ -178,7 +220,7 @@
           } catch (e) { out.textContent = "تعذّر: " + e.message; }
         };
       }
-      $("#logout").onclick = async () => { try { await api("/api/auth/logout", { body: {} }); } catch { /* already gone */ } ls.set("wonba.session", ""); ls.set("wonba.email", ""); location.href = "index.html"; };
+      $("#logout").onclick = async () => { try { await api("/api/auth/logout", { body: {} }); } catch { /* already gone */ } ls.set("wonba.session", ""); ls.set("wonba.email", ""); nav(embedded ? "login.html" : "index.html"); };
       const pw = $("#pwForm");
       pw.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/auth/password", { body: { current: pw.current.value, next: pw.next.value } }); say($("#pwMsg"), "ok", "تم تغيير كلمة المرور."); pw.reset(); } catch (err) { say($("#pwMsg"), "err", err.message); } };
     } catch (err) {

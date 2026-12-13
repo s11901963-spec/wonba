@@ -51,7 +51,7 @@ class StudioFullStackTests(unittest.TestCase):
         h.log_message = lambda *a, **k: None
         self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
-        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}/build.html"
+        self.url = f"http://127.0.0.1:{self.srv.server_address[1]}/build.html?solo=1"
         self.calls = []
 
     def tearDown(self):

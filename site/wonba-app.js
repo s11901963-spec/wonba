@@ -513,7 +513,7 @@ Put any code in fenced code blocks with the language name (the chat shows copy, 
 }
 async function chatOnce(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
-if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من القائمة ☰ ← النماذج (يُحفظ على جهازك فقط)`);
+if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «🧠 العقل ← النماذج» (يُحفظ على جهازك فقط)`);
 checkLimit(p); bubble.textContent = depthOf(text) === "deep" ? "… يفكر بعمق" : "… يكتب";
 const messages = [{ role: "system", content: chatSys(text) }, ...S.hist.slice(-12), { role: "user", content: text }];
 const r = p.kind === "server" ? await serverJSON({ model: p.model, messages }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.5 }, key);
@@ -525,7 +525,7 @@ return said || (fin === "length" ? "✗ الجواب أطول من حد هذا �
 }
 async function runProvider(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
-if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من القائمة ☰ ← النماذج (يُحفظ على جهازك فقط)`);
+if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «🧠 العقل ← النماذج» (يُحفظ على جهازك فقط)`);
 const toolSpec = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
 const textTools = "\nTo use a tool reply with ONLY one JSON object: {\"tool\": \"<name>\", \"arguments\": {...}}. Tools:\n" + TOOLS.map(t => `- ${t.name}: ${t.description} args ${JSON.stringify(t.inputSchema.properties)}`).join("\n");
 const messages = [{ role: "system", content: sys() + (window.WV ? "\n" + window.WV.GUIDE_SHORT + (window.WV.plan(text).hint ? " " + window.WV.plan(text).hint : "") : "") + (await skillsFor(text)) + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
@@ -860,7 +860,7 @@ if (!site) { lsSet("wonba.myLook", JSON.stringify(look)); audit("look", "persona
 try { const r = await lookApi({ action: "save", data: look, note: String(a.note || "").slice(0, 200) }); S.siteLook = look; S.lookVer = r.version; lsSet("wonba.myLook", ""); audit("look", "site v" + r.version); return { saved: "site (all visitors)", version: r.version }; }
 catch (e) { applyLook(prev); throw e; }
 });
-T.look_history = () => act("سجل نسخ المظهر", async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط (☰ ← 👑 وضع المالك)"); return (await lookApi(null, "GET", "?history=1")).versions || []; });
+T.look_history = () => act("سجل نسخ المظهر", async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط («👤 حسابي ← الإعدادات ← 👑 وضع المالك»)"); return (await lookApi(null, "GET", "?history=1")).versions || []; });
 T.look_rollback = ({ version }) => act(`الرجوع لنسخة المظهر ${version}`, async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط");
 await ask("الرجوع لنسخة سابقة من مظهر الموقع؟", "النسخة " + version, "تُنشأ نسخة جديدة مطابقة لها ويبقى السجل كاملاً.");
 const r = await lookApi({ action: "rollback", version: Number(version) }); lsSet("wonba.myLook", ""); await loadLook(); audit("look", "rollback → v" + r.version); return { version: r.version }; });
@@ -877,7 +877,7 @@ const deepWork = text => /احترافي|أفضل نتيجة|أعلى جودة|�
 function addMsg(node) { $("#msgs").append(node); $("#msgs").scrollTop = 1e9; return node; }
 /* safe Markdown for answers: everything is escaped first; code blocks get a copy button; only http(s) links */
 /* answers are drawn by the visual renderer (assets/visual.js): rich markdown, diagrams, charts, comparisons, steps; the plain one stays as a fallback */
-const mdActs = (lang, code) => ((/^(html?|svg)$/i.test(lang || "") || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(code)) ? '<button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : "") + '<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button>';
+const mdActs = (lang, code) => ((/^(html?|svg)$/i.test(lang || "") || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(code)) ? '<button type="button" class="md-studio">🏗️ كمّله في الاستوديو</button><button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : "") + '<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button>';
 function mdToHtml(src) { return window.WV ? window.WV.render(src, { codeActions: mdActs }) : mdPlain(src); }
 function mdPlain(src) {
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -896,7 +896,7 @@ function mdPlain(src) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
     const b = blocks[+i];
     const prev = /^(html?|svg)$/i.test(b.lang) || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(b.code);
-    return `<div class="md-code" data-lang="${esc(b.lang || "")}"><div class="md-bar"><span>${esc(b.lang || "code")}</span><span class="md-acts">${prev ? '<button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : ""}<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button></span></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
+    return `<div class="md-code" data-lang="${esc(b.lang || "")}"><div class="md-bar"><span>${esc(b.lang || "code")}</span><span class="md-acts">${prev ? '<button type="button" class="md-studio">🏗️ كمّله في الاستوديو</button><button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : ""}<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button></span></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
   });
 }
 /* code blocks in answers: copy, download as a file, and a live preview of HTML/SVG in a sealed frame */
@@ -906,7 +906,7 @@ const CODE_EXT = { html: "html", htm: "html", css: "css", js: "js", javascript: 
   ruby: "rb", rb: "rb", kotlin: "kt", swift: "swift", dart: "dart", yaml: "yml", yml: "yml", xml: "xml", svg: "svg",
   md: "md", markdown: "md", csv: "csv", txt: "txt" };
 document.addEventListener("click", (e) => {
-  const btn = e.target.closest && e.target.closest(".md-copy, .md-dl, .md-prev, .md-pub"); if (!btn) return;
+  const btn = e.target.closest && e.target.closest(".md-copy, .md-dl, .md-prev, .md-pub, .md-studio"); if (!btn) return;
   const box = btn.closest(".md-code"), code = box.querySelector("code").textContent, lang = (box.dataset.lang || "").toLowerCase();
   if (btn.classList.contains("md-copy")) {
     (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
@@ -916,6 +916,10 @@ document.addEventListener("click", (e) => {
     btn.disabled = true; btn.textContent = "… ينشر";
     publishHtml(html, "").then(url => { box.querySelector(".pub-row")?.remove(); box.append(linkRow(url)); btn.textContent = "🌐 انشر نسخة جديدة"; })
       .catch(err => { btn.textContent = "🌐 حوّله لموقع"; say("✗ ما انتشر: " + err.message, "t bad"); }).finally(() => { btn.disabled = false; });
+  } else if (btn.classList.contains("md-studio")) {        // the studio takes it from here: checks, versions, changes, publishing
+    const html = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><meta charset="utf-8"><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
+    try { localStorage.setItem("wonba.studio.import", JSON.stringify({ at: Date.now(), files: { "index.html": html } })); } catch { say("✗ تخزين المتصفح مقفل، ما قدرت أنقله للاستوديو", "t bad"); return; }
+    if (window.WonbaShell) WonbaShell.go("build/studio"); else location.href = "build.html";
   } else if (btn.classList.contains("md-dl")) {
     const ext = CODE_EXT[lang] || (/^\s*<(!doctype|html)/i.test(code) ? "html" : "txt");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([code], { type: "text/plain;charset=utf-8" }));
@@ -1299,14 +1303,14 @@ if (lsGet("wonba.ownerKey")) lookApi({ action: "check" }).then(() => { S.ownerOk
 for (const [t, f] of [["🎨 تخصيص المظهر", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["👑 وضع المالك", ownerUI]]) { const b = el("button", "", t); b.onclick = f; $("#tabs").append(b); }
 let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catch {}
 { const h = /^#engine=(.+)$/.exec(location.hash); if (h) { saved = decodeURIComponent(h[1]); history.replaceState(null, "", location.pathname); } }   // opened from the app: link at once
-const cb = el("button", "", "🔌 ربط بجهازي"); cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
+const cb = el("button", ""); cb.id = "linkBtn"; cb.innerHTML = '🔌<span class="lbl"> ربط بجهازي</span>'; cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
 if (saved) connectEngine(saved).catch(() => {});
 }
 /* ---------------- screen control panel: starts a run on the PC engine and shows every step with its picture ---------------- */
 (() => {
 const sc = { id: "", timer: 0, urls: new Map() };
 const box = $("#scSteps"), stat = $("#scStatus");
-const need = () => { if (!S.eng) { stat.textContent = "✗ اربط محرك WONBA أولاً (☰ ← ربط المحرك). الموقع وحده لا يقدر يتحكم بشاشتك."; return false; } return true; };
+const need = () => { if (!S.eng) { stat.textContent = "✗ اربط محرك WONBA أولاً (زر «🔌 ربط بجهازي» فوق). الموقع وحده لا يقدر يتحكم بشاشتك."; return false; } return true; };
 async function pic(name) {
   if (sc.urls.has(name)) return sc.urls.get(name);
   const r = await fetch(S.eng.base + "/api/screenshots/" + encodeURIComponent(name), { headers: { "X-WONBA-Token": S.eng.token } });
