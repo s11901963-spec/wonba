@@ -330,5 +330,20 @@ class StudioTests(unittest.TestCase):
             b.close()
 
 
+    def test_placeholder_pictures_are_sent_back_to_be_drawn(self):
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            pg = b.new_page()
+            pg.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_function("() => !!window.WONBA_STUDIO")
+            out = pg.evaluate("""() => WONBA_STUDIO.staticCheck({ "index.html": '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>x</title></head><body><div id="g"></div><script src="app.js"></script></body></html>',
+              "app.js": "img.src = p.image_url || 'https://via.placeholder.com/300?text=No+Image';" })""")
+            ph = [i for i in out if "placeholder service" in i["en"]]
+            self.assertEqual(len(ph), 1)
+            self.assertTrue(ph[0]["fix"])
+            self.assertIn("app.js", ph[0]["en"])
+            b.close()
+
 if __name__ == "__main__":
     unittest.main()

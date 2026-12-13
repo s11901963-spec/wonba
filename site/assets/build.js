@@ -44,7 +44,7 @@
     "- A new project: write every file in full with FILE blocks. A change: use EDIT for small changes and FILE when most of a file changes. Never repeat files that did not change.",
     "- A static site: HTML, CSS and plain JavaScript. index.html is the home page; shared styles in style.css and scripts in script.js; more pages (about.html, ...) share one navigation. Classic scripts only: no ES module imports between files, no npm, no build step.",
     "- Libraries only when they really help (charts, 3D, maps), from https://cdn.jsdelivr.net or https://cdnjs.cloudflare.com with a pinned version. Google Fonts are fine.",
-    "- No images from other sites: use inline SVG, CSS gradients and shapes, or emoji. No lorem ipsum: write real, fitting text. Sample data must look like sample data; never invent real phone numbers, addresses, prices of real companies or reviews presented as real.",
+    "- No images from other sites and no placeholder services (via.placeholder.com, placehold.co, picsum.photos and the like): use inline SVG, CSS gradients and shapes, or emoji. When an item (a product, a dish, a person) has no picture, draw one from its data: a CSS gradient or small inline SVG with an emoji or its first letter. No lorem ipsum: write real, fitting text. Sample data must look like sample data; never invent real phone numbers, addresses, prices of real companies or reviews presented as real.",
     "- Arabic content: <html lang=\"ar\" dir=\"rtl\">, an Arabic-friendly font (for example IBM Plex Sans Arabic, Tajawal or Cairo), right-to-left layout.",
     "- Every page: <meta charset=\"utf-8\">, <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">, a <title>, and a responsive layout that fits a 375px wide phone with no sideways scrolling (flex-wrap, grid with minmax, max-width:100%, no fixed widths wider than the screen).",
     "- Keep the code compact and complete: build repeated items (cards, menu rows, products) from a JavaScript array instead of repeating HTML, never repeat CSS rules, and finish every file you start.",
@@ -402,6 +402,11 @@
       }
     }
     for (const p of paths.filter((x) => /\.js$/i.test(x))) if (!/^\s*(import|export)\s/m.test(files[p])) syntax(files[p], p, out);
+    const PH = /\b(?:https?:)?\/\/(via\.placeholder\.com|placehold\.(?:co|it)|picsum\.photos|dummyimage\.com|placekitten\.com|loremflickr\.com|source\.unsplash\.com|fakeimg\.pl)\b/i;
+    for (const p of paths.filter((x) => /\.(html?|js|css)$/i.test(x))) {
+      const m = PH.exec(files[p]);
+      if (m) out.push({ lvl: "w", fix: true, ar: `${p}: صور من خدمة خارجية (${m[1]}) تظهر «No Image»`, en: `${p} uses pictures from ${m[1]} (a placeholder service): remove every such URL and draw the pictures instead, from each item's data: a CSS gradient or small inline SVG with an emoji or the first letter of its name` });
+    }
     for (const p of paths.filter((x) => /\.css$/i.test(x))) {
       const c = files[p].replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"\n]*"|'[^'\n]*'/g, "");
       if ((c.match(/{/g) || []).length !== (c.match(/}/g) || []).length) out.push({ lvl: "w", fix: true, ar: `${p}: أقواس { } غير متوازنة`, en: `${p} has unbalanced { } braces` });
@@ -863,7 +868,7 @@
     if (names.error || !names.rows.length) return;
     const counts = await live.query(names.rows.map((r) => `SELECT '${r.name.replace(/'/g, "''")}' AS t, COUNT(*) AS n FROM "${r.name.replace(/"/g, '""')}"`).join(" UNION ALL "));
     for (const r of counts.rows || []) {
-      const b = el("button", "", `${r.t} (${r.n})`); b.type = "button";
+      const b = el("button", "", `${r.t} (${r.n})`); b.type = "button"; b.dir = "ltr";
       b.onclick = () => { const q = `SELECT * FROM "${r.t}" LIMIT 50`; $("#srvSql").value = q; runSql(q); };
       tb.append(b);
     }

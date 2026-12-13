@@ -13,6 +13,7 @@ ASK = os.environ.get("ASK") or ("متجر عطور إلكتروني كامل ب�
                                 "سلة وإتمام طلب يُحفظ في الخادم ويخصم المخزون، صفحة «طلباتي»، ولوحة مدير لإضافة المنتجات وتعديل الأسعار والمخزون "
                                 "ومتابعة حالة الطلبات. الدفع الإلكتروني غير مربوط: الطلب يُحفظ بحالة «بانتظار الدفع».")
 LEVEL = os.environ.get("LEVEL") or "strong"
+EDIT = os.environ.get("EDIT") if os.environ.get("EDIT") is not None else "أضف تقييمات للمنتجات: العميل المسجّل يعطي نجوم من 1 إلى 5 وتعليقاً، ومتوسط النجوم يظهر على كل منتج"
 
 
 def main() -> int:
@@ -67,6 +68,18 @@ def main() -> int:
         report["versions"] = p["versions"]
         report["fullstack"] = fs.is_fullstack(files)
         report["health"] = pg.inner_text("#health") if pg.is_visible("#health") else ""
+
+        def issues():
+            if not pg.is_visible("#health"):
+                return []
+            if not pg.is_visible("#issues"):
+                pg.click("#health")
+                pg.wait_for_timeout(300)
+            out = pg.locator("#issues li").all_inner_texts() if pg.is_visible("#issues") else []
+            if pg.is_visible("#issues"):
+                pg.click("#health")
+            return out
+        report["issues"] = issues()
         report["server_pill"] = pg.inner_text("#srvPill") if pg.is_visible("#srvPill") else ""
         report["thread"] = pg.evaluate("() => [...document.querySelectorAll('#thread .msg')].map(n => n.className.replace('msg ', '') + ': ' + n.innerText.replace(/\\s+/g, ' ').slice(0, 400))")
         pg.screenshot(path=str(OUT / "fs-1-build.png"))
@@ -124,6 +137,29 @@ def main() -> int:
             except Exception as e:  # noqa: BLE001
                 report["node_error"] = str(e)[:1500]
             (OUT / "fs-app.json").write_text(json.dumps(files, ensure_ascii=False, indent=1), encoding="utf-8")
+            # a change by words to the running app: a new table, new routes, new parts of the pages
+            if EDIT:
+                t1 = time.time()
+                pg.click("[data-view=prev]")
+                pg.fill("#prompt", EDIT)
+                pg.press("#prompt", "Enter")
+                pg.wait_for_function("() => document.querySelector('#go').disabled", timeout=10000)
+                pg.wait_for_function("() => !document.querySelector('#go').disabled", timeout=1500000)
+                pg.wait_for_timeout(3000)
+                p2 = pg.evaluate("() => { const p = WONBA_STUDIO.project; return { files: Object.fromEntries(Object.entries(p.files)), versions: p.versions.length } }")
+                changed = sorted(k for k, v in p2["files"].items() if files.get(k) != v)
+                report["edit"] = {"ask": EDIT, "seconds": round(time.time() - t1, 1), "versions": p2["versions"], "changed": changed,
+                                  "health": pg.inner_text("#health") if pg.is_visible("#health") else "", "issues": issues(),
+                                  "server_pill": pg.inner_text("#srvPill") if pg.is_visible("#srvPill") else "",
+                                  "thread_tail": pg.evaluate("() => [...document.querySelectorAll('#thread .msg')].slice(-4).map(n => n.className.replace('msg ', '') + ': ' + n.innerText.replace(/\\s+/g, ' ').slice(0, 400))")}
+                pg.screenshot(path=str(OUT / "fs-5-after-edit.png"))
+                pg.click("#srvTab")
+                pg.wait_for_timeout(2500)
+                report["edit"]["routes"] = pg.inner_text("#srvRoutes")
+                report["edit"]["tables"] = pg.inner_text("#srvTables")
+                pg.screenshot(path=str(OUT / "fs-6-server-after-edit.png"))
+                (OUT / "fs-app-after-edit.json").write_text(json.dumps(p2["files"], ensure_ascii=False, indent=1), encoding="utf-8")
+                print(json.dumps(report["edit"], ensure_ascii=False)[:3000], flush=True)
         report["page_errors"] = errors
         report["minutes"] = round((time.time() - t0) / 60, 1)
         b.close()
