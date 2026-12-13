@@ -5,7 +5,7 @@
 .evo h1{margin:0;font-size:clamp(26px,4vw,38px)}.evo .lead{color:var(--mute);margin:6px 0 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .kpi b{display:block;font-size:30px}.kpi span{color:var(--mute);font-size:14px}
-.steps{margin:0;padding-inline-start:22px;color:var(--mute)}.steps li{margin:4px 0}.steps b{color:var(--ink)}
+.how{margin:0;padding-inline-start:22px;color:var(--mute)}.how li{margin:4px 0}.how b{color:var(--ink)}
 #chart{width:100%;height:220px;display:block}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:start}th{color:var(--mute);font-weight:600}
 .ok{color:var(--ok)}.no{color:var(--mute)}
@@ -21,8 +21,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;borde
     <div class="card kpi"><b id="kDays">0</b><span>يوم اختبار</span></div>
     <div class="card kpi"><b id="kAdopted">0</b><span>مرة تحسّن واعتمد دروسه</span></div>
   </section>
-  <section class="card"><h3 style="margin-top:0">الدرجة يوماً بيوم</h3><svg id="chart" role="img" aria-label="الدرجة اليومية"></svg><p id="chartNote" class="empty"></p></section>
-  <section class="card"><h3 style="margin-top:0">كيف يحسب الدرجة</h3><ol class="steps">
+  <section class="card"><h3 style="margin-top:0">الدرجة يوماً بيوم</h3><svg id="chart" role="img" aria-label="الدرجة اليومية" direction="ltr"></svg><p id="chartNote" class="empty"></p></section>
+  <section class="card"><h3 style="margin-top:0">كيف يحسب الدرجة</h3><ol class="how">
     <li><b>يبني 6 مواقع ثابتة</b> كل يوم (مهام، مقهى بسلة، لعبة، حاسبة، موقع بثلاث صفحات ونموذج، لوحة بيانات) عبر نفس خادم WONBA.</li>
     <li><b>يشغّل كل موقع في متصفح حقيقي</b> بعرض جوال ويقيس: يفتح بدون أخطاء، أزراره تشتغل بدون أخطاء، يناسب شاشة الجوال، فيه العنوان والاتجاه الصحيح، والميزة الأساسية تشتغل فعلاً.</li>
     <li><b>يكتب لنفسه دروساً</b> من المشاكل اللي لقاها، ثم يعيد نفس الاختبارات بالدروس الجديدة والقديمة.</li>
