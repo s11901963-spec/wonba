@@ -16,7 +16,7 @@ def shop_files() -> dict:
 
 class RuntimeCopiesTests(unittest.TestCase):
     def test_site_and_engine_use_the_same_runtime(self):
-        for name in ("wonba-runtime.js", "node-server.js", "wonba-api.js"):
+        for name in ("wonba-runtime.js", "node-server.js", "wonba-api.js", "README.md"):
             self.assertEqual((ROOT / "site" / "assets" / "runtime" / name).read_text(encoding="utf-8"),
                              (ROOT / "wonba" / "dev" / "runtime" / name).read_text(encoding="utf-8"), name)
 

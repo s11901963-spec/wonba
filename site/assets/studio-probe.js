@@ -1,7 +1,8 @@
 /* WONBA Studio probe: runs first inside every preview of a site being built (and inside the daily self-test).
-   It keeps the page working in a sandboxed frame (storage and cookies in memory), reports real errors, lets the
-   user pick an element, follows links between the project's own pages, and in test mode presses the buttons to
-   find errors that only show on a click. Settings come from window.__WONBA_CFG. */
+   It keeps the page working in a sandboxed frame (storage and cookies in memory), sends a full-stack app's requests
+   to /api/... to its own server in the studio, reports real errors, lets the user pick an element, follows links
+   between the project's own pages, and in test mode presses the buttons to find errors that only show on a click.
+   Settings come from window.__WONBA_CFG. */
 (function () {
   "use strict";
   var cfg = window.__WONBA_CFG || {};
@@ -45,6 +46,63 @@
         get: function () { return Object.keys(jar).map(function (k) { return k + "=" + jar[k]; }).join("; "); },
         set: function (v) { var p = String(v).split(";")[0], i = p.indexOf("="); if (i > 0) jar[p.slice(0, i).trim()] = p.slice(i + 1); } });
     } catch (e2) { /* left as it is */ }
+  }
+
+  /* a full-stack app: its requests to /api/... go to its own server, which runs inside the studio */
+  if (cfg.server) {
+    var calls = {}, callSeq = 0, realFetch = window.fetch;
+    var base = (function () { try { return new URL(document.baseURI); } catch (e) { return null; } })();
+    var apiPath = function (u) {
+      u = String(u == null ? "" : u).trim();
+      var path;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(u) || /^\/\//.test(u)) {
+        try { var x = new URL(u, base || undefined); if (!base || x.host !== base.host) return null; path = x.pathname + x.search; } catch (e) { return null; }
+      } else path = "/" + u.replace(/^(\.\.?\/)+/, "").replace(/^\/+/, "");
+      return /^\/api(\/|\?|$)/.test(path) ? path : null;
+    };
+    var headersOf = function (h) {
+      var o = {};
+      if (!h) return o;
+      if (Array.isArray(h)) h.forEach(function (p) { o[String(p[0]).toLowerCase()] = String(p[1]); });
+      else if (typeof h.forEach === "function") h.forEach(function (v, k) { o[String(k).toLowerCase()] = String(v); });
+      else Object.keys(h).forEach(function (k) { o[k.toLowerCase()] = String(h[k]); });
+      return o;
+    };
+    var bodyOf = function (b, headers) {
+      if (b == null) return Promise.resolve("");
+      if (typeof b === "string") return Promise.resolve(b);
+      if (typeof URLSearchParams !== "undefined" && b instanceof URLSearchParams) { if (!headers["content-type"]) headers["content-type"] = "application/x-www-form-urlencoded"; return Promise.resolve(b.toString()); }
+      if (typeof FormData !== "undefined" && b instanceof FormData) { var o = {}; b.forEach(function (v, k) { if (typeof v === "string") o[k] = v; }); headers["content-type"] = "application/json"; return Promise.resolve(JSON.stringify(o)); }
+      if (typeof Blob !== "undefined" && b instanceof Blob) return b.text();
+      if (b instanceof ArrayBuffer || ArrayBuffer.isView(b)) return Promise.resolve(new TextDecoder().decode(b));
+      return Promise.resolve(String(b));
+    };
+    window.fetch = function (input, init) {
+      var isReq = typeof Request !== "undefined" && input instanceof Request;
+      var path = apiPath(isReq ? input.url : input);
+      if (!path) return realFetch.apply(this, arguments);
+      init = init || {};
+      var method = String(init.method || (isReq ? input.method : "GET")).toUpperCase();
+      var headers = headersOf(init.headers || (isReq ? input.headers : null));
+      var bodyP = init.body !== undefined ? bodyOf(init.body, headers) : isReq && method !== "GET" && method !== "HEAD" ? input.clone().text() : Promise.resolve("");
+      return bodyP.then(function (body) {
+        return new Promise(function (resolve) {
+          var id = ++callSeq;
+          calls[id] = resolve;
+          setTimeout(function () { if (calls[id]) { delete calls[id]; resolve({ status: 504, headers: { "content-type": "application/json" }, body: "{\"error\":\"The app's server did not answer\"}" }); } }, 30000);
+          post({ t: "api", id: id, on: current, req: { method: method, url: path, headers: headers, body: body } });
+        });
+      }).then(function (r) {
+        return new Response(r.status === 204 || r.status === 304 ? null : r.body, { status: r.status, headers: r.headers });
+      });
+    };
+    window.addEventListener("message", function (e) {
+      if (e.source !== parent) return;
+      var m = e.data || {};
+      if (m.__wonba !== 1 || m.t !== "api-res") return;
+      var done = calls[m.id];
+      if (done) { delete calls[m.id]; done(m.res); }
+    });
   }
 
   /* errors */

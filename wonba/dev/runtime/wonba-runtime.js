@@ -38,6 +38,8 @@
   const random = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; };
   const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   async function pbkdf2(password, salt, iter) {
+    // the studio's preview runs the server in a worker without crypto.subtle: the page around it hashes instead
+    if (typeof globalThis.__wonbaPbkdf2 === "function") return new Uint8Array(await globalThis.__wonbaPbkdf2(password, salt, iter));
     const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
   }
@@ -281,7 +283,7 @@ CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TEXT N
         try { const r = await fn(db); depth--; raw.run("COMMIT"); if (onWrite) onWrite(); return r; }
         catch (e) { depth--; raw.run("ROLLBACK"); throw e; }
       },
-      export: () => raw.export(),
+      export: () => { const b = raw.export(); raw.run("PRAGMA foreign_keys = ON"); return b; },   // export reopens the database
       raw,
     };
     return db;

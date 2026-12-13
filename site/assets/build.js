@@ -51,7 +51,18 @@
     "- Make it real and complete: every button, link, tab and form works; forms validate and show a clear result; things the user adds or changes are saved in localStorage when that makes sense; no placeholder links (#), no TODOs, no unfinished features.",
     "- Design: modern and polished. One consistent color palette, generous spacing, clear hierarchy, rounded corners, soft shadows, hover and focus states, smooth small transitions, good contrast, semantic HTML, alt text on images.",
     "- JavaScript: run after the page has loaded (script at the end of body or DOMContentLoaded), check that elements exist before using them, handle empty input, and leave no errors in the console.",
-    "- Never ask questions and never stop at a plan: choose sensible defaults and build it now."
+    "- Never ask questions and never stop at a plan: choose sensible defaults and build it now.",
+    "",
+    "FULL-STACK APPS. Build one only when the request needs it: sign-in or accounts, data kept on a server and shared between users or seen by the owner (orders, bookings, posts, messages, stock), an admin dashboard, or roles. Otherwise build a static site.",
+    "- Files: the pages, style.css and script.js as for a static site, plus server/schema.sql (SQLite CREATE TABLE statements), server/seed.sql (optional: a few rows that are clearly samples) and server/api.js. Nothing else under server/ except server/migrations/NNN_name.sql later.",
+    "- server/api.js calls api({ ... }) once with its routes: \"GET /api/products\": async ({ db, query }) => db.all(\"SELECT * FROM products WHERE name LIKE ?\", [\"%\" + (query.q || \"\") + \"%\"]). Signed in only: \"POST /api/orders\": { auth: true, handler: async ({ db, user, body, validate, error, reply }) => { ... } }. Admins only: { role: \"admin\", handler }. Paths may have :params (params.id). A handler returns a JSON value; reply(201, value) for another status; throw error(404, \"Not found\") or error(400, \"a clear message\") for an error the user should see.",
+    "- The database: await db.all(sql, [values]) gives rows, db.get(sql, [values]) one row or null, db.run(sql, [values]) gives { changes, lastId }, db.tx(async (db) => { ... }) for writes that belong together. Always ? placeholders, never values pasted into SQL. validate(body, { name: \"string|required|max:80\", price: \"number|required|min:0\", qty: \"int|required|min:1\", email: \"email|required\", items: \"array|required|max:50\", status: \"string|in:pending,paid,shipped\" }) returns the clean values and answers 400 by itself when they are wrong.",
+    "- No require, no import, no npm packages and no other server framework: the WONBA runtime gives everything above, the same in the studio and on a real Node.js server.",
+    "- Accounts are built in: never create a users table, sessions or password code. users(id, email, name, role, created_at) exists; reference users(id) from your tables. POST /api/auth/register {email, password (8 characters or more), name}, POST /api/auth/login {email, password}, POST /api/auth/logout, GET /api/auth/me. The first account is the admin (role \"admin\"), later ones are \"customer\".",
+    "- Pages load <script src=\"/wonba-api.js\"></script> before their own script and reach the server only through it, with absolute /api/... paths: await api.get(\"/api/products\"), api.post(path, body), api.put, api.patch, api.del; await auth.register({ email, password, name }), auth.login({ email, password }), auth.logout(), auth.me() (the signed-in user or null). A failed call throws an Error with .status and the server's message: show that message in the page. Forms are handled in JavaScript (preventDefault), never posted by the browser.",
+    "- Everything works end to end through the API and the database, nothing faked in the page: lists come from the server, forms save to it, the admin dashboard changes the real data, and a page that needs an account shows a sign-in form or a link to one. Prices and totals are computed on the server, never trusted from the page.",
+    "- Payments: never fake a successful payment. Unless the user gave a payment provider, orders are saved with status \"pending payment\" and the page says that online payment is not connected yet.",
+    "- A later change to a table that already exists: add server/migrations/NNN_name.sql with ALTER TABLE (schema.sql only adds new tables to a running app)."
   ]/*END*/;
   let LESSONS = [];
   fetch("learned.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
@@ -61,7 +72,9 @@
   const system = () => BASE.join("\n") + (LESSONS.length ? "\n\nLESSONS LEARNED FROM DAILY SELF-TESTS (follow them):\n- " + LESSONS.join("\n- ") : "");
 
   let PROBE = "";
-  const probeReady = fetch("assets/studio-probe.js").then((r) => (r.ok ? r.text() : "")).then((t) => { PROBE = t; }).catch(() => {});
+  const SRV = window.WonbaServer || null;                 // a full-stack app's server, run in the studio (studio-server.js)
+  const fullStack = (files) => !!SRV && SRV.isFullStack(files);
+  const probeReady = Promise.all([fetch("assets/studio-probe.js").then((r) => (r.ok ? r.text() : "")).then((t) => { PROBE = t; }).catch(() => {}), SRV ? SRV.clientReady : null]);
 
   /* ---------------- projects in this browser ---------------- */
   const DB = (() => {
@@ -89,7 +102,7 @@
       get memoryOnly() { return !!mem; },
     };
   })();
-  const blank = () => ({ id: uid(), name: "", created: Date.now(), updated: Date.now(), files: {}, thread: [], versions: [], cur: -1, level: "strong", ls: {}, pub: null, page: "index.html" });
+  const blank = () => ({ id: uid(), name: "", created: Date.now(), updated: Date.now(), files: {}, thread: [], versions: [], cur: -1, level: "strong", ls: {}, pub: null, page: "index.html", db: null });
   let P = blank();
   let saveT = 0;
   const save = (now) => { clearTimeout(saveT); const go = () => { P.updated = Date.now(); DB.put(P).catch(() => toast("ما انحفظ المشروع: مساحة المتصفح ممتلئة؟")); ls.set("wonba.studio.last", P.id); }; if (now) go(); else saveT = setTimeout(go, 400); };
@@ -273,6 +286,8 @@
       const heads = [...d.querySelectorAll("h1,h2,h3")].slice(0, 12).map((h) => h.tagName.toLowerCase() + ": " + h.textContent.trim().slice(0, 60));
       return `title: ${d.title}\n${heads.join("\n")}\nids: ${[...d.querySelectorAll("[id]")].slice(0, 40).map((n) => "#" + n.id).join(" ")}`;
     }
+    if (path === "server/api.js") return "routes: " + (c.match(/["'`](?:GET|POST|PUT|PATCH|DELETE)\s+\/[^"'`]*["'`]/g) || []).map((x) => x.slice(1, -1)).join(", ");
+    if (/\.sql$/i.test(path)) return (c.match(/CREATE\s+TABLE[^(]*\(/gi) || []).map((x) => x.replace(/\s+/g, " ").replace(/\($/, "").trim()).join("\n") || `(${c.split("\n").length} lines)`;
     if (/\.js$/i.test(path)) return (c.match(/^\s*(?:async\s+)?function\s+[\w$]+|^\s*(?:const|let|var)\s+[\w$]+\s*=/gm) || []).slice(0, 60).map((x) => x.trim()).join("\n");
     if (/\.css$/i.test(path)) return (c.match(/^[^{}@\n][^{}\n]{0,80}(?=\s*\{)/gm) || []).slice(0, 60).map((x) => x.trim()).join(", ");
     return `(${c.split("\n").length} lines)`;
@@ -290,6 +305,7 @@
       const low = P.files[p].toLowerCase();
       if ((/\.js$/i.test(p) && behave) || ws.filter((w) => low.includes(w)).length >= 2 || request.toLowerCase().includes(p.toLowerCase())) want.add(p);
     }
+    if (want.has("server/api.js")) for (const p of paths) if (/^server\/.*\.sql$/i.test(p)) want.add(p);   // the routes need their tables
     return want.size >= paths.length ? null : order([...want]);
   }
   function messagesFor(request, pick, extra, full) {
@@ -316,7 +332,13 @@
     let html = files[page];
     if (html == null) html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>غير موجودة</title><body style="font:16px system-ui;text-align:center;padding:20vh 20px;color:#555">الصفحة غير موجودة: ${esc(page)}</body></html>`;
     const dir = page.includes("/") ? page.replace(/[^/]+$/, "") : "";
-    const get = (ref) => { const p = norm(dir + String(ref).split(/[?#]/)[0]); return p != null && files[p] != null ? files[p] : null; };
+    const full = fullStack(files);
+    if (full) cfg = { ...cfg, server: true };
+    const get = (ref) => {
+      const r = String(ref).split(/[?#]/)[0], p = norm(r.startsWith("/") ? r : dir + r);
+      if (p === "wonba-api.js" && full && files[p] == null) return SRV.client || null;   // the app's client helper, from the runtime
+      return p != null && files[p] != null ? files[p] : null;
+    };
     html = html.replace(/<link\b[^>]*>/gi, (all) => {
       const href = (/\bhref\s*=\s*["']([^"']+)["']/i.exec(all) || [])[1];
       if (!href || !/stylesheet/i.test(all) || !isLocal(href)) return all;
@@ -359,7 +381,11 @@
       for (const n of doc.querySelectorAll("link[href],script[src],img[src],source[src],video[src],audio[src],a[href],iframe[src]")) {
         const ref = n.getAttribute("href") || n.getAttribute("src") || "";
         if (!isLocal(ref) || (n.tagName === "LINK" && !/stylesheet/i.test(n.getAttribute("rel") || ""))) continue;
-        const t = norm(dir + ref.split(/[?#]/)[0]);
+        const t = norm(ref.startsWith("/") ? ref.split(/[?#]/)[0] : dir + ref.split(/[?#]/)[0]);
+        if (t === "wonba-api.js" && files[t] == null) {
+          if (!fullStack(files) && !missing.has(t)) { missing.add(t); out.push({ lvl: "e", ar: `${p} يستخدم /wonba-api.js لكن المشروع بدون خادم`, en: `${p} loads /wonba-api.js, but this project has no server (server/api.js). Build it as a full-stack app or remove it` }); }
+          continue;
+        }
         if (t && files[t] == null && !missing.has(t)) {
           missing.add(t);
           out.push({ lvl: "e", ar: `ملف مفقود: ${t} (مذكور في ${p})`, en: `${p} references "${ref}" but the file ${t} does not exist: create it or fix the reference` });
@@ -382,6 +408,69 @@
     }
     return out;
   }
+  /* ---------------- full-stack: what the pages ask of the server, and the server itself, end to end ---------------- */
+  const routeRx = (path) => new RegExp("^" + path.split("/").map((x) => (x.startsWith(":") ? "[^/]+" : x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("/") + "/?$");
+  function apiCalls(files) {
+    const out = [], seen = new Set();
+    const M = { get: "GET", post: "POST", put: "PUT", patch: "PATCH", del: "DELETE" };
+    for (const [p, c] of Object.entries(files)) {
+      if (p.startsWith("server/") || !/\.(html?|js)$/i.test(p)) continue;
+      const rx = /\b(?:api\.(get|post|put|patch|del)|fetch)\(\s*(?:(["'])(\/?api\/[^"'\n]*)\2|`(\/?api\/(?:[^`\\$]|\\.|\$\{[^}]*\})*)`)(\s*\+)?/g;
+      let m;
+      while ((m = rx.exec(c))) {
+        let path = "/" + (m[3] != null ? m[3] : m[4].replace(/\$\{[^}]*\}/g, "1")).replace(/^\/+/, "").split("?")[0];
+        if (m[5] && path.endsWith("/")) path += "1";                     // "/api/products/" + id
+        path = path.replace(/\/+$/, "");
+        let method = m[1] ? M[m[1]] : "GET";
+        if (!m[1]) { const mm = /method\s*:\s*["'`](\w+)["'`]/i.exec(c.slice(m.index + 6, m.index + 400).split(/\bfetch\(/)[0]); if (mm) method = mm[1].toUpperCase(); }
+        const k = method + " " + path;
+        if (!seen.has(k)) { seen.add(k); out.push({ file: p, method, path }); }
+      }
+    }
+    return out;
+  }
+  const mapStack = (err) => String(err || "").split("\n").slice(0, 4).join("\n").replace(/<anonymous>:(\d+):(\d+)/g, (m, l, c) => `server/api.js:${Number(l) - 2}:${c}`);
+  async function apiCheck(srv, out) {
+    const call = async (method, url, body, token) => {
+      const headers = { accept: "application/json" };
+      if (body !== undefined) headers["content-type"] = "application/json";
+      if (token) headers.authorization = "Bearer " + token;
+      const r = await srv.request({ method, url, headers, body: body === undefined ? "" : JSON.stringify(body) });
+      let data = null;
+      try { data = r.body ? JSON.parse(r.body) : null; } catch { data = r.body; }
+      return { status: r.status, data };
+    };
+    const bad = (ar, en) => out.push({ lvl: "e", ar: "الخادم: " + ar, en });
+    const show = (d) => JSON.stringify(d == null ? null : d).slice(0, 200);
+    let r = await call("GET", "/api/health");
+    if (r.status !== 200) bad(`فحص الصحة رجع ${r.status}`, `GET /api/health answered ${r.status} instead of 200: ${show(r.data)}`);
+    const email = "check-" + uid().toLowerCase() + "@example.com";
+    r = await call("POST", "/api/auth/register", { email, password: "Check-pass-123", name: "Check" });
+    const token = r.data && r.data.token;
+    if (r.status !== 201 || !token) bad(`إنشاء حساب جديد ما نجح (${r.status})`, `POST /api/auth/register with a valid new account answered ${r.status}: ${show(r.data)}`);
+    if (token) {
+      r = await call("GET", "/api/auth/me", undefined, token);
+      if (r.status !== 200 || !r.data || !r.data.user || r.data.user.email !== email) bad("«من أنا» ما رجّع الحساب", `GET /api/auth/me with a fresh session answered ${r.status}: ${show(r.data)}`);
+    }
+    r = await call("POST", "/api/auth/login", { email, password: "wrong-password-1" });
+    if (r.status !== 401) bad("دخول بكلمة مرور غلط ما انرفض", `POST /api/auth/login with a wrong password answered ${r.status} instead of 401`);
+    for (const rt of srv.routes.filter((x) => x.method === "GET" && !/^\/api\/(auth\/|health$)/.test(x.path)).slice(0, 30)) {
+      const url = rt.path.replace(/:[^/]+/g, "1");
+      await call("GET", url);
+      if (token) await call("GET", url, undefined, token);
+    }
+  }
+  function serverErrors(srv, out) {
+    const seen = new Set();
+    for (const ev of srv.logs) {
+      if (ev.kind !== "request" || ev.status < 500) continue;
+      const k = ev.method + " " + String(ev.path).split("?")[0];
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ lvl: "e", ar: `خطأ في الخادم ${ev.status} عند ${k}`, en: `Server error ${ev.status} on ${k}: ${mapStack(ev.error)}` });
+    }
+  }
+  const testServers = new Map();          // a checking frame and the server its requests go to
   function runPage(files, page, cfg) {
     return new Promise((resolve) => {
       const f = document.createElement("iframe"), errs = [];
@@ -389,20 +478,37 @@
       f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
       f.style.cssText = `position:fixed;left:-12000px;top:0;width:${cfg.width || 390}px;height:820px;border:0;pointer-events:none`;
       let done = false;
-      const finish = (ready) => { if (done) return; done = true; clearTimeout(timer); removeEventListener("message", on); f.remove(); resolve({ page, errs, ready }); };
+      const finish = (ready) => { if (done) return; done = true; clearTimeout(timer); removeEventListener("message", on); testServers.delete(f.contentWindow); f.remove(); resolve({ page, errs, ready }); };
       const on = (e) => { if (e.source !== f.contentWindow) return; const m = e.data || {}; if (m.__wonba !== 1) return; if (m.t === "err") errs.push(m); else if (m.t === "ready") finish(m); };
       addEventListener("message", on);
       const timer = setTimeout(() => finish(null), cfg.timeout || 9000);
-      f.srcdoc = pageHtml(files, page, { test: true, clicks: true, wait: 700 });
+      f.srcdoc = pageHtml(files, page, { test: true, clicks: true, wait: cfg.srv ? 1200 : 700 });
       document.body.append(f);
+      if (cfg.srv) testServers.set(f.contentWindow, cfg.srv);
     });
   }
   async function doctor(files) {
     await probeReady;
     const out = staticCheck(files);
     if (!PROBE) return out;
+    let srv = null;
+    if (fullStack(files)) {
+      srv = SRV.create({ files, db: P.db ? new Uint8Array(P.db) : null });    // a copy of the data: checking never changes the user's own
+      await srv.start();
+      if ((await srv.ready()) !== "running") out.push({ lvl: "e", ar: `خادم التطبيق ما اشتغل: ${srv.error}`, en: `The app's server does not start: ${mapStack(srv.error)}` });
+      else {
+        for (const c of apiCalls(files)) {
+          if (!srv.routes.some((r) => r.method === c.method && routeRx(r.path).test(c.path)))
+            out.push({ lvl: "e", ar: `${c.file} يطلب ${c.method} ${c.path} والخادم ما فيه هذا المسار`, en: `${c.file} calls ${c.method} ${c.path}, but the server has no such route: add it to server/api.js or fix the call` });
+        }
+        await apiCheck(srv, out);
+      }
+    } else {
+      const c = apiCalls(files)[0];
+      if (c) out.push({ lvl: "e", ar: `${c.file} يطلب ${c.path} لكن المشروع بدون خادم`, en: `${c.file} calls ${c.method} ${c.path}, but this project has no server (server/api.js): build it as a full-stack app or remove the call` });
+    }
     const pages = order(Object.keys(files).filter((p) => /\.html?$/i.test(p))).slice(0, 4);
-    for (const r of await Promise.all(pages.map((page) => runPage(files, page, { width: 390 })))) {
+    for (const r of await Promise.all(pages.map((page) => runPage(files, page, { width: 390, srv })))) {
       const page = r.page;
       for (const e of r.errs) {
         if (e.where === "resource") { out.push({ lvl: "w", ar: `${page}: ${e.msg}`, en: `${page}: a resource failed to load: ${e.msg}` }); continue; }
@@ -415,6 +521,7 @@
         if (r.ready.text < 5 && r.ready.media === 0) out.push({ lvl: "e", ar: `${page}: الصفحة تظهر فاضية`, en: `${page} shows an empty page (no text and no graphics)` });
       }
     }
+    if (srv) { serverErrors(srv, out); srv.stop(); }
     const seen = new Set();
     return out.filter((i) => (seen.has(i.en) ? false : seen.add(i.en)));
   }
@@ -598,7 +705,7 @@
     renderIssues();
   }
   function renderIssues() {
-    const box = $("#issues"), all = [...lastIssues, ...liveErrs.map((m) => ({ lvl: "e", ar: "في المعاينة: " + m.msg + (m.on ? ` (عند «${m.on}»)` : ""), en: "In the preview: " + m.msg }))];
+    const box = $("#issues"), all = [...lastIssues, ...liveErrs.map((m) => ({ lvl: "e", ar: "في المعاينة: " + m.msg + (m.on ? ` (عند «${m.on}»)` : ""), en: m.en || "In the preview: " + m.msg }))];
     box.replaceChildren();
     if (!all.length || box.dataset.open !== "1") { box.hidden = true; return; }
     const ul = el("ul");
@@ -608,6 +715,7 @@
     close.onclick = () => { box.dataset.open = "0"; renderIssues(); };
     row.append(fix, close); box.append(ul, row); box.hidden = false;
   }
+  function markBad() { if (!$("#health").classList.contains("bad")) { $("#health").hidden = false; $("#health").className = "health bad"; $("#health").textContent = "✗ خطأ في المعاينة"; } }
   $("#health").onclick = () => { const b = $("#issues"); b.dataset.open = b.dataset.open === "1" ? "0" : "1"; renderIssues(); };
   async function refreshHealth() { if (busy || !Object.keys(P.files).length) { showHealth([]); return; } showHealth(await doctor(P.files)); }
 
@@ -619,6 +727,7 @@
     $("#empty").hidden = has;
     $("#pageName").textContent = P.page || "index.html";
     liveErrs = [];
+    ensureServer();
     const f = $("#preview");
     f.style.width = width ? width + "px" : "100%";
     $("#fwrap").classList.toggle("dev", !!width);
@@ -630,7 +739,7 @@
     if (e.source !== f.contentWindow) return;
     const m = e.data || {};
     if (m.__wonba !== 1) return;
-    if (m.t === "err" && m.where !== "resource") { liveErrs.push(m); renderIssues(); if (!$("#health").classList.contains("bad")) { $("#health").hidden = false; $("#health").className = "health bad"; $("#health").textContent = "✗ خطأ في المعاينة"; } }
+    if (m.t === "err" && m.where !== "resource") { liveErrs.push(m); renderIssues(); markBad(); }
     else if (m.t === "nav") {
       const p = norm(m.href);
       if (p && P.files[p] != null) { P.page = p; renderPreview(); save(); }
@@ -672,8 +781,117 @@
     for (const p of Object.keys(P.files).filter((x) => /\.html?$/i.test(x))) pages[p] = pageHtml(P.files, p, {});
     const w = window.open("run.html", "_blank");
     if (!w) { toast("المتصفح منع فتح نافذة جديدة"); return; }
+    runWin = w;
     const send = (e) => { if (e.source === w && e.data === "wonba-run-ready") { w.postMessage({ pages, start: P.page || "index.html", title: P.name }, location.origin); removeEventListener("message", send); } };
     addEventListener("message", send);
+  };
+
+  /* ---------------- the app's server (full-stack projects): runs while the project is open, its data kept with it ---------------- */
+  let live = null, liveFor = "", liveKey = "", runWin = null;
+  function ensureServer() {
+    if (!fullStack(P.files)) { if (live) { live.stop(); live = null; liveFor = ""; } renderServer(); return null; }
+    const key = JSON.stringify(SRV.serverFiles(P.files));
+    if (live && liveFor === P.id) {
+      if (liveKey !== key) { liveKey = key; live.restart({ files: P.files }); }       // new server code, the same data
+      else if (live.state === "stopped") live.start();
+      return live;
+    }
+    if (live) live.stop();
+    const pid = P.id;
+    liveFor = pid; liveKey = key;
+    live = SRV.create({ files: P.files, db: P.db || null,
+      onState: () => renderServer(),
+      onDb: (bytes) => { if (P.id === pid) { P.db = bytes; save(); } },
+      onLog: (ev) => {
+        if (P.id !== pid) return;
+        if (ev.kind === "request" && ev.status >= 500) {
+          liveErrs.push({ msg: `خطأ في الخادم ${ev.status} عند ${ev.method} ${ev.path}`, en: `Server error ${ev.status} on ${ev.method} ${ev.path}: ${mapStack(ev.error)}` });
+          renderIssues(); markBad();
+        }
+        if (view === "srv") renderLog();
+      } });
+    live.start();
+    renderServer();
+    return live;
+  }
+  /* a page asks its server: the preview, the full-size tab, or a frame of the check (which has a server of its own) */
+  addEventListener("message", (e) => {
+    const m = e.data || {};
+    if (m.__wonba !== 1 || m.t !== "api" || !e.source) return;
+    const tab = !!runWin && e.source === runWin && e.origin === location.origin;
+    const srv = testServers.get(e.source) || (tab || e.source === $("#preview").contentWindow ? ensureServer() : null);
+    const answer = (res) => { try { e.source.postMessage({ __wonba: 1, t: "api-res", id: m.id, res }, tab ? location.origin : "*"); } catch { /* the page is gone */ } };
+    if (!srv) { answer({ status: 503, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "This project has no server" }) }); return; }
+    srv.request(m.req || {}).then(answer);
+  });
+  const kb = (b) => "\u2066" + (b && b.length ? (b.length < 1024 * 1024 ? Math.max(1, Math.round(b.length / 1024)) + " KB" : (b.length / 1048576).toFixed(1) + " MB") : "—") + "\u2069";
+  function renderServer() {
+    const on = fullStack(P.files);
+    $("#srvTab").hidden = !on; $("#srvPill").hidden = !on;
+    if (!on) { if (view === "srv") showView("prev"); return; }
+    const st = live ? live.state : "stopped", pill = $("#srvPill");
+    pill.className = "srvpill " + (st === "running" ? "run" : st === "failed" ? "bad" : "wait");
+    pill.textContent = st === "running" ? "🟢 الخادم يعمل" : st === "failed" ? "🔴 الخادم متوقف" : st === "starting" ? "🟡 يشغّل الخادم…" : "⚪ الخادم";
+    pill.title = st === "failed" ? live.error : "خادم التطبيق وقاعدة بياناته";
+    if (view === "srv") renderServerView();
+  }
+  $("#srvPill").onclick = () => { showView("srv"); if (mobile()) showPane("stage"); };
+  const MASK = /^(password_hash|password|token|secret)$/i;
+  function table(rows) {
+    if (!rows.length) return el("p", "sub", "لا توجد صفوف.");
+    const t = el("table"), head = el("tr"), cols = Object.keys(rows[0]);
+    cols.forEach((c) => head.append(el("th", "", c))); t.append(head);
+    for (const r of rows) { const tr = el("tr"); cols.forEach((c) => { const v = r[c]; const td = el("td", "", MASK.test(c) && v ? "••••" : v == null ? "NULL" : String(v)); td.title = td.textContent; tr.append(td); }); t.append(tr); }
+    return t;
+  }
+  async function runSql(sql) {
+    const box = $("#srvRows");
+    if (!live) return;
+    const r = await live.query(sql);
+    box.replaceChildren(r.error ? el("p", "err", "✗ " + r.error) : table(r.rows));
+    if (r.more) box.append(el("p", "sub", "أول 200 صف فقط."));
+  }
+  async function renderServerView() {
+    const st = live ? live.state : "stopped";
+    $("#srvState").textContent = st === "running" ? `🟢 يعمل · ${live.routes.length} مسار · البيانات ${kb(live.db)}` : st === "failed" ? "🔴 متوقف: " + live.error : st === "starting" ? "🟡 يشغّل…" : "⚪ متوقف";
+    const rt = $("#srvRoutes"); rt.replaceChildren();
+    for (const r of live ? live.routes : []) { const sp = el("span"); sp.append(el("i", r.method, r.method), r.path + (r.role ? ` (${r.role})` : r.auth ? " (🔒)" : "")); rt.append(sp); }
+    renderLog();
+    const tb = $("#srvTables"); tb.replaceChildren();
+    if (st !== "running") return;
+    const names = await live.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+    if (names.error || !names.rows.length) return;
+    const counts = await live.query(names.rows.map((r) => `SELECT '${r.name.replace(/'/g, "''")}' AS t, COUNT(*) AS n FROM "${r.name.replace(/"/g, '""')}"`).join(" UNION ALL "));
+    for (const r of counts.rows || []) {
+      const b = el("button", "", `${r.t} (${r.n})`); b.type = "button";
+      b.onclick = () => { const q = `SELECT * FROM "${r.t}" LIMIT 50`; $("#srvSql").value = q; runSql(q); };
+      tb.append(b);
+    }
+  }
+  function renderLog() {
+    const ol = $("#srvLog"); ol.replaceChildren();
+    const list = live ? live.logs.filter((x) => x.kind === "request" || x.kind === "app").slice(-120).reverse() : [];
+    if (!list.length) { ol.append(el("li", "", "لا توجد طلبات بعد.")); return; }
+    for (const x of list) {
+      const t = new Date(x.at).toTimeString().slice(0, 8);
+      if (x.kind === "app") { ol.append(el("li", "", `${t} log ${x.text}`)); continue; }
+      const li = el("li", "s" + String(x.status)[0], `${t} ${x.method} ${x.path} → ${x.status} (${x.ms}ms)`);
+      if (x.error) li.append(el("pre", "", x.status >= 500 ? mapStack(x.error) : x.error));
+      ol.append(li);
+    }
+  }
+  $("#srvRun").onclick = () => runSql($("#srvSql").value);
+  $("#srvSql").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runSql($("#srvSql").value); } });
+  $("#srvRestart").onclick = () => { if (live) { live.restart(); toast("أعدت تشغيل الخادم: البيانات باقية"); } };
+  $("#srvReset").onclick = () => {
+    if (!live || !confirm("تمسح كل بيانات التطبيق في المعاينة (الحسابات والطلبات وكل الجداول) وتبدأ من جديد بالبيانات التجريبية؟")) return;
+    P.db = null; save(true); live.restart({ files: P.files, db: null }); toast("صفّرت البيانات"); renderPreview();
+  };
+  $("#srvDbFile").onclick = () => {
+    if (!live || !live.db) { toast("ما فيه بيانات بعد"); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([live.db], { type: "application/vnd.sqlite3" })); a.download = "app.db"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("حطّه في مجلد data/ داخل التطبيق ليبدأ بنفس البيانات");
   };
 
   /* ---------------- code ---------------- */
@@ -773,8 +991,9 @@
     if (view === "code" && v !== "code" && dirty && !confirm("في تعديلات ما حفظتها. تتجاهلها؟")) return;
     view = v;
     document.querySelectorAll(".tbar .seg:first-child button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
-    $("#v-prev").hidden = v !== "prev"; $("#v-code").hidden = v !== "code"; $("#v-vers").hidden = v !== "vers";
+    $("#v-prev").hidden = v !== "prev"; $("#v-code").hidden = v !== "code"; $("#v-vers").hidden = v !== "vers"; $("#v-srv").hidden = v !== "srv";
     if (v === "code") { renderTree(); renderEditor(); }
+    if (v === "srv") renderServerView();
     if (v === "vers") renderVersions();
   }
   document.querySelector(".tbar .seg").onclick = (e) => { const b = e.target.closest("button"); if (b) showView(b.dataset.view); };
@@ -819,7 +1038,7 @@
       nm.append(el("b", "", p.name || "بدون اسم"), el("span", "", when(p.updated) + " · " + Object.keys(p.files || {}).length + " ملف"));
       nm.onclick = async () => { $("#projDlg").close(); if (!busy) await openProject(p.id); };
       const dup = el("button", "ib", "⧉"); dup.title = "نسخة من المشروع";
-      dup.onclick = async () => { const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || "مشروع") + "-نسخة"; c.updated = Date.now(); c.pub = null; await DB.put(c); $("#projBtn").onclick(); };
+      dup.onclick = async () => { const c = typeof structuredClone === "function" ? structuredClone(p) : JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || "مشروع") + "-نسخة"; c.updated = Date.now(); c.pub = null; await DB.put(c); $("#projBtn").onclick(); };
       const del = el("button", "ib", "🗑"); del.title = "حذف المشروع";
       del.onclick = async () => { if (!confirm(`تحذف «${p.name || "بدون اسم"}» نهائياً من هذا المتصفح؟ ما يمكن استرجاعه.`)) return; await DB.del(p.id); if (p.id === P.id) await newProject(); $("#projBtn").onclick(); };
       li.append(nm, dup, del); ul.append(li);
@@ -877,16 +1096,29 @@
       .forEach(([o, v, n]) => (n === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true)));
     return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
   }
-  $("#zip").onclick = () => {
+  $("#zip").onclick = async () => {
     if (!Object.keys(P.files).length) { toast("لا توجد ملفات بعد"); return; }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(zip(P.files)); a.download = (P.name || "wonba-site") + ".zip"; a.click();
+    let files = P.files;
+    if (fullStack(files)) {
+      try { files = await SRV.exportFiles(P.files, P.name || "wonba-app"); } catch (e) { toast("✗ " + e.message); return; }
+      toast("التطبيق كامل: فك الضغط وشغّل node server.js (التفاصيل في README)", 5000);
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(zip(files)); a.download = (P.name || "wonba-site") + ".zip"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
 
   /* ---------------- publishing ---------------- */
-  $("#pubBtn").onclick = () => { if (!Object.keys(P.files).length) { toast("ابنِ موقعاً أولاً"); return; } $("#pubOut").replaceChildren(); if (P.pub && P.pub.url) linkTo($("#pubOut"), "آخر نشر: ", P.pub.url); $("#pubDlg").showModal(); };
+  $("#pubBtn").onclick = () => {
+    if (!Object.keys(P.files).length) { toast("ابنِ موقعاً أولاً"); return; }
+    const full = fullStack(P.files);
+    $("#pubFull").hidden = !full; $("#pubWonba").disabled = full;
+    $("#ghgo").textContent = full ? "ارفع الكود إلى GitHub" : "انشر على GitHub";
+    $("#pubOut").replaceChildren(); if (P.pub && P.pub.url) linkTo($("#pubOut"), "آخر نشر: ", P.pub.url);
+    $("#pubDlg").showModal();
+  };
   function linkTo(box, label, url) { const a = el("a", "", url); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.dir = "ltr"; box.replaceChildren(label, a); }
   $("#pubWonba").onclick = async () => {
+    if (fullStack(P.files)) return;
     const b = $("#pubWonba"); b.disabled = true; $("#pubOut").textContent = "… ينشر";
     try {
       if (!API) throw new Error("الخادم غير متصل");
@@ -921,7 +1153,8 @@
       say("… إنشاء المستودع");
       const cr = await gh(token, "POST", "/user/repos", { name: repo, description: "Built with WONBA", auto_init: true });
       if (!cr.ok && cr.status !== 422) throw new Error("تعذّر إنشاء المستودع (" + cr.status + ").");
-      const list = Object.entries(P.files);
+      const full = fullStack(P.files);
+      const list = Object.entries(full ? await SRV.exportFiles(P.files, P.name || repo) : P.files);
       for (const [i, [p, content]] of list.entries()) {
         say(`… رفع ${p} (${i + 1}/${list.length})`);
         const path = p.split("/").map(encodeURIComponent).join("/");
@@ -929,6 +1162,7 @@
         const put = await gh(token, "PUT", `/repos/${owner}/${repo}/contents/${path}`, { message: "WONBA: " + p, content: b64(content), ...(old.ok && old.j.sha ? { sha: old.j.sha } : {}) });
         if (!put.ok) throw new Error(`تعذّر رفع ${p} (${put.status}).`);
       }
+      if (full) { linkTo($("#ghout"), "✓ انرفع الكود كاملاً. التطبيق يحتاج خادم Node.js لتشغيله (README يشرح الطريقة): ", `https://github.com/${owner}/${repo}`); $("#ghgo").disabled = false; return; }
       say("… تفعيل الرابط");
       const pg = await gh(token, "POST", `/repos/${owner}/${repo}/pages`, { source: { branch: "main", path: "/" } });
       if (!pg.ok && pg.status !== 409) throw new Error("انرفعت الملفات، لكن تعذّر تفعيل الرابط (" + pg.status + ").");

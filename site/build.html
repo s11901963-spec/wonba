@@ -29,7 +29,7 @@
   </aside>
   <section class="stage" id="stage">
     <div class="tbar">
-      <div class="seg" role="tablist"><button data-view="prev" class="on">👁 معاينة</button><button data-view="code">&lt;/&gt; الكود</button><button data-view="vers">🕘 النسخ</button></div>
+      <div class="seg" role="tablist"><button data-view="prev" class="on">👁 معاينة</button><button data-view="code">&lt;/&gt; الكود</button><button data-view="srv" id="srvTab" hidden>🖥 الخادم</button><button data-view="vers">🕘 النسخ</button></div>
       <div class="seg dev" id="devs" title="حجم الشاشة"><button data-w="390" title="جوال">📱</button><button data-w="820" title="تابلت">📲</button><button data-w="0" class="on" title="كمبيوتر">🖥</button></div>
       <button id="pickBtn" class="ib" title="اختر عنصراً من الصفحة وعدّله">🎯</button>
       <button id="reload" class="ib" title="إعادة تشغيل المعاينة">↻</button>
@@ -40,7 +40,7 @@
       <button id="zip" class="ib" title="تحميل ZIP">⬇</button>
       <button id="pubBtn" class="btn primary sm">🚀 نشر</button>
     </div>
-    <div class="addr"><span id="pageName">index.html</span><span id="health" class="health" hidden></span></div>
+    <div class="addr"><span id="pageName">index.html</span><button type="button" id="srvPill" class="srvpill" hidden></button><span id="health" class="health" hidden></span></div>
     <div class="view" id="v-prev">
       <div class="fwrap" id="fwrap"><iframe id="preview" title="معاينة الموقع" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
         <div class="empty" id="empty"><div>✦</div><p>المعاينة تظهر هنا بعد أول بناء</p></div>
@@ -55,16 +55,28 @@
       </div>
       <div class="erow"><span id="codeName" class="mono"></span><span class="sp"></span><span id="codeState" class="sub"></span><button id="saveCode" class="btn sm primary" disabled>حفظ وتشغيل</button></div>
     </div>
+    <div class="view" id="v-srv" hidden>
+      <div class="srv">
+        <div class="srvhead"><b id="srvState">الخادم</b><span class="sp"></span><button id="srvRestart" class="btn sm">↻ إعادة تشغيل</button><button id="srvDbFile" class="btn sm">⬇ قاعدة البيانات</button><button id="srvReset" class="btn sm">🗑 تصفير البيانات</button></div>
+        <p class="sub">خادم تطبيقك يشتغل هنا داخل المتصفح بنفس كود التشغيل الحقيقي (Node.js + SQLite). البيانات تنحفظ مع المشروع. للتشغيل على خادمك: ⬇ ZIP ثم <code dir="ltr">node server.js</code>.</p>
+        <h4>المسارات</h4><div id="srvRoutes" class="routes" dir="ltr"></div>
+        <h4>قاعدة البيانات</h4><div id="srvTables" class="tables"></div>
+        <div class="sqlrow"><input id="srvSql" dir="ltr" spellcheck="false" placeholder="SELECT * FROM products LIMIT 20"><button id="srvRun" class="btn sm">تشغيل</button></div>
+        <div id="srvRows" class="rows" dir="ltr"></div>
+        <h4>سجل الطلبات</h4><ol id="srvLog" class="slog" dir="ltr"></ol>
+      </div>
+    </div>
     <div class="view" id="v-vers" hidden><ol id="vers" class="vers" reversed></ol></div>
   </section>
 </main>
 <dialog id="projDlg" class="dlg"><form method="dialog"><h3>🗂 مشاريعي</h3><ul id="projList" class="plist"></ul><div class="row"><button class="btn">إغلاق</button></div></form></dialog>
 <dialog id="pubDlg" class="dlg"><form method="dialog">
   <h3>🚀 نشر الموقع</h3>
+  <p id="pubFull" class="pubfull" hidden>⚙️ هذا <b>تطبيق كامل</b> بخادم وقاعدة بيانات. رابط WONBA وGitHub Pages ينشرون صفحات ثابتة فقط، فالحسابات والطلبات ما تشتغل فيهم. للتشغيل الحقيقي: حمّل ⬇ ZIP وشغّله بأمر واحد <code dir="ltr">node server.js</code> على جهازك أو أي خادم يدعم Node.js 22.5+ (التعليمات في README داخل الملف).</p>
   <div class="pub"><h4>🌐 رابط WONBA</h4><p class="sub">رابط عام لموقعك بكل صفحاته، يتحدّث بنفس الرابط كلما نشرت من جديد.</p><button type="button" id="pubWonba" class="btn primary sm">انشر الآن</button><div id="pubOut" class="sub"></div></div>
   <div class="pub"><h4>🐙 GitHub</h4><p class="sub">في مستودعك أنت، مع رابط GitHub Pages. مرة وحدة: <a href="https://github.com/settings/tokens/new?scopes=repo&description=WONBA" target="_blank" rel="noreferrer">أنشئ مفتاح GitHub</a> والصقه هنا. ينحفظ في متصفحك فقط.</p>
     <div class="row"><input id="ghtoken" type="password" dir="ltr" placeholder="ghp_..." autocomplete="off"><input id="ghrepo" dir="ltr" placeholder="اسم المستودع"></div><button type="button" id="ghgo" class="btn sm">انشر على GitHub</button><div id="ghout" class="sub"></div></div>
   <div class="row"><button class="btn">إغلاق</button></div>
 </form></dialog>
 <div id="toast" class="toast" hidden></div>
-<script src="config.js"></script><script src="assets/api-fallback.js"></script><script src="assets/ping.js"></script><script src="assets/site.js"></script><script src="assets/build.js"></script></body></html>
+<script src="config.js"></script><script src="assets/api-fallback.js"></script><script src="assets/ping.js"></script><script src="assets/site.js"></script><script src="assets/studio-server.js"></script><script src="assets/build.js"></script></body></html>

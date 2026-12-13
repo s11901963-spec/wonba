@@ -3,7 +3,8 @@
 <body><p id="wait">… يفتح المعاينة</p><iframe id="f" title="الموقع" sandbox="allow-scripts allow-forms allow-modals allow-popups" hidden></iframe>
 <script>
 /* A site from WONBA Studio, full size: its pages come from the studio window; the page runs sandboxed (it cannot reach
-   this site's storage), and links between its own pages switch the page here. */
+   this site's storage), links between its own pages switch the page here, and a full-stack app's requests to /api/...
+   reach its server in the studio window. */
 (function () {
   var pages = null, f = document.getElementById("f");
   function show(p) { if (!pages || pages[p] == null) return; f.srcdoc = pages[p]; history.replaceState(null, "", "#" + p); }
@@ -14,6 +15,9 @@
       return;
     }
     if (e.source === f.contentWindow && e.data && e.data.__wonba === 1 && e.data.t === "nav") show(String(e.data.href).replace(/^\.\//, ""));
+    /* a full-stack app: its requests go to its server in the studio window, and the answers come back here */
+    if (e.source === f.contentWindow && e.data && e.data.__wonba === 1 && e.data.t === "api" && opener) opener.postMessage(e.data, location.origin);
+    if (e.source === opener && e.origin === location.origin && e.data && e.data.__wonba === 1 && e.data.t === "api-res") f.contentWindow.postMessage(e.data, "*");
   });
   if (opener) opener.postMessage("wonba-run-ready", location.origin);
   else document.getElementById("wait").textContent = "افتح المعاينة من استوديو WONBA.";
