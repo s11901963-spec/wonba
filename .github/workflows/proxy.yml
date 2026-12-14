@@ -18,8 +18,17 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: b39116b3b59bad49cf2c06b96fd4bf2e
         run: |
           npx -y wrangler@4 pages project create wonba-ai --production-branch main 2>&1 | tail -3 || true
+          # the key it sends with the visitor's own address, made the same way as the server's (server.yml), never stored
+          PK=$(printf 'wonba-proxy:%s' "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -c1-48); echo "::add-mask::$PK"
+          printf '%s' "$PK" | npx -y wrangler@4 pages secret put PROXY_KEY --project-name wonba-ai 2>&1 | tail -2
           npx -y wrangler@4 pages deploy proxy --project-name wonba-ai --branch main --commit-dirty=true 2>&1 | tail -8
-      - name: Check
+      - name: Check (and that the server believes the visitor's address that comes through here)
         run: |
           sleep 20
           for u in https://wonba-ai.pages.dev/health https://wonba-ai.pages.dev/api/levels; do echo "$u -> $(curl -sS -m 30 $u | head -c 200)"; done
+          for i in $(seq 1 12); do
+            r=$(curl -sS -m 30 "https://wonba-ai.pages.dev/health?deep=1"); echo "deep -> $r"
+            if echo "$r" | jq -e '.via_proxy == true' >/dev/null 2>&1; then echo "visitor addresses: passed on"; exit 0; fi
+            sleep 15
+          done
+          echo "::notice::The server does not see the visitor's address through pages.dev yet (it needs the server deployed with PROXY_KEY: run deploy-server)."

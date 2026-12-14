@@ -22,6 +22,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --legacy-peer-deps
       - run: npx tsc -p .
+      - name: Tests (the real server, run locally with its database, before it goes live)
+        run: npm test
       - name: Cloudflare secrets set?
         id: ready
         run: |
@@ -122,15 +124,21 @@ jobs:
           K_SECRET3: ${{ secrets.SECRET3 }}
         run: |
           if [ -n "$OWNER_KEY" ]; then printf '%s' "$OWNER_KEY" | npx wrangler secret put OWNER_KEY >/dev/null && echo "set OWNER_KEY"; fi
+          # the key the second address (pages.dev, proxy.yml) sends with the visitor's own address: made the same way there
+          PK=$(printf 'wonba-proxy:%s' "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -c1-48); echo "::add-mask::$PK"
+          printf '%s' "$PK" | npx wrangler secret put PROXY_KEY >/dev/null && echo "set PROXY_KEY"
           python3 ../scripts/keys_detect.py --report --env-file "$RUNNER_TEMP/keys.env"
           while IFS='=' read -r name value; do
             if [ -n "$name" ] && [ -n "$value" ]; then printf '%s' "$value" | npx wrangler secret put "$name" >/dev/null && echo "set $name"; fi
           done < "$RUNNER_TEMP/keys.env"
           rm -f "$RUNNER_TEMP/keys.env"
           if ! npx wrangler secret list | grep -q '"KEY_SECRET"'; then openssl rand -hex 32 | npx wrangler secret put KEY_SECRET >/dev/null && echo "made KEY_SECRET"; fi
-      - name: It answers
+      - name: It answers, and its database too
         if: steps.ready.outputs.ok == 'true'
-        run: sleep 5 && curl -fsS "$URL/health"
+        run: |
+          sleep 5
+          r=$(curl -fsS "$URL/health?deep=1"); echo "$r"
+          echo "$r" | jq -e '.db.ok == true' >/dev/null
       - name: A real answer from every level
         if: steps.ready.outputs.ok == 'true'
         run: |

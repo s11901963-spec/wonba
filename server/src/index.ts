@@ -35,6 +35,8 @@ interface Raw {
   ZAI_API_KEY?: string;
   LLM7_API_KEY?: string;
   KEY_SECRET?: string;
+  PROXY_KEY?: string;          // shared with the second address (pages.dev), so it can say who the visitor is
+  SIGNUPS_PER_DAY?: string;    // new accounts from one address in a day (default 10)
   AI?: AiBinding;              // Workers AI in this account: the last-resort model (free allocation only)
   AI_DAILY_NEURONS?: string;
 }
@@ -91,18 +93,63 @@ function reply(req: Request, env: Env, status: number, body: unknown): Response 
 function fail(req: Request, env: Env, status: number, message: string): Response {
   return reply(req, env, status, { error: { message } });
 }
-function ipOf(req: Request): string {
+// The second address (pages.dev) reaches this server as a Worker, so Cloudflare gives every visitor who comes through
+// it the same address. It sends the visitor's own address with the key both share; without that key it is not believed.
+function fromProxy(req: Request, env: Raw): boolean {
+  const key = env.PROXY_KEY ?? "";
+  return key.length >= 16 && (req.headers.get("x-wonba-proxy") ?? "") === key;
+}
+function ipOf(req: Request, env: Raw): string {
+  if (fromProxy(req, env)) {
+    const ip = (req.headers.get("x-wonba-client-ip") ?? "").trim();
+    if (/^[0-9a-fA-F:.]{2,45}$/u.test(ip)) return ip;
+  }
   return req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
 
-const minuteHits = new Map<string, number[]>();
+// Short bursts, counted in this copy of the Worker only (the limits that must hold everywhere are in the database).
+const minuteHits = new Map<string, { windowMs: number; times: number[] }>();
+let hitsSeen = 0;
 function tooFast(key: string, max: number, windowMs = 60_000): boolean {
   const now = Date.now();
-  const recent = (minuteHits.get(key) ?? []).filter((t) => now - t < windowMs);
+  hitsSeen += 1;
+  if (hitsSeen % 500 === 0) {                       // forget the visitors who have gone quiet, so the map does not grow
+    for (const [k, v] of minuteHits) if (v.times.every((t) => now - t >= v.windowMs)) minuteHits.delete(k);
+  }
+  const recent = (minuteHits.get(key)?.times ?? []).filter((t) => now - t < windowMs);
   recent.push(now);
-  minuteHits.set(key, recent);
+  minuteHits.set(key, { windowMs, times: recent });
   return recent.length > max;
 }
+
+/* ---------------- limits kept in the database: they hold across every copy of the Worker ---------------- */
+
+const signupsPerAddress = (env: Raw): number => {     // new accounts from one address in a day
+  const n = Number(env.SIGNUPS_PER_DAY);
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 10;
+};
+const LOGIN_FAILS = 8;                     // wrong passwords for one account before it waits
+const LOGIN_WAIT_MS = 15 * 60_000;
+
+// Adds one event under `key` and returns the new count. The count starts again once `windowMs` has passed since the
+// first event, or (sliding) since the last one.
+async function countEvent(env: Env, key: string, windowMs: number, sliding = false): Promise<number> {
+  const now = Date.now();
+  const row = await env.DB.prepare(
+    "INSERT INTO guard (key, count, until) VALUES (?1, 1, ?2) ON CONFLICT (key) DO UPDATE SET " +
+      "count = CASE WHEN guard.until <= ?3 THEN 1 ELSE guard.count + 1 END, " +
+      `until = CASE WHEN guard.until <= ?3 OR ?4 = 1 THEN ?2 ELSE guard.until END RETURNING count`,
+  ).bind(key, now + windowMs, now, sliding ? 1 : 0).first<{ count: number }>();
+  if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM guard WHERE until <= ?").bind(now).run();
+  return row?.count ?? 1;
+}
+async function eventCount(env: Env, key: string): Promise<number> {
+  return (await env.DB.prepare("SELECT count FROM guard WHERE key = ? AND until > ?").bind(key, Date.now()).first<{ count: number }>())?.count ?? 0;
+}
+async function forget(env: Env, key: string): Promise<void> {
+  await env.DB.prepare("DELETE FROM guard WHERE key = ?").bind(key).run();
+}
+const loginKey = async (email: string): Promise<string> => `loginfail:${await sha256(email.trim().toLowerCase())}`;
 
 /* ---------------- passwords, sessions, callers ---------------- */
 
@@ -141,7 +188,7 @@ async function identify(req: Request, env: Env): Promise<Caller> {
     ).bind(await sha256(auth.slice(7).trim()), new Date().toISOString()).first<{ id: number; email: string }>();
     if (row !== null) return { kind: "user", subject: `user:${row.id}`, userId: row.id, email: row.email };
   }
-  return { kind: "anon", subject: `ip:${ipOf(req)}`, userId: null, email: "" };
+  return { kind: "anon", subject: `ip:${ipOf(req, env)}`, userId: null, email: "" };
 }
 
 /* ---------------- daily limits ---------------- */
@@ -468,7 +515,7 @@ function withSources(out: ChatOutcome, text: string, used: ReadonlyArray<string>
 
 const chatBody = z.object({
   model: z.string().optional(),
-  messages: z.array(z.unknown()).max(400),
+  messages: z.array(z.unknown()).min(1).max(400),
   tools: z.array(z.unknown()).max(200).optional(),
   temperature: z.number().optional(),
   max_tokens: z.number().int().positive().max(32_768).optional(),
@@ -539,7 +586,7 @@ async function testModel(env: Env, m: StoredModel): Promise<Record<string, unkno
 /* ---------------- handlers ---------------- */
 
 async function handleChat(req: Request, env: Env): Promise<Response> {
-  if (tooFast(`chat:${ipOf(req)}`, 60)) return fail(req, env, 429, "تم تجاوز حد الطلبات (60 طلباً في الدقيقة). حاول بعد قليل.");
+  if (tooFast(`chat:${ipOf(req, env)}`, 60)) return fail(req, env, 429, "تم تجاوز حد الطلبات (60 طلباً في الدقيقة). حاول بعد قليل.");
   const parsed = chatBody.safeParse(await body(req));
   if (!parsed.success) return fail(req, env, 400, "طلب غير صالح.");
   const caller = await identify(req, env);
@@ -627,15 +674,14 @@ export function siteFiles(files: Readonly<Record<string, string>> | undefined): 
 }
 
 async function publishPage(req: Request, env: Env): Promise<Response> {
-  const parsed = pageInput.safeParse(await req.json().catch(() => null));
+  const parsed = pageInput.safeParse(await body(req));
   if (!parsed.success) return fail(req, env, 400, "الصفحة فاضية أو أكبر من 400 KB.");
   const files = siteFiles(parsed.data.files);
   if (parsed.data.files !== undefined && files === null) return fail(req, env, 400, "ملفات الموقع غير صالحة: يلزم index.html، و80 ملفاً بحد أقصى، و400 KB للكل.");
   const html = files !== null ? files["index.html"] ?? "" : parsed.data.html ?? "";
   if (html === "") return fail(req, env, 400, "الصفحة فاضية أو أكبر من 400 KB.");
   const caller = await identify(req, env);
-  const daily = caller.kind === "anon" ? 10 : 100;
-  if (tooFast(`pages:${caller.subject}`, daily, 86_400_000) && caller.kind !== "owner") return fail(req, env, 429, "وصلت لحد نشر الصفحات اليوم.");
+  if (tooFast(`pages:${caller.subject}`, 30) && caller.kind !== "owner") return fail(req, env, 429, "طلبات نشر كثيرة في دقيقة واحدة. انتظر قليلاً ثم حاول.");
   const title = parsed.data.title ?? "";
   const stored = files === null ? "" : JSON.stringify(files);
   let id = parsed.data.id ?? "";
@@ -644,6 +690,10 @@ async function publishPage(req: Request, env: Env): Promise<Response> {
     if (row === null || row.owner !== caller.subject) id = "";
   }
   if (id === "") {
+    const daily = caller.kind === "anon" ? 10 : 100;
+    const made = (await env.DB.prepare("SELECT count(*) AS n FROM pages WHERE owner = ? AND created_at >= ?")
+      .bind(caller.subject, `${today()} 00:00:00`).first<{ n: number }>())?.n ?? 0;
+    if (made >= daily && caller.kind !== "owner") return fail(req, env, 429, "وصلت لحد نشر الصفحات الجديدة اليوم. تقدر تحدّث صفحاتك الحالية.");
     id = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
     await env.DB.prepare("INSERT INTO pages (id, owner, title, html, files) VALUES (?, ?, ?, ?, ?)").bind(id, caller.subject, title, html, stored).run();
   } else {
@@ -668,7 +718,12 @@ async function servePage(env: Env, rest: string): Promise<Response> {
   if (row.files !== null && row.files !== "") {
     // a whole site: its own address ends with "/" so the pages' relative links (style.css, about.html) work
     if (slash < 0) return new Response(null, { status: 301, headers: { location: `/p/${id}/` } });
-    let path = decodeURIComponent(rest.slice(slash + 1));
+    let path: string;
+    try {
+      path = decodeURIComponent(rest.slice(slash + 1));
+    } catch {
+      return pageNotFound();
+    }
     if (path === "" || path.endsWith("/")) path += "index.html";
     const files = JSON.parse(row.files) as Record<string, string>;
     const hit = files[path] ?? (/\.[a-z0-9]+$/iu.test(path) ? undefined : files[`${path}.html`]);
@@ -685,6 +740,9 @@ async function servePage(env: Env, rest: string): Promise<Response> {
   return new Response(body, { headers });
 }
 
+const TAKEN_MESSAGE = "هذا الإيميل مسجّل من قبل؛ سجّل الدخول بدلاً من ذلك.";
+const WAIT_MESSAGE = "محاولات دخول خاطئة كثيرة على هذا الحساب. انتظر ربع ساعة ثم حاول من جديد.";
+
 async function handleAuth(req: Request, env: Env, path: string): Promise<Response> {
   if (path === "/api/auth/me") {
     const c = await identify(req, env);
@@ -693,7 +751,7 @@ async function handleAuth(req: Request, env: Env, path: string): Promise<Respons
     return reply(req, env, 200, { email: c.email, created_at: row?.created_at ?? "", usage: await usage(env, c), unlimited: await ownerAccount(env, c.email) });
   }
   if (req.method !== "POST") return fail(req, env, 405, "طريقة غير مسموحة.");
-  if (tooFast(`auth:${ipOf(req)}`, 10)) return fail(req, env, 429, "محاولات كثيرة؛ انتظر دقيقة ثم حاول.");
+  if (tooFast(`auth:${ipOf(req, env)}`, 10)) return fail(req, env, 429, "محاولات كثيرة؛ انتظر دقيقة ثم حاول.");
   if (path === "/api/auth/logout") {
     const auth = req.headers.get("authorization") ?? "";
     if (auth.startsWith("Bearer ")) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(auth.slice(7).trim())).run();
@@ -704,8 +762,13 @@ async function handleAuth(req: Request, env: Env, path: string): Promise<Respons
     if (c.kind !== "user") return fail(req, env, 401, "لست مسجّلاً الدخول.");
     const p = z.object({ current: z.string().max(200), next: z.string().min(8).max(200) }).safeParse(await body(req));
     if (!p.success) return fail(req, env, 400, "كلمة المرور الجديدة 8 أحرف على الأقل.");
+    const lock = await loginKey(c.email);
+    if ((await eventCount(env, lock)) >= LOGIN_FAILS) return fail(req, env, 429, WAIT_MESSAGE);
     const row = await env.DB.prepare("SELECT pass FROM users WHERE id = ?").bind(c.userId).first<{ pass: string }>();
-    if (row === null || !(await checkPassword(p.data.current, row.pass))) return fail(req, env, 403, "كلمة المرور الحالية غير صحيحة.");
+    if (row === null || !(await checkPassword(p.data.current, row.pass))) {
+      await countEvent(env, lock, LOGIN_WAIT_MS, true);
+      return fail(req, env, 403, "كلمة المرور الحالية غير صحيحة.");
+    }
     await env.DB.prepare("UPDATE users SET pass = ? WHERE id = ?").bind(await hashPassword(p.data.next), c.userId).run();
     return reply(req, env, 200, { ok: true });
   }
@@ -714,14 +777,33 @@ async function handleAuth(req: Request, env: Env, path: string): Promise<Respons
   const { email, password } = cred.data;
   if (path === "/api/auth/signup") {
     const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-    if (exists !== null) return fail(req, env, 409, "هذا الإيميل مسجّل من قبل؛ سجّل الدخول بدلاً من ذلك.");
-    const row = await env.DB.prepare("INSERT INTO users (email, pass) VALUES (?, ?) RETURNING id").bind(email, await hashPassword(password)).first<{ id: number }>();
+    if (exists !== null) return fail(req, env, 409, TAKEN_MESSAGE);
+    const from = `signup:${ipOf(req, env)}`;
+    if ((await eventCount(env, from)) >= signupsPerAddress(env)) {
+      return fail(req, env, 429, "أُنشئت حسابات كثيرة من هذا الاتصال اليوم. حاول غداً، أو سجّل الدخول بحساب موجود.");
+    }
+    let row: { id: number } | null;
+    try {
+      row = await env.DB.prepare("INSERT INTO users (email, pass) VALUES (?, ?) RETURNING id").bind(email, await hashPassword(password)).first<{ id: number }>();
+    } catch (e) {
+      // two sign-ups with the same e-mail at once: the second one finds it taken
+      if ((await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first()) !== null) return fail(req, env, 409, TAKEN_MESSAGE);
+      throw e;
+    }
     if (row === null) return fail(req, env, 500, "تعذّر إنشاء الحساب.");
+    await countEvent(env, from, 86_400_000);
     return reply(req, env, 200, { token: await newSession(env, row.id), email });
   }
   if (path === "/api/auth/login") {
+    const lock = await loginKey(email);
+    if ((await eventCount(env, lock)) >= LOGIN_FAILS) return fail(req, env, 429, WAIT_MESSAGE);
     const row = await env.DB.prepare("SELECT id, pass FROM users WHERE email = ?").bind(email).first<{ id: number; pass: string }>();
-    if (row === null || !(await checkPassword(password, row.pass))) return fail(req, env, 401, "الإيميل أو كلمة المرور غير صحيحة.");
+    if (row === null || !(await checkPassword(password, row.pass))) {
+      await countEvent(env, lock, LOGIN_WAIT_MS, true);
+      return fail(req, env, 401, "الإيميل أو كلمة المرور غير صحيحة.");
+    }
+    await forget(env, lock);
+    if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(new Date().toISOString()).run();
     return reply(req, env, 200, { token: await newSession(env, row.id), email });
   }
   return fail(req, env, 404, "غير موجود.");
@@ -729,7 +811,7 @@ async function handleAuth(req: Request, env: Env, path: string): Promise<Respons
 
 /* ---------------- who is on the site: a random id per browser, no IP and no account ---------------- */
 async function handlePing(req: Request, env: Env): Promise<Response> {
-  if (tooFast(`ping:${ipOf(req)}`, 40)) return reply(req, env, 200, { ok: true });
+  if (tooFast(`ping:${ipOf(req, env)}`, 40)) return reply(req, env, 200, { ok: true });
   const p = z.object({ v: z.string().regex(/^[A-Za-z0-9_-]{8,40}$/u), page: z.string().max(40).optional() }).safeParse(await body(req));
   if (!p.success) return fail(req, env, 400, "طلب غير صالح.");
   await env.DB.prepare("INSERT INTO presence (visitor, at, page) VALUES (?, ?, ?) ON CONFLICT (visitor) DO UPDATE SET at = excluded.at, page = excluded.page")
@@ -813,7 +895,7 @@ async function checkBackup(env: Env): Promise<Record<string, unknown>> {
 }
 
 async function handleOwner(req: Request, env: Env, path: string): Promise<Response> {
-  const ip = ipOf(req);
+  const ip = ipOf(req, env);
   if (tooFast(`ownerfail:${ip}`, 10, 600_000) && !(await isOwner(env, req.headers.get("x-owner-key") ?? ""))) {
     return fail(req, env, 429, "محاولات كثيرة. حاول بعد عشر دقائق.");
   }
@@ -900,6 +982,8 @@ async function handleOwner(req: Request, env: Env, path: string): Promise<Respon
   }
 }
 
+const POST_ONLY = new Set(["/api/chat", "/api/ping", "/api/models/check", "/api/pages"]);
+
 export default {
   async fetch(req: Request, raw: Raw): Promise<Response> {
     const env: Env = { ...raw, DB: new Db(raw.STORE) };
@@ -907,7 +991,13 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req, env) });
     try {
-      if (path === "/" || path === "/health") return reply(req, env, 200, { ok: true, service: "wonba-api" });
+      if (path === "/" || path === "/health") {
+        if (url.searchParams.get("deep") !== "1") return reply(req, env, 200, { ok: true, service: "wonba-api" });
+        // the database answers and every migration ran (a failed migration would break every request that needs it)
+        const done = (await env.DB.prepare("SELECT count(*) AS n FROM app_migrations").first<{ n: number }>())?.n ?? 0;
+        return reply(req, env, 200, { ok: true, service: "wonba-api", db: { ok: true, migrations: done }, via_proxy: fromProxy(req, env) });
+      }
+      if (POST_ONLY.has(path) && req.method !== "POST") return fail(req, env, 405, "طريقة غير مسموحة: هذا العنوان يستقبل POST فقط.");
       if (path === "/api/chat" && req.method === "POST") return await handleChat(req, env);
       if (path === "/api/usage") return reply(req, env, 200, await usage(env, await identify(req, env)));
       if (path === "/api/ping" && req.method === "POST") return await handlePing(req, env);

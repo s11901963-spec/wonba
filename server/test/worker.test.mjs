@@ -1,0 +1,248 @@
+// The real server, run locally by wrangler (workerd) with its database, and asked like a browser would ask it.
+// The model providers have no keys here, so a chat is answered by the stand-in for Workers AI (test/fake-ai-entry.ts).
+// Run: npm test   (from server/)
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "..");
+const OWNER = "test-owner-key-123456";
+const PROXY = "test-proxy-key-0123456789";
+const ORIGIN = "http://localhost:8788";
+let base = "", child = null, dir = "";
+
+const freePort = () => new Promise((ok, no) => {
+  const s = createServer();
+  s.once("error", no);
+  s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); });
+});
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), "wonba-server-test-"));
+  const cfg = join(dir, "wrangler.toml");
+  // the same server as wrangler.toml, without the Workers AI binding (it needs a Cloudflare account even locally)
+  writeFileSync(cfg, [
+    'name = "wonba-api-test"',
+    `main = ${JSON.stringify(join(root, "test", "fake-ai-entry.ts"))}`,
+    'compatibility_date = "2026-11-01"',
+    "[vars]",
+    `ALLOWED_ORIGINS = "${ORIGIN}"`,
+    'SIGNUPS_PER_DAY = "3"',
+    "[[durable_objects.bindings]]", 'name = "STORE"', 'class_name = "Store"',
+    "[[migrations]]", 'tag = "v1"', 'new_sqlite_classes = ["Store"]',
+    "[[rules]]", 'type = "Text"', 'globs = ["**/*.sql"]', "fallthrough = true", "",
+  ].join("\n"));
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  child = spawn(join(root, "node_modules", ".bin", "wrangler"), ["dev", "-c", cfg, "--port", String(port), "--ip", "127.0.0.1",
+    "--persist-to", join(dir, "state"), "--var", `OWNER_KEY:${OWNER}`, "--var", "KEY_SECRET:0123456789abcdef0123456789",
+    "--var", `PROXY_KEY:${PROXY}`], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, WRANGLER_SEND_METRICS: "false", NO_UPDATE_NOTIFIER: "1", CI: "1" } });
+  let log = "";
+  child.stdout.on("data", (d) => { log += d; });
+  child.stderr.on("data", (d) => { log += d; });
+  for (let i = 0; i < 120; i += 1) {
+    try { if ((await fetch(`${base}/health`)).ok) return; } catch { /* still starting */ }
+    if (child.exitCode !== null) break;
+    await sleep(500);
+  }
+  throw new Error(`the server did not start:\n${log.slice(-3000)}`);
+});
+
+after(() => {
+  if (child !== null && child.exitCode === null) { try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill("SIGTERM"); } }
+  if (dir !== "") rmSync(dir, { recursive: true, force: true });
+});
+
+// every request comes "from" its own address unless a test says otherwise, so the per-minute limits do not mix tests up
+let n = 0;
+const nextIp = () => { n += 1; return `198.51.100.${n}`; };
+async function call(method, path, { body, ip = nextIp(), headers = {}, raw } = {}) {
+  const res = await fetch(base + path, { method, headers: { "cf-connecting-ip": ip, ...(body !== undefined || raw !== undefined ? { "content-type": "application/json" } : {}), ...headers },
+    body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* a page, not JSON */ }
+  return { status: res.status, json, text, headers: res.headers };
+}
+const chat = (opts = {}) => call("POST", "/api/chat", { body: { model: "wonba-fast", messages: [{ role: "user", content: "hi" }] }, ...opts });
+
+test("health, and the deep check that reads the database", async () => {
+  const h = await call("GET", "/health");
+  assert.equal(h.status, 200);
+  assert.deepEqual(h.json, { ok: true, service: "wonba-api" });
+  const d = await call("GET", "/health?deep=1");
+  assert.equal(d.status, 200);
+  assert.equal(d.json.db.ok, true);
+  assert.ok(d.json.db.migrations >= 21, `migrations: ${d.json.db.migrations}`);
+  assert.equal(d.json.via_proxy, false);
+});
+
+test("unknown addresses and wrong methods get a clear answer", async () => {
+  const u = await call("GET", "/api/nothing-here");
+  assert.equal(u.status, 404);
+  assert.equal(typeof u.json.error.message, "string");
+  const m = await call("GET", "/api/chat");
+  assert.equal(m.status, 405);
+  assert.match(m.json.error.message, /POST/u);
+});
+
+test("CORS: only the site's own origins", async () => {
+  const ok = await fetch(`${base}/api/chat`, { method: "OPTIONS", headers: { origin: ORIGIN } });
+  assert.equal(ok.headers.get("access-control-allow-origin"), ORIGIN);
+  const other = await fetch(`${base}/api/chat`, { method: "OPTIONS", headers: { origin: "https://evil.example" } });
+  assert.equal(other.headers.get("access-control-allow-origin"), null);
+});
+
+test("chat: bad requests are refused, a good one is answered and counted", async () => {
+  const ip = nextIp();
+  assert.equal((await call("POST", "/api/chat", { raw: "{not json", ip })).status, 400);
+  assert.equal((await call("POST", "/api/chat", { body: { model: "wonba-fast", messages: [] }, ip })).status, 400);
+  const r = await chat({ ip });
+  assert.equal(r.status, 200, r.text);
+  assert.match(r.json.choices[0].message.content, /backup/u);
+  assert.equal(r.json.model, "wonba-fast");
+  const u = await call("GET", "/api/usage", { ip });
+  assert.equal(u.json.kind, "anon");
+  assert.equal(u.json.used, 1);
+});
+
+test("the second address: the visitor's own address counts, and only with the shared key", async () => {
+  const worker = "2a06:98c0:3600::103";                     // what Cloudflare shows for everything that comes through a Worker
+  const visitor = "203.0.113.77";
+  const viaProxy = { "x-wonba-proxy": PROXY, "x-wonba-client-ip": visitor };
+  assert.equal((await call("GET", "/health?deep=1", { ip: worker, headers: viaProxy })).json.via_proxy, true);
+  assert.equal((await chat({ ip: worker, headers: viaProxy })).status, 200);
+  assert.equal((await call("GET", "/api/usage", { ip: visitor })).json.used, 1, "counted for the visitor");
+  assert.equal((await call("GET", "/api/usage", { ip: worker })).json.used, 0, "not for the shared address");
+  // without the key (or with a wrong one) the header is not believed
+  const forged = { "x-wonba-proxy": "wrong-key-wrong-key-wrong", "x-wonba-client-ip": "203.0.113.88" };
+  assert.equal((await call("GET", "/health?deep=1", { ip: "192.0.2.10", headers: forged })).json.via_proxy, false);
+  assert.equal((await chat({ ip: "192.0.2.10", headers: forged })).status, 200);
+  assert.equal((await call("GET", "/api/usage", { ip: "203.0.113.88" })).json.used, 0);
+  assert.equal((await call("GET", "/api/usage", { ip: "192.0.2.10" })).json.used, 1);
+});
+
+test("accounts: sign up, sign in, me, sign out", async () => {
+  const ip = nextIp();
+  const bad = await call("POST", "/api/auth/signup", { body: { email: "not-an-email", password: "12345678" }, ip });
+  assert.equal(bad.status, 400);
+  assert.equal((await call("POST", "/api/auth/signup", { body: { email: "a@example.com", password: "short" }, ip })).status, 400);
+  const s = await call("POST", "/api/auth/signup", { body: { email: "A@Example.com ", password: "correct-horse" }, ip });
+  assert.equal(s.status, 200, s.text);
+  assert.equal(s.json.email, "a@example.com");
+  assert.equal((await call("POST", "/api/auth/signup", { body: { email: "a@example.com", password: "another-one" } })).status, 409);
+  assert.equal((await call("POST", "/api/auth/login", { body: { email: "a@example.com", password: "wrong-password" } })).status, 401);
+  const l = await call("POST", "/api/auth/login", { body: { email: "a@example.com", password: "correct-horse" } });
+  assert.equal(l.status, 200);
+  const me = await call("GET", "/api/auth/me", { headers: { authorization: `Bearer ${l.json.token}` } });
+  assert.equal(me.status, 200);
+  assert.equal(me.json.email, "a@example.com");
+  assert.equal(me.json.usage.limit, 600);
+  assert.equal((await call("POST", "/api/auth/logout", { headers: { authorization: `Bearer ${l.json.token}` }, body: {} })).status, 200);
+  assert.equal((await call("GET", "/api/auth/me", { headers: { authorization: `Bearer ${l.json.token}` } })).status, 401);
+});
+
+test("an account waits after many wrong passwords, from any address, even with the right one", async () => {
+  const email = "locked@example.com";
+  assert.equal((await call("POST", "/api/auth/signup", { body: { email, password: "the-right-one" } })).status, 200);
+  for (let i = 0; i < 8; i += 1) {
+    assert.equal((await call("POST", "/api/auth/login", { body: { email, password: `wrong-${i}-xxxx` } })).status, 401);
+  }
+  const r = await call("POST", "/api/auth/login", { body: { email, password: "the-right-one" } });
+  assert.equal(r.status, 429);
+  assert.match(r.json.error.message, /ربع ساعة/u);
+  // another account is not affected
+  assert.equal((await call("POST", "/api/auth/login", { body: { email: "a@example.com", password: "correct-horse" } })).status, 200);
+});
+
+test("a wrong current password counts too, and a right sign-in clears the count", async () => {
+  const email = "change@example.com";
+  const s = await call("POST", "/api/auth/signup", { body: { email, password: "first-password" } });
+  const auth = { authorization: `Bearer ${s.json.token}` };
+  const w = await call("POST", "/api/auth/password", { body: { current: "not-it-at-all", next: "second-password" }, headers: auth });
+  assert.equal(w.status, 403);
+  for (let i = 0; i < 3; i += 1) assert.equal((await call("POST", "/api/auth/login", { body: { email, password: `bad-${i}-xxxx` } })).status, 401);
+  assert.equal((await call("POST", "/api/auth/login", { body: { email, password: "first-password" } })).status, 200);
+  for (let i = 0; i < 7; i += 1) assert.equal((await call("POST", "/api/auth/login", { body: { email, password: `bad2-${i}-xxx` } })).status, 401);
+  assert.equal((await call("POST", "/api/auth/login", { body: { email, password: "first-password" } })).status, 200, "7 after a good sign-in is under the limit");
+  const ok = await call("POST", "/api/auth/password", { body: { current: "first-password", next: "second-password" }, headers: auth });
+  assert.equal(ok.status, 200);
+  assert.equal((await call("POST", "/api/auth/login", { body: { email, password: "second-password" } })).status, 200);
+});
+
+test("new accounts from one address are limited per day (SIGNUPS_PER_DAY = 3 here)", async () => {
+  const ip = "198.18.0.9";
+  for (let i = 0; i < 3; i += 1) {
+    assert.equal((await call("POST", "/api/auth/signup", { body: { email: `many${i}@example.com`, password: "password-123" }, ip })).status, 200);
+  }
+  assert.equal((await call("POST", "/api/auth/signup", { body: { email: "taken@example.com", password: "password-123" }, ip: "198.18.0.10" })).status, 200);
+  const dup = await call("POST", "/api/auth/signup", { body: { email: "many0@example.com", password: "password-123" }, ip });
+  assert.equal(dup.status, 409, "a taken e-mail still says so");
+  const r = await call("POST", "/api/auth/signup", { body: { email: "many3@example.com", password: "password-123" }, ip });
+  assert.equal(r.status, 429);
+  assert.match(r.json.error.message, /حسابات كثيرة/u);
+  assert.equal((await call("POST", "/api/auth/signup", { body: { email: "elsewhere@example.com", password: "password-123" }, ip: "198.18.0.11" })).status, 200);
+});
+
+test("published pages: served with their own address, bad addresses are 404, unsafe file names refused", async () => {
+  const p = await call("POST", "/api/pages", { body: { html: "<!doctype html><title>t</title><p>hello</p>", title: "t" } });
+  assert.equal(p.status, 200, p.text);
+  const id = p.json.id;
+  const page = await call("GET", `/p/${id}`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /hello/u);
+  assert.match(page.headers.get("content-security-policy") ?? "", /form-action 'none'/u);
+  const site = await call("POST", "/api/pages", { body: { files: { "index.html": "<p>home</p>", "about.html": "<p>about us</p>", "css/s.css": "p{}" } } });
+  assert.equal(site.status, 200, site.text);
+  assert.match((await call("GET", `/p/${site.json.id}/about.html`)).text, /about us/u);
+  assert.equal((await call("GET", `/p/${site.json.id}/css/s.css`)).headers.get("content-type"), "text/css; charset=utf-8");
+  assert.equal((await call("GET", `/p/${site.json.id}/%E0%A4%A`)).status, 404, "a broken % escape is not a server error");
+  assert.equal((await call("GET", `/p/${site.json.id}/missing.html`)).status, 404);
+  assert.equal((await call("POST", "/api/pages", { body: { files: { "index.html": "x", "../up.html": "x" } } })).status, 400);
+  assert.equal((await call("POST", "/api/pages", { body: { files: { "about.html": "no home page" } } })).status, 400);
+});
+
+test("new pages per day: 10 for a visitor without an account, updates still allowed", async () => {
+  const ip = "198.18.1.1";
+  let first = "";
+  for (let i = 0; i < 10; i += 1) {
+    const r = await call("POST", "/api/pages", { body: { html: `<p>${i}</p>` }, ip });
+    assert.equal(r.status, 200, r.text);
+    if (i === 0) first = r.json.id;
+  }
+  const over = await call("POST", "/api/pages", { body: { html: "<p>11</p>" }, ip });
+  assert.equal(over.status, 429);
+  const upd = await call("POST", "/api/pages", { body: { html: "<p>updated</p>", id: first }, ip });
+  assert.equal(upd.status, 200);
+  assert.equal(upd.json.id, first);
+  assert.match((await call("GET", `/p/${first}`)).text, /updated/u);
+});
+
+test("owner routes: refused without the key, open with it, keys never returned", async () => {
+  assert.equal((await call("GET", "/api/owner/models", { headers: { "x-owner-key": "wrong" } })).status, 403);
+  const r = await call("GET", "/api/owner/models", { headers: { "x-owner-key": OWNER } });
+  assert.equal(r.status, 200);
+  assert.ok(Array.isArray(r.json.models) && r.json.models.length > 0);
+  for (const m of r.json.models) assert.ok(!("api_key" in m) && !("key_enc" in m));
+});
+
+test("the daily limit for visitors: refused with a clear message once used up (and nothing is charged for a refusal)", async () => {
+  const set = await call("POST", "/api/owner/models", { headers: { "x-owner-key": OWNER }, body: { action: "limits", limit_anon: 2, limit_user: 600 } });
+  assert.equal(set.status, 200, set.text);
+  const ip = "198.18.2.2";
+  assert.equal((await chat({ ip })).status, 200);
+  assert.equal((await chat({ ip })).status, 200);
+  const r = await chat({ ip });
+  assert.equal(r.status, 429);
+  assert.match(r.json.error.message, /للحد اليومي/u);
+  assert.equal((await call("GET", "/api/usage", { ip })).json.used, 2);
+  await call("POST", "/api/owner/models", { headers: { "x-owner-key": OWNER }, body: { action: "limits", limit_anon: 40, limit_user: 600 } });
+});
