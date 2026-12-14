@@ -1,0 +1,62 @@
+# Model monitoring (System 5): reads what the model pipeline and the daily levels check already recorded on the
+# "shots" branch, re-checks the sha256 of every registered adapter it can still download, and writes one incident
+# report (models/monitor.json) back to "shots". Opens no new training and deploys nothing; a problem is only
+# detected, recorded and reported. Runs daily; a quick check by hand is also fine.
+name: models-monitor
+on:
+  schedule:
+    - cron: "26 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency: { group: models-monitor, cancel-in-progress: false }
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - name: What the pipeline and the daily check already recorded
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git fetch -q origin shots || true
+          git show origin/shots:models/registry.json > registry.json 2>/dev/null || echo '{}' > registry.json
+          git show origin/shots:levels-history.json > levels-history.json 2>/dev/null || echo '[]' > levels-history.json
+          gh api "repos/${{ github.repository }}/actions/workflows/model-pipeline.yml/runs?per_page=10" \
+            --jq '[.workflow_runs[] | {id: .id, conclusion: .conclusion, html_url: .html_url}]' > runs.json
+      - name: The checkpoint of every version still kept as a run artifact (a short re-check, not a full download)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p checkpoints
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          reg = json.loads(Path("registry.json").read_text() or "{}")
+          for v in reg.get("versions", [])[-5:]:           # the most recent few: the daily check does not need to redo everything
+              run = (v.get("run") or {}).get("id")
+              if not run:
+                  continue
+              dest = Path("checkpoints") / v["id"]
+              try:
+                  subprocess.run(["gh", "run", "download", str(run), "-n", "adapter", "-D", str(dest)],
+                                 check=True, timeout=120, capture_output=True, text=True)
+              except Exception as e:  # noqa: BLE001
+                  print(f"{v['id']}: artifact not available ({type(e).__name__})")
+          PY
+      - name: Monitor report
+        run: python scripts/train/monitor.py --registry registry.json --levels levels-history.json --runs runs.json --checkpoints checkpoints --out monitor.json
+      - name: Keep the report on the shots branch
+        run: |
+          git config user.name "wonba-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin +refs/heads/shots:refs/remotes/origin/shots || true
+            git checkout -q -B shots origin/shots 2>/dev/null || { git checkout -q --orphan shots && git rm -rfq . ; }
+            mkdir -p models && cp monitor.json models/monitor.json
+            git add models/monitor.json && git commit -qm "Model monitoring report" && git push -q origin shots && break
+            sleep 5
+          done
+          jq '{checked_at, ok, incidents: (.incidents | length)}' models/monitor.json

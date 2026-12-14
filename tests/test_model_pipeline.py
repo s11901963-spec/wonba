@@ -271,3 +271,44 @@ class Inventory(unittest.TestCase):
         for m in inv["models"]:
             if m.get("open_weight") is False:
                 self.assertFalse(m["trainable_here"], m["id"])
+
+
+class Monitor(unittest.TestCase):
+    def test_incidents_from_real_records(self):
+        import importlib
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "train"))
+        monitor = importlib.import_module("monitor")
+        reg = {"versions": [
+            {"id": "a-v1", "status": "failed", "run": {"url": "https://x/1"}},
+            {"id": "a-v2", "status": "rejected", "decision": {"reasons": ["regression on reasoning: 90 -> 60 (0 better, 3 worse)"]}},
+            {"id": "a-v3", "status": "active", "decision": {"reasons": ["improved"]}}]}
+        levels = [{"day": "2026-12-13", "levels": {"max": {"working": True}, "fast": {"working": False}}}]
+        avail = monitor.check_availability(levels)
+        self.assertEqual(avail["down"], ["fast"])
+        self.assertFalse(avail["ok"])
+        failures = monitor.check_training_failures(reg, [])
+        self.assertEqual([f["version"] for f in failures], ["a-v1"])
+        regs = monitor.check_regressions(reg)
+        self.assertEqual([r["version"] for r in regs], ["a-v2"])
+        self.assertFalse(any(r["version"] == "a-v3" for r in regs))
+
+    def test_integrity_check_flags_tampered_files_and_missing_downloads(self):
+        import importlib
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "train"))
+        monitor = importlib.import_module("monitor")
+        tmp = Path(tempfile.mkdtemp())
+        ck = tmp / "v1"
+        ck.mkdir()
+        (ck / "adapter_model.safetensors").write_bytes(b"weights")
+        from wonba.evolution import model_registry as MR
+        reg = {"versions": [{"id": "v1", "checkpoint": {"files": MR.hash_dir(ck)}}, {"id": "v2", "checkpoint": {"files": {"x": "deadbeef"}}}]}
+        out = monitor.check_integrity(reg, str(tmp))
+        by = {c["version"]: c for c in out}
+        self.assertTrue(by["v1"]["ok"])
+        self.assertFalse(by["v2"]["checked"])
+        (ck / "adapter_model.safetensors").write_bytes(b"tampered")
+        out2 = monitor.check_integrity(reg, str(tmp))
+        self.assertFalse([c for c in out2 if c["version"] == "v1"][0]["ok"])
+        shutil.rmtree(tmp, ignore_errors=True)
