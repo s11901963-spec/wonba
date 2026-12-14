@@ -7,6 +7,7 @@ import { AI_MODELS, type AiBinding, TOOL_MODELS, aiCap, aiRequest, aiToolRequest
 import type { ChatBody, ChatInput, ChatOutcome, ModelKind, ModelRow, Tier } from "./models";
 import { Db, Store } from "./store";
 import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
+import { handleConversations } from "./conversations";
 import type { Stmt } from "./store";
 
 interface Raw {
@@ -1048,6 +1049,9 @@ export default {
       if (path === "/api/pages" && req.method === "POST") return await publishPage(req, env);
       if (url.pathname.startsWith("/p/")) return await servePage(env, url.pathname.slice(3));
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);
+      if (path === "/api/profile" || path === "/api/conversations" || path.startsWith("/api/conversations/")) {
+        return await handleConversations(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m), body: () => body(req) });
+      }
       if (path.startsWith("/api/owner/")) return await handleOwner(req, env, path);
       return fail(req, env, 404, "غير موجود.");
     } catch (e) {
