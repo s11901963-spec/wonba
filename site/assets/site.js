@@ -103,7 +103,7 @@
     { os: "windows", title: "ويندوز", needs: "ويندوز 10 أو 11 (64-بت). يُثبَّت لحسابك فقط بدون صلاحيات مدير.",
       files: [["WONBA-Windows-x64-Setup.exe", "تحميل لويندوز", "مثبّت"], ["WONBA-Windows-x64.msi", "مثبّت MSI", "إذا فشل المثبّت العادي"],
               ["WONBA-Windows-x64.zip", "نسخة محمولة (zip)", "بدون تثبيت"]],
-      tip: "البرنامج غير موقّع رقمياً بعد، فقد يظهر تنبيه Windows SmartScreen: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال».",
+      tip: "البرنامج غير موقّع رقمياً بعد، فقد يظهر تنبيه Windows SmartScreen: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال»",
       help: `<details class="note"><summary>إذا منع ويندوز التحميل أو التشغيل</summary>
         <p><b>متصفح Edge قال «لا يتم تنزيله عادةً»:</b> اضغط «…» بجانب الملف ← «الاحتفاظ» ← «إظهار المزيد» ← «الاحتفاظ على أي حال». هذا تنبيه سمعة لأن الملف جديد، وليس اكتشاف فيروس.</p>
         <p><b>ظهرت «Windows protected your PC» (SmartScreen):</b> اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال». يظهر لأن البرنامج غير موقّع رقمياً بعد.</p>
@@ -111,7 +111,7 @@
         <p><b>تأكد أن الملف هو نفسه المنشور:</b> في PowerShell اكتب <code dir="ltr">Get-FileHash .\WONBA-Windows-x64-Setup.exe</code> وقارن الناتج بالبصمة المكتوبة تحت زر التحميل (أو في ملف SHA256SUMS.txt بصفحة الإصدار).</p></details>` },
     { os: "linux", title: "لينكس", needs: "أجهزة x86_64: Ubuntu 22.04 وأحدث، Debian 12، Fedora وأغلب التوزيعات.",
       files: [["WONBA-Linux-x86_64.AppImage", "تحميل للينكس (AppImage)", "أي توزيعة"], ["WONBA-Linux-amd64.deb", "حزمة ‎.deb", "Ubuntu / Debian"], ["WONBA-Linux-x86_64.tar.gz", "أرشيف ‎.tar.gz", "يدوي"]],
-      tip: "AppImage: ‏chmod +x ثم شغّله. ‎.deb: ‏sudo apt install ./WONBA-Linux-amd64.deb ثم اكتب wonba." },
+      tip: "ملف AppImage: اجعله قابلاً للتشغيل ثم شغّله<code class=\"cmd\">chmod +x WONBA-Linux-x86_64.AppImage && ./WONBA-Linux-x86_64.AppImage</code>حزمة ‎.deb: ثبّتها ثم اكتب wonba<code class=\"cmd\">sudo apt install ./WONBA-Linux-amd64.deb</code>" },
   ];
   const myOs = () => { const a = navigator.userAgent; return a.includes("Windows") ? "windows" : a.includes("Linux") && !a.includes("Android") ? "linux" : "other"; };
   const mb = (n) => Math.round(n / 1048576) + " م.ب";
@@ -136,23 +136,22 @@
     for (const m of String((rel && rel.body) || "").matchAll(/\b([0-9a-f]{64})\s+\*?(WONBA-[\w.-]+)/g)) sums[m[2]] = m[1];
     const os = myOs();
     const status = rel
-      ? `آخر إصدار ${rel.tag_name}${rel.published_at ? " · " + rel.published_at.slice(0, 10) : ""} · كل ملف جُرّب تشغيله على جهاز حقيقي قبل نشره` +
-        (building ? ` · الإصدار ${building.tag_name} يُبنى ويُختبر الآن (نحو نصف ساعة) وتظهر ملفاته هنا تلقائياً` : "")
-      : "أول إصدار يُبنى الآن ويُختبر على أجهزة ويندوز ولينكس حقيقية؛ تظهر أزرار التحميل هنا تلقائياً عند نشره.";
+      ? `آخر إصدار <bdi>${rel.tag_name}</bdi>${rel.published_at ? ` بتاريخ <bdi>${rel.published_at.slice(0, 10)}</bdi>` : ""}. كل ملف فيه شُغّل واختُبر على ويندوز ولينكس قبل نشره` +
+        (building ? `. الإصدار <bdi>${building.tag_name}</bdi> يُبنى ويُختبر الآن (نحو نصف ساعة) وتظهر ملفاته هنا حين يُنشر` : "")
+      : "أول إصدار يُبنى ويُختبر الآن على ويندوز ولينكس، وتظهر أزرار التحميل هنا حين يُنشر";
     const cards = [...PLATFORMS].sort((a, b) => (b.os === os) - (a.os === os)).map((p) => {
       const btns = p.files.map(([file, label, note], i) => {
         const a = assets.find((x) => x.name === file);
         return a
           ? `<a class="btn ${i === 0 ? "primary" : ""}" href="${a.browser_download_url}">${label} · ${note} · ${mb(a.size)}</a>` +
             (sums[file] ? `<code class="sum" dir="ltr" title="SHA-256">${sums[file]}</code>` : "")
-          : assets.length ? "" : `<span class="btn off" aria-disabled="true">${label} · قيد البناء</span>`;   // a file this release does not have is not shown
+          : assets.length ? "" : `<span class="btn off" aria-disabled="true">${label} · يُبنى الآن</span>`;   // a file this release does not have is not shown
       }).join("");
-      return `<div class="card ${p.os === os ? "mine" : ""}"><div style="display:flex;justify-content:space-between;align-items:center">
-        <h3>${p.title}</h3>${p.os === os ? '<span class="badge">جهازك</span>' : ""}</div>
+      return `<div class="card ${p.os === os ? "mine" : ""}"><div class="card-head"><h3>${p.title}</h3>${p.os === os ? '<span class="badge">جهازك</span>' : ""}</div>
         <p>${p.needs}</p><div class="files">${btns}</div><p class="note">${p.tip}</p>${p.help || ""}</div>`;
     }).join("");
     box.innerHTML = `<p class="sub">${status}</p><div class="grid">${cards}</div>
-      <p class="note" style="text-align:center">البصمات (SHA-256) وكل الملفات في <a href="${RELEASES}" rel="noreferrer">صفحة الإصدارات</a>.</p>`;
+      <p class="note">البصمات (SHA-256) وكل الملفات في <a href="${RELEASES}" rel="noreferrer">صفحة الإصدارات</a></p>`;
   }
 
   /* ---------------- accounts ---------------- */
@@ -176,17 +175,21 @@
   }
 
   // The owner's numbers: who is on the site now, today's visitors, accounts, messages and busy answers.
+  const num = (n) => new Intl.NumberFormat("en").format(Number(n) || 0);
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   async function ownerStats() {
     const el = $("#ownerStats");
     if (!el) return;
     try {
       const s = await api("/api/stats");
-      const pages = (s.online_pages || []).map((p) => `${p.page || "?"}: ${p.n}`).join(" · ");
-      el.innerHTML = `<b style="font-size:1.4em">👥 ${s.online_now}</b> داخل الموقع الآن${pages ? ` <span style="direction:ltr;display:inline-block">(${pages})</span>` : ""}<br>
-        زوار اليوم: <b>${s.visitors_today}</b> · آخر 7 أيام: <b>${s.visitors_7d}</b><br>
-        الحسابات: <b>${s.accounts}</b> (جديد اليوم ${s.new_accounts_today}) · رسائل اليوم: <b>${s.messages_today}</b> من ${s.chatting_today} شخص<br>
-        ردود ناجحة اليوم: <b>${s.answers_today}</b> · ازدحام من المزوّد: <b>${s.busy_today}</b> · أخطاء أخرى: ${Math.max(0, s.failed_today - s.busy_today)}` +
-        (s.backup_answers_today !== undefined ? `<br>ردود من الاحتياطي المجاني (Cloudflare) اليوم: <b>${s.backup_answers_today}</b> · استهلاك ${s.backup_neurons_today || 0} من 10,000 وحدة مجانية` : "");
+      const pages = (s.online_pages || []).map((p) => `${esc(p.page || "?")}: ${num(p.n)}`).join(" · ");
+      const fig = (label, n, more) => `<div><dt>${label}</dt><dd>${num(n)}</dd>${more ? `<small>${more}</small>` : ""}</div>`;
+      el.innerHTML = fig("داخل الموقع الآن", s.online_now, pages ? `<bdi dir="ltr">${pages}</bdi>` : "") +
+        fig("زوار اليوم", s.visitors_today, `آخر 7 أيام: ${num(s.visitors_7d)}`) +
+        fig("الحسابات", s.accounts, `جديدة اليوم: ${num(s.new_accounts_today)}`) +
+        fig("رسائل اليوم", s.messages_today, `من ${num(s.chatting_today)} شخص`) +
+        fig("ردود ناجحة اليوم", s.answers_today, `ازدحام المزوّد: ${num(s.busy_today)} · أخطاء أخرى: ${num(Math.max(0, s.failed_today - s.busy_today))}`) +
+        (s.backup_answers_today !== undefined ? fig("ردود الاحتياطي المجاني اليوم", s.backup_answers_today, `Cloudflare · ${num(s.backup_neurons_today || 0)} من 10,000 وحدة`) : "");
     } catch (e) { el.textContent = "تعذّر جلب الأرقام: " + e.message; }
     setTimeout(ownerStats, 30000);
   }
@@ -194,28 +197,30 @@
   async function account() {
     const box = $("#account");
     if (!box) return;
-    if (!session()) { box.innerHTML = `<p style="text-align:center">لست مسجّلاً الدخول.</p><div class="row" style="justify-content:center"><a class="btn" href="login.html?next=account.html">تسجيل الدخول</a><a class="btn" href="signup.html?next=account.html">إنشاء حساب</a></div>`; return; }
+    if (!session()) { box.innerHTML = `<p class="note">لست مسجّلاً الدخول</p><div class="files"><a class="btn primary" href="login.html?next=account.html">تسجيل الدخول</a><a class="btn" href="signup.html?next=account.html">إنشاء حساب</a></div>`; return; }
     try {
       const me = await api("/api/auth/me");
       const u = me.usage, pct = u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 0;
-      box.innerHTML = `<p style="text-align:center;direction:ltr">${me.email}</p>
-        <p class="note" style="text-align:center">عضو منذ ${String(me.created_at).slice(0, 10)}</p>
-        ${me.unlimited ? `<div class="card" style="margin:16px 0;border-color:#a78bfa"><b>👑 حساب المالك</b><div class="note">مفتوح بلا حد يومي في كل المستويات الخمسة.</div><div id="ownerStats" class="note" style="margin-top:10px">… أرقام الموقع</div><button class="btn" id="mcheck" style="margin-top:10px">🧪 افحص كل النماذج</button><div id="mcheckOut" class="note"></div></div>` : ""}<div class="card" style="margin:16px 0${me.unlimited ? ";display:none" : ""}"><b>رصيد اليوم</b><div class="note">${u.used} من ${u.limit} وحدة · يتجدد يومياً · الرسالة بمستوى ماكس تحسب ${u.weights?.max ?? 4} وقوي ${u.weights?.strong ?? 2} وباقي المستويات 1</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+      box.innerHTML = `<p class="acct-mail"><bdi dir="ltr">${esc(me.email)}</bdi></p>
+        <p class="note">عضو منذ <bdi>${esc(String(me.created_at).slice(0, 10))}</bdi></p>
+        ${me.unlimited ? `<div class="card owner"><div class="card-head"><b>حساب المالك</b><span class="badge">بلا حد يومي</span></div><p class="note">مفتوح بلا حد يومي في المستويات الخمسة</p><dl class="figs" id="ownerStats"><div><dt>أرقام الموقع</dt><dd>…</dd></div></dl><button class="btn" id="mcheck">افحص كل النماذج</button><div id="mcheckOut" class="note"></div></div>` : ""}<div class="card quota"${me.unlimited ? " hidden" : ""}><div class="card-head"><b>رصيد اليوم</b><span class="badge"><bdi>${num(u.used)}</bdi> من <bdi>${num(u.limit)}</bdi></span></div><div class="meter"><i style="width:${pct}%"></i></div><p class="note">يتجدد كل يوم. رسالة بمستوى ماكس تُحسب ${u.weights?.max ?? 4} وحدات، وقوي ${u.weights?.strong ?? 2}، وباقي المستويات وحدة واحدة</p></div>
         <div class="files"><a class="btn primary" href="app.html">افتح المساعد</a><a class="btn" href="download.html">حمّل التطبيق لويندوز ولينكس</a></div>
-        <details style="margin-top:18px"><summary>تغيير كلمة المرور</summary>
-          <form class="stack" id="pwForm" style="margin-top:12px"><input class="field" type="password" name="current" placeholder="كلمة المرور الحالية" required autocomplete="current-password">
-          <input class="field" type="password" name="next" placeholder="الجديدة (8 أحرف على الأقل)" minlength="8" required autocomplete="new-password"><button class="btn">حفظ</button><p id="pwMsg" hidden></p></form></details>
-        <button class="btn" id="logout" style="width:100%;margin-top:18px;background:none">تسجيل الخروج</button>`;
+        <details class="pw"><summary>تغيير كلمة المرور</summary>
+          <form class="stack" id="pwForm"><label class="lbl">كلمة المرور الحالية<input class="field" type="password" name="current" required autocomplete="current-password"></label>
+          <label class="lbl">كلمة المرور الجديدة<input class="field" type="password" name="next" minlength="8" required autocomplete="new-password"><span class="hint">8 أحرف على الأقل</span></label><button class="btn">حفظ</button><p id="pwMsg" hidden></p></form></details>
+        <button class="btn quiet" id="logout">تسجيل الخروج</button>`;
       if (me.unlimited) {
         ownerStats();
         $("#mcheck").onclick = async () => {
-          const out = $("#mcheckOut"); out.textContent = "… أجرب كل نموذج برسالة صغيرة حقيقية";
+          const out = $("#mcheckOut"); out.textContent = "أجرّب كل نموذج برسالة صغيرة حقيقية";
           try {
             const r = await api("/api/models/check", { body: {} });
             const ar = { max: "ماكس", strong: "قوي", medium: "متوسط", light: "خفيف", fast: "سريع" };
-            out.innerHTML = `<b>${r.working} من ${r.checked} نماذج تشتغل</b><br>` + r.levels.map((l) => `${l.answers ? "✅" : "❌"} ${ar[l.level]}${l.answers && !l.primary_ok ? " (يرد من الاحتياطي)" : ""}`).join(" · ") +
-              "<br>" + r.results.map((x) => `${x.ok ? "✅" : "❌"} ${ar[x.level]} · ${x.note || x.model} · ${x.ms}ms${x.ok ? "" : " · " + (x.error || x.status)}`).join("<br>") +
-              (r.backup ? `<br>${r.backup.ok ? "✅" : r.backup.available ? "❌" : "➖"} الاحتياطي الأخير (مجاني، Cloudflare) · ${r.backup.model || ""}${r.backup.ms ? " · " + r.backup.ms + "ms" : ""}${r.backup.ok ? "" : " · " + (r.backup.error || r.backup.note || "")}` : "");
+            const row = (ok, name, rest) => `<li class="${ok === null ? "" : ok ? "ok" : "bad"}"><i class="dot"></i><span>${name}</span>${rest}</li>`;
+            out.innerHTML = `<b>${num(r.working)} من ${num(r.checked)} نماذج تعمل</b><ul class="checks">` +
+              r.levels.map((l) => row(l.answers, ar[l.level], `<span>${l.answers ? (l.primary_ok ? "يرد" : "يرد من الاحتياطي") : "لا يرد"}</span>`)).join("") + `</ul><ul class="checks">` +
+              r.results.map((x) => row(x.ok, ar[x.level], `<bdi dir="ltr">${esc(x.note || x.model)}</bdi><span class="ms">${num(x.ms)} ms</span>${x.ok ? "" : `<span>${esc(x.error || x.status)}</span>`}`)).join("") +
+              (r.backup ? row(r.backup.available ? !!r.backup.ok : null, "الاحتياطي الأخير (مجاني، Cloudflare)", `<bdi dir="ltr">${esc(r.backup.model || "")}</bdi>${r.backup.ms ? `<span class="ms">${num(r.backup.ms)} ms</span>` : ""}${r.backup.ok ? "" : `<span>${esc(r.backup.error || r.backup.note || "")}</span>`}`) : "") + "</ul>";
           } catch (e) { out.textContent = "تعذّر: " + e.message; }
         };
       }

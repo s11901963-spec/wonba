@@ -14,17 +14,17 @@ q4: ["معلومات الجهاز", "System info"], q4p: ["معلومات الج
 inpPh: ["اكتب المهمة، مثل: أنشئ ملف todo.txt فيه قائمة مهامي", "Write the task, like: create file todo.txt with my tasks"], send: ["تنفيذ", "Run"],
 tCmds: ["أوامر WONBA", "WONBA commands"], tShell: ["طرفية تفاعلية", "Interactive shell"], killAll: ["إيقاف كل العمليات", "Stop all processes"],
 procsNone: ["لا توجد عمليات تعمل", "No running processes"], procsN: ["عمليات تعمل الآن: {0}", "Running processes: {0}"],
-up: ["⬆ أعلى", "⬆ Up"], refresh: ["تحديث", "Refresh"], undo: ["↶ تراجع عن آخر تغيير", "↶ Undo last change"], save: ["حفظ", "Save"], del: ["حذف", "Delete"],
-pv: ["معاينة", "Preview"], openOs: ["فتح في الجهاز", "Open on computer"], emptyDir: ["المجلد فارغ — اطلب من WONBA إنشاء ملف أو موقع.", "Empty folder — ask WONBA to create a file or a site."],
-pinfo: ["اختر ملف HTML أو أنشئ موقعاً لمعاينته هنا.", "Pick an HTML file or create a site to preview it here."],
+up: ["أعلى", "Up"], refresh: ["تحديث", "Refresh"], undo: ["تراجع عن آخر تغيير", "Undo last change"], save: ["حفظ", "Save"], del: ["حذف", "Delete"],
+pv: ["معاينة", "Preview"], openOs: ["فتح في الجهاز", "Open on computer"], emptyDir: ["المجلد فارغ. اطلب من WONBA إنشاء ملف أو موقع", "Empty folder. Ask WONBA to create a file or a site"],
+pinfo: ["اختر ملف HTML أو أنشئ موقعاً لمعاينته هنا", "Pick an HTML file or create a site to preview it here"],
 mDefault: ["النموذج الافتراضي:", "Default model:"], mAdd: ["إضافة نموذج", "Add a model"], mKind: ["النوع", "Type"], mBase: ["رابط الخدمة", "Service URL"],
 mIntro: ["أنت تختار النموذج. لا يُستخدم أي مزود آخر ولا يُنتقل لنموذج مدفوع من تلقاء نفسه. المفاتيح تُحفظ على جهازك فقط داخل مجلد WONBA_Workspace/.wonba وليس في الكود.",
 "You choose the model. No other provider is used and nothing switches to a paid model by itself. Keys are stored only on your computer in WONBA_Workspace/.wonba, never in code."],
 mModel: ["اسم النموذج", "Model name"], mKey: ["مفتاح API (يُحفظ على جهازك فقط)", "API key (stored on your computer only)"], mLimit: ["حد يومي للتوكنز (0 = بلا حد)", "Daily token limit (0 = none)"],
 mFetch: ["جلب النماذج المتاحة", "Fetch available models"], mSave: ["حفظ واجعله الافتراضي", "Save as default"], mNone: ["بدون نموذج (أوامر مباشرة وفهم أساسي)", "No model (direct commands + basic understanding)"],
-mTest: ["اختبار الاتصال", "Test connection"], mDefMark: ["✓ الافتراضي", "✓ default"], mNoName: ["بدون اسم نموذج", "no model name"],
+mTest: ["اختبار الاتصال", "Test connection"], mDefMark: ["الافتراضي", "default"], mNoName: ["بدون اسم نموذج", "no model name"],
 mUsage: ["استهلاك اليوم: {0} توكن", "Today's usage: {0} tokens"], mLimitOf: [" / الحد {0}", " / limit {0}"],
-skNew: ["+ مهارة جديدة", "+ New skill"], skSave: ["حفظ المهارة", "Save skill"], skCancel: ["إلغاء", "Cancel"],
+skNew: ["مهارة جديدة", "New skill"], skSave: ["حفظ المهارة", "Save skill"], skCancel: ["إلغاء", "Cancel"],
 skHint: ["عندما تطلب مهمة من مجال معروف (Word، PDF، قواعد بيانات، Python، React، تحليل بيانات، المتصفح، API، تطبيقات سطح المكتب والجوال، العروض، المواقع، Excel) يضيف WONBA المهارة المناسبة تلقائياً ويستخدم تعليماتها. يستطيع النموذج أيضاً حفظ مهارة جديدة بنفسه. المهارات هنا تعليمات فقط، ولا تشغّل كوداً من تلقاء نفسها.",
 "When you ask for a task from a known domain (Word, PDF, databases, Python, React, data analysis, browser, API, desktop and mobile apps, presentations, websites, Excel) WONBA adds the matching skill automatically and follows it. The model can also save new skills itself. Skills here are instructions only; they never run code on their own."],
 skNameL: ["الاسم (حروف وأرقام و-)", "Name (letters, digits, -)"], skTitleL: ["العنوان", "Title"], skTrigL2: ["كلمات التفعيل (افصل بفاصلة)", "Trigger words (comma separated)"],
@@ -33,13 +33,13 @@ skCount: ["{0} مهارة · المفعّلة {1}", "{0} skills · {1} enabled"]
 bOn: ["مفعّلة", "enabled"], bOff: ["معطّلة", "disabled"], skDisable: ["تعطيل", "Disable"], skEnable: ["تفعيل", "Enable"], skEdit: ["عرض وتعديل", "View & edit"],
 skConfirm: ["تأكيد الحذف", "Confirm delete"], skTrigL: ["التفعيل: ", "Triggers: "],
 verify: ["تحقق من سلامة السجل", "Verify log integrity"], thTime: ["الوقت", "Time"], thType: ["النوع", "Type"], thDetail: ["التفاصيل", "Details"],
-approve: ["موافقة", "Approve"], deny: ["رفض", "Deny"], approved: ["✓ تمت الموافقة", "✓ Approved"], denied: ["✗ رُفض", "✗ Denied"],
+approve: ["موافقة", "Approve"], deny: ["رفض", "Deny"], approved: ["تمت الموافقة", "Approved"], denied: ["رُفض", "Denied"],
 greet: ["أهلاً، أنا WONBA. اكتب ما تريد وسأنفذه فعلياً وأعرض كل خطوة.\nمثال: «أنشئ موقع مطعم باسم restaurant» أو «أنشئ ملف notes.txt فيه مرحبا».",
 "Hi, I'm WONBA. Tell me what to do and I'll really do it and show every step.\nExample: “create a website named shop” or “create file notes.txt with hello”."],
 notUnderstood: ["لم أفهم الأمر.", "I didn't understand that command."],
 noModel: ["لم تختر نموذجاً بعد: افتح تبويب «النماذج» واختر نموذجك (محلي أو بمفتاحك). الآن أفهم الأوامر الأساسية فقط.\n", "No model selected: open the Models tab and pick yours (local or with your key). For now I understand basic commands only.\n"],
-modeEng: ["💻 محرك WONBA على جهازك", "💻 WONBA engine on your PC"], modeDesk: ["💻 متصل بجهازك", "💻 Connected to your computer"], modeBrowser: ["🌐 مساحة عمل في المتصفح", "🌐 Browser workspace"],
-brainEng: ["🧠 محرك WONBA على جهازك", "🧠 WONBA engine on your PC"], brainNone: ["🧠 بدون نموذج (أوامر مباشرة)", "🧠 No model (direct commands)"],
+modeEng: ["محرك WONBA على جهازك", "WONBA engine on your PC"], modeDesk: ["متصل بجهازك", "Connected to your computer"], modeBrowser: ["مساحة عمل في المتصفح", "Browser workspace"],
+brainEng: ["محرك WONBA على جهازك", "WONBA engine on your PC"], brainNone: ["بدون نموذج (أوامر مباشرة)", "No model (direct commands)"],
 permBtn: ["منح صلاحية التحكم بالجهاز", "Allow computer control"], permLead: ["للتحكم بالملفات والأوامر يحتاج WONBA صلاحية الوصول الكامل:", "To work with files and commands WONBA needs full access:"],
 installBtn: ["تثبيت WONBA كتطبيق على جهازك", "Install WONBA as an app"], openApp: ["فتح تطبيق WONBA", "Open the WONBA app"],
 installLead: ["للتحكم الكامل بجهازك (ملفات، أوامر، طرفية حقيقية):", "For full control of your computer (files, commands, real terminal):"],
@@ -58,11 +58,11 @@ const h = document.documentElement; h.lang = LANG; h.dir = LANG === "en" ? "ltr"
 document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = tr(e.dataset.i18n); });
 document.querySelectorAll("[data-i18n-ph]").forEach(e => { e.placeholder = tr(e.dataset.i18nPh); });
 document.querySelectorAll("[data-qk]").forEach(e => { e.dataset.q = tr(e.dataset.qk); });
-$("#langBtn").textContent = LANG === "en" ? "ع" : "EN";
+$("#langBtn").textContent = LANG === "en" ? "العربية" : "English";
 try { buildKinds(); renderProv(); renderSkills(); modeChip(); brain(); procsUI(); } catch {}
 }
 let THEME = "dark"; try { THEME = localStorage.getItem("wonba-theme") || "dark"; } catch {}
-const applyTheme = () => { document.documentElement.dataset.theme = THEME; const b = $("#themeBtn"); if (b) b.textContent = THEME === "dark" ? "☀" : "☾"; };
+const applyTheme = () => { document.documentElement.dataset.theme = THEME; const b = $("#themeBtn"); if (b) b.textContent = THEME === "dark" ? "التبديل إلى الفاتح" : "التبديل إلى الداكن"; };
 applyTheme();
 $("#themeBtn").onclick = () => { THEME = THEME === "dark" ? "light" : "dark"; try { localStorage.setItem("wonba-theme", THEME); } catch {} applyTheme(); };
 $("#langBtn").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; try { localStorage.setItem("wonba-lang", LANG); } catch {} applyLang(); };
@@ -71,9 +71,8 @@ const wide = () => false;
 const show = t => { if (t === "chat" && wide()) { $("#inp")?.focus(); return; } document.querySelectorAll("nav button").forEach(b => b.classList.toggle("sel", b.dataset.t === t));
 document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); if (t === "chats") chRender(); if (t === "mind") nbOpen(); if (t === "tpls") tpRender(); };
 $("#tabs").onclick = e => { const t = e.target.closest("button")?.dataset.t; if (t) { show(t); document.body.classList.remove("menu"); } };
-$("#menuBtn").onclick = e => { e.stopPropagation(); document.body.classList.toggle("menu"); };
-document.addEventListener("click", e => { if (!e.target.closest("nav") && e.target.id !== "menuBtn") document.body.classList.remove("menu"); });
-document.querySelectorAll("main>section:not(#chat)").forEach(sec => { const b = el("button", "back", "→ رجوع للمحادثة"); b.onclick = () => show("chat"); sec.prepend(b); });
+document.addEventListener("click", e => { if (!e.target.closest("nav")) document.body.classList.remove("menu"); });
+document.querySelectorAll("main>section:not(#chat)").forEach(sec => { const b = el("button", "back", "رجوع إلى المحادثة"); b.onclick = () => show("chat"); sec.prepend(b); });
 /* ---------------- audit log (SHA-256 hash chain) ---------------- */
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, "0")).join("");
 async function audit(type, detail) {
@@ -85,7 +84,7 @@ if (S.full) S.desk.fs.appendFile(S.ws + "/.wonba/audit.jsonl", JSON.stringify(re
 }
 $("#verify").onclick = async () => { let prev = "0".repeat(64), ok = true;
 for (const r of S.log) { const { hash, ...rest } = r; if (rest.prev !== prev || await sha(JSON.stringify(rest)) !== hash) { ok = false; break; } prev = hash; }
-$("#vres").textContent = ok ? `✓ السجل سليم (${S.log.length} عملية)` : "✗ السجل تم التلاعب به"; };
+$("#vres").textContent = ok ? `السجل سليم (${S.log.length} عملية)` : "تغيّر السجل بعد كتابته، فهو غير سليم"; };
 /* ---------------- terminal views ---------------- */
 let TA = null, TB = null, fitA = null, fitB = null;
 function mkTerm(host) { if (!window.Terminal) return null; host.innerHTML = ""; const t = new Terminal({ convertEol: true, fontFamily: "Geist Mono, monospace", fontSize: 13, theme: { background: "#0b0c0e" }, scrollback: 5000 });
@@ -99,11 +98,11 @@ function procsUI() { $("#procs").textContent = S.procs.size ? tr("procsN", S.pro
 function ask(title, detail, why) {
 return new Promise((res, rej) => {
 const id = Math.random().toString(36).slice(2), card = el("div", "m ap");
-card.append(el("strong", "", "⚠ " + title), el("pre", "mono", detail), el("div", "", why || ""));
+card.append(el("strong", "", title), el("pre", "mono", detail), el("div", "", why || ""));
 const row = el("div", "row"), y = el("button", "yes", tr("approve")), n = el("button", "no", tr("deny")); row.append(y, n); card.append(row);
 const done = ok => { S.approvals.delete(id); row.replaceWith(el("div", "", ok ? tr("approved") : tr("denied"))); audit(ok ? "approved" : "denied", title + ": " + detail); ok ? res(true) : rej(new Error("رفض المستخدم هذا الإجراء")); };
 y.onclick = () => done(true); n.onclick = () => done(false);
-S.approvals.set(id, () => { row.replaceWith(el("div", "", "■ أُلغي بالإيقاف الطارئ")); rej(new Error("أُلغي بالإيقاف الطارئ")); });
+S.approvals.set(id, () => { row.replaceWith(el("div", "", "أُلغي بالإيقاف الطارئ")); rej(new Error("أُلغي بالإيقاف الطارئ")); });
 addMsg(card); show("chat");
 });
 }
@@ -211,19 +210,19 @@ $("#pframe").srcdoc = html; $("#pinfo").textContent = "معاينة: " + R(path)
 if (panel) { show("prev"); return { shown: R(path) }; }
 const card = el("div", "m pv"), bar = el("div", "row"), fr = document.createElement("iframe");
 fr.setAttribute("sandbox", "allow-scripts allow-forms"); fr.title = R(path); fr.srcdoc = html;
-const full = el("button", "", "⤢ ملء الشاشة"), again = el("button", "", "↻ إعادة التشغيل");
+const full = el("button", "", "ملء الشاشة"), again = el("button", "", "إعادة التشغيل");
 full.onclick = () => show("prev"); again.onclick = () => { fr.srcdoc = html; };
 bar.append(el("strong", "mono", R(path)), full, again); card.append(bar, fr); addMsg(card);
 return { shown: R(path), inline: true };
 }
 async function rep(s, rx, fn) { const ps = []; s.replace(rx, (...a) => { ps.push(fn(...a)); return a[0]; }); const r = await Promise.all(ps); let i = 0; return s.replace(rx, () => r[i++]); }
 /* ---------------- tools (used by the models and by the offline commands) ---------------- */
-async function act(name, fn) { const card = addMsg(el("div", "m t", "🔧 " + name));
+async function act(name, fn) { const card = addMsg(el("div", "m t", name));
 if (/^تشغيل/.test(name)) { const d = el("details"), pr = el("pre"); d.open = true; d.append(el("summary", "", "المخرجات المباشرة"), pr); card.append(d); S.livePre = pr; }
 try { const r = await fn(); S.livePre = null; const bad = r && r.exit_code != null && r.exit_code !== 0;
-card.classList.add(bad ? "bad" : "ok"); card.textContent = (bad ? "✗ " : "✓ ") + name + (r && r.exit_code !== undefined ? ` — كود الخروج ${r.exit_code}` : "");
+card.classList.add(bad ? "bad" : "ok"); card.textContent = name + (r && r.exit_code !== undefined ? ` — كود الخروج ${r.exit_code}` : "");
 if (r && typeof r.output === "string" && r.output.trim()) { const d = el("details"), sm = el("summary", "", "المخرجات"), pr = el("pre", "", r.output.slice(-4000)); d.append(sm, pr); card.append(d); } audit("tool", name + (bad ? " ✗" : " ✓")); return r; }
-catch (e) { card.classList.add("bad"); card.textContent = "✗ " + name + " — " + e.message; audit("tool", name + " ✗ " + e.message); throw e; } }
+catch (e) { card.classList.add("bad"); card.textContent = name + ": " + e.message; audit("tool", name + " ✗ " + e.message); throw e; } }
 const T = {
 list_files: ({ path = "." }) => act(`عرض ${path}`, () => FS.ls(path)),
 read_file: ({ path }) => act(`قراءة ${path}`, async () => (await FS.read(path)).slice(0, 20000)),
@@ -295,9 +294,9 @@ async function offline(p) {
 const s = p.slash, a = p.arg || "";
 if (s === "help") return help();
 if (s === "run" || p.act === "run") { const r = await guardRun(p.cmd || a, {}, true); return `كود الخروج: ${r.exit_code}\n${r.output || ""}`; }
-if (s === "ls" || p.act === "ls") return (await T.list_files({ path: a || "." })).map(e => (e.dir ? "📁 " : "📄 ") + e.name).join("\n") || "(فارغ)";
+if (s === "ls" || p.act === "ls") return (await T.list_files({ path: a || "." })).map(e => e.dir ? e.name + "/" : e.name).join("\n") || "(فارغ)";
 if (s === "cat" || p.act === "read") return await T.read_file({ path: p.path || a });
-if (s === "write" || p.act === "write") { const [f, ...rest] = (p.path ? [p.path, p.content] : a.split(/\s+/)); const r = await T.write_file({ path: f, content: (p.act ? p.content : rest.join(" ")) || "" }); return `تم: ${r.action} ${r.path} (${r.bytes} بايت) — تحقق بالقراءة: ${r.verified_read_back ? "✓" : "✗"}`; }
+if (s === "write" || p.act === "write") { const [f, ...rest] = (p.path ? [p.path, p.content] : a.split(/\s+/)); const r = await T.write_file({ path: f, content: (p.act ? p.content : rest.join(" ")) || "" }); return `تم: ${r.action} ${r.path} (${r.bytes} بايت) — التحقق بالقراءة: ${r.verified_read_back ? "نجح" : "لم ينجح"}`; }
 if (s === "mkdir" || p.act === "mkdir") return "تم إنشاء المجلد: " + (await T.make_folder({ path: p.path || a })).path;
 if (s === "rm" || p.act === "rm") return "نُقل إلى السلة: " + (await T.delete_path({ path: p.path || a })).path;
 if (s === "open" || p.act === "open") return "فُتح: " + JSON.stringify(await T.open_path({ path: p.path || a }));
@@ -306,7 +305,7 @@ if (s === "check") return JSON.stringify(await T.check_website({ folder: a }), n
 if (s === "undo") return undoLast();
 if (s === "stop") { stopAll("أمر /stop"); return "تم الإيقاف"; }
 if (s === "site" || p.act === "site") { const name = p.name || a || "my-site"; const r = await T.create_website({ name, description: p.desc || "" }); const c = await T.check_website({ folder: name });
-await T.preview_html({ path: name + "/index.html" }); return `أُنشئ الموقع في ${r.folder}\nالفحص: ${c.ok ? "✓ كل الملفات موجودة" : "✗ " + c.problems.join("، ")}\nيظهر أعلاه داخل المحادثة.`; }
+await T.preview_html({ path: name + "/index.html" }); return `أُنشئ الموقع في ${r.folder}\nالفحص: ${c.ok ? "كل الملفات موجودة" : c.problems.join("، ")}\nيظهر أعلاه داخل المحادثة.`; }
 return null;
 }
 /* ---------------- bridge to the WONBA engine running on the PC (hosted site → http://127.0.0.1:8765) ---------------- */
@@ -323,24 +322,24 @@ try { st = await eng("/api/status"); } catch (e) { S.eng = null; throw new Error
 S.eng.ws = String(st.workspace || "").replace(/\\/g, "/"); try { localStorage.setItem("wonba-engine", link.trim()); } catch {}
 const es = new EventSource(`${base}/api/events?token=${encodeURIComponent(token)}&since=${engSeq}`); S.eng.es = es;
 es.onmessage = e => { try { const ev = JSON.parse(e.data); engSeq = ev.seq; onEngine(ev); } catch {} };
-es.onerror = () => { $("#modeChip").textContent = "⚠ انقطع الاتصال بالمحرك… يعيد المحاولة"; }; es.onopen = () => modeChip();
-modeChip(); brain(); $("#banner").textContent = ""; say(`✓ متصل بمحرك WONBA على جهازك (${st.platform || ""}). الأوامر تُنفَّذ الآن على جهازك، والأوامر الحساسة تطلب موافقتك هنا.`, "t ok"); audit("engine_connected", base); listDir();
+es.onerror = () => { $("#modeChip").textContent = "انقطع الاتصال بالمحرك، يعيد المحاولة"; }; es.onopen = () => modeChip();
+modeChip(); brain(); $("#banner").textContent = ""; say(`متصل بمحرك WONBA على جهازك (${st.platform || ""}). الأوامر تُنفَّذ الآن على جهازك، والأوامر الحساسة تطلب موافقتك هنا.`, "t ok"); audit("engine_connected", base); listDir();
 }
 function onEngine(ev) {
 switch (ev.type) {
 case "assistant_delta": { let b = engDeltas.get(ev.task_id); if (!b) { b = say(""); engDeltas.set(ev.task_id, b); } b.textContent = ev.text; break; }
 case "assistant_message": { const b = engDeltas.get(ev.task_id); if (b) { b.innerHTML = mdToHtml(ev.text); engDeltas.delete(ev.task_id); } else say(ev.text); if (ev.final !== false) chAdd("a", ev.text); break; }
 case "chat_image": enginePicture(ev); break;
-case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `🔧 ${ev.tool} — ${ev.summary || ""}`))); try { nbFire(ev.tool, true); } catch {} break;
-case "tool_end": { window.WV && WV.note(ev.preview || ""); const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.ok ? "✓" : "✗"} ${ev.tool} (${ev.status}, ${ev.duration}s)${ev.error ? " — " + ev.error : ""}`; } break; }
+case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `${ev.tool}: ${ev.summary || ""}`))); try { nbFire(ev.tool, true); } catch {} break;
+case "tool_end": { window.WV && WV.note(ev.preview || ""); const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.tool} (${ev.status}، ${ev.duration} ث)${ev.error ? " — " + ev.error : ""}`; } break; }
 case "approval_request": engApproval(ev.request); break;
 case "approval_resolved": { const c = engCards.get("ap" + ev.request_id); c?.querySelector(".row")?.replaceWith(el("div", "", "القرار: " + ev.status)); break; }
 case "term_start": tw(`\r\n\x1b[38;5;208m▶ WONBA · ${ev.shell || ""} · ${ev.backend || ""} · pid ${ev.pid ?? "-"} · ${ev.cwd || ""}\r\n$ ${ev.command || "(طرفية تفاعلية)"}\x1b[0m\r\n`); break;
 case "term_output": tw(ev.data || ""); break;
 case "term_exit": tw(`\x1b[${ev.exit_code === 0 ? 32 : 31}m■ انتهى · كود الخروج ${ev.exit_code} · ${ev.status}\x1b[0m\r\n`); break;
 case "direct_result": say(fmtRes(ev.result)); break;
-case "task_status": if (["completed", "failed", "stopped", "unverified"].includes(ev.status)) say(`المهمة: ${ev.status}${ev.verified ? " ✓ تم التحقق فعلياً" : ""}`, "t"); break;
-case "stopped": S.engStopped = true; say("■ أوقف المحرك كل العمليات (" + (ev.reason || "") + ")", "t bad"); break;
+case "task_status": if (["completed", "failed", "stopped", "unverified"].includes(ev.status)) say(`المهمة: ${ev.status}${ev.verified ? "، وتم التحقق منها فعلياً" : ""}`, ev.verified ? "t ok" : "t"); break;
+case "stopped": S.engStopped = true; say("أوقف المحرك كل العمليات (" + (ev.reason || "") + ")", "t bad"); break;
 case "resumed": S.engStopped = false; break;
 }
 }
@@ -360,12 +359,12 @@ function fmtRes(r) { if (r == null) return ""; if (typeof r === "string") return
 const find = (o, n = 0) => { if (!o || typeof o !== "object" || n > 4) return ""; for (const k of ["output", "text", "content", "message"]) if (typeof o[k] === "string" && o[k].trim()) return o[k];
 for (const v of Object.values(o)) { const f = typeof v === "object" ? find(v, n + 1) : ""; if (f) return f; } return ""; };
 let s = find(r).slice(-3000); const st = r.report?.steps || r.steps;
-if (Array.isArray(st)) s += (s ? "\n" : "") + st.map(x => `${x.ok ? "✓" : "✗"} ${x.summary || x.tool}${x.exit_code != null ? " — كود الخروج " + x.exit_code : ""}`).join("\n");
-return s || (r.ok === false ? "✗ " + (r.error || "فشل") : "تم."); }
+if (Array.isArray(st)) s += (s ? "\n" : "") + st.map(x => `${x.ok ? "تم" : "فشل"}: ${x.summary || x.tool}${x.exit_code != null ? " — كود الخروج " + x.exit_code : ""}`).join("\n");
+return s || (r.ok === false ? "فشل: " + (r.error || "بلا سبب معروف") : "تم"); }
 function engApproval(req) {
-const card = el("div", "m ap"); card.append(el("strong", "", "⚠ موافقة مطلوبة على جهازك: " + (req.tool || "")), el("pre", "mono", req.summary || ""), el("div", "", (req.reasons || []).join("، ") + " [" + (req.categories || []).join(", ") + "]"));
+const card = el("div", "m ap"); card.append(el("strong", "", "موافقة مطلوبة على جهازك: " + (req.tool || "")), el("pre", "mono", req.summary || ""), el("div", "", (req.reasons || []).join("، ") + " [" + (req.categories || []).join(", ") + "]"));
 const row = el("div", "row"), y = el("button", "yes", tr("approve")), n = el("button", "no", tr("deny")); row.append(y, n); card.append(row);
-const dec = ok => eng("/api/approvals/" + req.id, { approve: ok, scope: "once" }).catch(e => say("✗ " + e.message, "t bad"));
+const dec = ok => eng("/api/approvals/" + req.id, { approve: ok, scope: "once" }).catch(e => say(e.message, "t bad"));
 y.onclick = () => dec(true); n.onclick = () => dec(false); engCards.set("ap" + req.id, card); addMsg(card); show("chat"); }
 async function quickLink(btn) {   // the app shows a 4-digit code and asks for approval; no link to copy
 const base = "http://127.0.0.1:8765"; btn.disabled = true;
@@ -384,8 +383,8 @@ throw new Error("انتهت المهلة: لم توافق في التطبيق");
 function connectUI() {
 const inp = el("input"); inp.placeholder = "http://127.0.0.1:8765/?token=..."; inp.className = "mono"; inp.style.cssText = "flex:1;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)";
 try { inp.value = localStorage.getItem("wonba-engine") || ""; } catch {}
-const b = el("button", "yes", tr("connect")); b.onclick = () => connectEngine(inp.value).catch(e => say("✗ " + e.message, "t bad"));
-const q = el("button", "yes", "ربط سريع"); q.title = "يطلب موافقتك داخل تطبيق WONBA على هذا الجهاز"; q.onclick = () => quickLink(q).catch(e => { q.disabled = false; say("✗ " + e.message, "t bad"); });
+const b = el("button", "yes", tr("connect")); b.onclick = () => connectEngine(inp.value).catch(e => say(e.message, "t bad"));
+const q = el("button", "yes", "ربط سريع"); q.title = "يطلب موافقتك داخل تطبيق WONBA على هذا الجهاز"; q.onclick = () => quickLink(q).catch(e => { q.disabled = false; say(e.message, "t bad"); });
 $("#banner").replaceChildren(el("span", "", "شغّل تطبيق WONBA ثم اضغط:"), q, el("span", "", " أو الصق الرابط: "), inp, b);
 }
 /* ---------------- model providers: the user's choice, no hidden provider ---------------- */
@@ -417,8 +416,8 @@ function signupCard() { if ($("#signupCard")) return; const c = el("div", "m ap"
 a.href = "signup.html?next=app.html"; b.href = "login.html?next=app.html"; for (const x of [a, b]) x.style.cssText = "display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;text-decoration:none";
 const r = el("div", "row"); r.append(a, b); c.append(el("strong", "", "وصلت للحد اليومي المجاني للزوار"), el("div", "", "أنشئ حساباً مجانياً أو سجّل دخولك لتحصل على رسائل أكثر كل يوم."), r); addMsg(c); }
 async function accountUI() { const s = await authSession(); S.user = s?.user?.email || ""; let b = $("#acctBtn");
-if (!b) { b = el("button"); b.id = "acctBtn"; $("#tabs").prepend(b); const home = el("button", "", "🏠"); home.title = "الصفحة الرئيسية"; home.onclick = () => { location.href = "index.html"; }; $("#tabs").prepend(home); }
-b.textContent = s ? "👤 حسابي" : "🔑 دخول / حساب جديد"; b.title = S.user; b.onclick = () => { location.href = s ? "account.html" : "login.html?next=app.html"; }; }
+if (!b) { b = el("button"); b.id = "acctBtn"; $("#tabs").prepend(b); const home = el("button", "", "فتح"); home.id = "homeBtn"; home.title = "الصفحة الرئيسية"; home.onclick = () => { location.href = "index.html"; }; $("#tabs").prepend(home); }
+b.textContent = s ? "حسابي" : "الدخول أو إنشاء حساب"; b.title = S.user; b.onclick = () => { location.href = s ? "account.html" : "login.html?next=app.html"; }; }
 async function serverJSON(body, tries = 0) { const tok = (await authSession())?.access_token || ""; const own = lsGet("wonba.ownerKey");
 const r = await fetch(SRV.url, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(own ? { "x-owner-key": own } : {}) }, body: JSON.stringify(body) });
 const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { const msg = JSON.stringify(j);
@@ -513,19 +512,19 @@ Put any code in fenced code blocks with the language name (the chat shows copy, 
 }
 async function chatOnce(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
-if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «🧠 العقل ← النماذج» (يُحفظ على جهازك فقط)`);
+if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «العقل ← النماذج» (يُحفظ على جهازك فقط)`);
 checkLimit(p); bubble.textContent = depthOf(text) === "deep" ? "… يفكر بعمق" : "… يكتب";
 const messages = [{ role: "system", content: chatSys(text) }, ...S.hist.slice(-12), { role: "user", content: text }];
 const r = p.kind === "server" ? await serverJSON({ model: p.model, messages }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.5 }, key);
 meter(p, r.usage); for (const st of r.search_log || []) audit("tool", (st.step === "read" ? "read_page " : "web_search ") + String(st.detail || "").slice(0, 300));
 const fin = r.choices?.[0]?.finish_reason, said = stripThink(r.choices?.[0]?.message?.content);
 if (/\[\[TASK\]\]/.test(said || "")) { S.lastMode = "task"; await ensureSkills(text); return runProvider(text, p, bubble); }
-return said || (fin === "length" ? "✗ الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
-: fin === "content_filter" ? "✗ النموذج رفض هذا الطلب." : "✗ ما وصل رد من النموذج. جرّب مرة ثانية أو اختر مستوى آخر.");
+return said || (fin === "length" ? "الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
+: fin === "content_filter" ? "رفض النموذج هذا الطلب." : "لم يصل رد من النموذج. جرّب مرة أخرى أو اختر مستوى آخر.");
 }
 async function runProvider(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
-if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «🧠 العقل ← النماذج» (يُحفظ على جهازك فقط)`);
+if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «العقل ← النماذج» (يُحفظ على جهازك فقط)`);
 const toolSpec = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
 const textTools = "\nTo use a tool reply with ONLY one JSON object: {\"tool\": \"<name>\", \"arguments\": {...}}. Tools:\n" + TOOLS.map(t => `- ${t.name}: ${t.description} args ${JSON.stringify(t.inputSchema.properties)}`).join("\n");
 const messages = [{ role: "system", content: sys() + (window.WV ? "\n" + window.WV.GUIDE_SHORT + (window.WV.plan(text).hint ? " " + window.WV.plan(text).hint : "") : "") + (await skillsFor(text)) + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
@@ -537,8 +536,8 @@ catch (e) { if (!p.noTools && /tool|function/i.test(e.message)) { p.noTools = tr
 meter(p, r.usage); for (const st of r.search_log || []) { audit("tool", (st.step === "read" ? "read_page " : "web_search ") + String(st.detail || "").slice(0, 300)); }
 const msg = r.choices?.[0]?.message || {}; const calls = msg.tool_calls?.length ? msg.tool_calls : textCalls(msg.content);
 if (!calls) { const fin = r.choices?.[0]?.finish_reason;
-return stripThink(msg.content) || (fin === "length" ? "✗ الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
-: fin === "content_filter" ? "✗ النموذج رفض هذا الطلب." : "✗ ما وصل رد من النموذج. جرّب مرة ثانية أو اختر مستوى آخر."); }
+return stripThink(msg.content) || (fin === "length" ? "الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
+: fin === "content_filter" ? "رفض النموذج هذا الطلب." : "لم يصل رد من النموذج. جرّب مرة أخرى أو اختر مستوى آخر."); }
 messages.push(msg.tool_calls?.length ? { role: "assistant", content: msg.content || "", tool_calls: msg.tool_calls } : { role: "assistant", content: msg.content || "" });
 for (const c of calls) { const name = c.function?.name || c.name; let args = c.function?.arguments ?? c.arguments ?? {};
 if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { args = {}; } }
@@ -592,7 +591,7 @@ const k = S.skills[n]; if (k && k.enabled) continue;
 if (k) k.enabled = true; else S.skills[n] = { title: d.ti, description: d.d, instructions: d.i, triggers: d.t, enabled: true, by: "auto", created: new Date().toLocaleString("ar") };
 made.push(d.ti); audit("skill_auto", n);
 }
-if (made.length) { await saveSkills(); say("🧩 أضفت مهارات تلقائياً لهذه المهمة: " + made.join("، "), "t ok"); }
+if (made.length) { await saveSkills(); say("أضفت مهارات لهذه المهمة تلقائياً: " + made.join("، "), "t ok"); }
 return made;
 }
 async function skillsFor(text) { const n = skillHits(text); let out = "";
@@ -620,7 +619,7 @@ $("#skTitle").value = k.title || ""; $("#skTrig").value = (k.triggers || []).joi
 $("#skNew").onclick = () => skForm(""); $("#skCancel").onclick = () => { $("#skForm").hidden = true; };
 $("#skForm").onsubmit = async e => { e.preventDefault();
 const n = skEditing || $("#skName").value.toLowerCase().trim().replace(/[^a-z0-9؀-ۿ-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-if (!n) return; if (!skEditing && S.skills[n]) return void say("✗ توجد مهارة بهذا الاسم", "t bad");
+if (!n) return; if (!skEditing && S.skills[n]) return void say("توجد مهارة بهذا الاسم", "t bad");
 const old = S.skills[n] || {};
 S.skills[n] = { ...old, title: $("#skTitle").value.trim() || n, triggers: $("#skTrig").value.split(/[,،]/).map(x => x.trim()).filter(Boolean), description: $("#skDesc").value.trim(),
 instructions: $("#skInstr").value, enabled: old.enabled ?? true, by: old.by || "user", created: old.created || new Date().toLocaleString("ar") };
@@ -635,8 +634,8 @@ for (const p of ps) { const o = el("option", "", p.model || "—"); o.value = p.
 target.value = S.prov.def || ""; };
 fill(sel);
 pick.replaceChildren(...Object.entries(TIERS).map(([t, label]) => { const w = S.lv[t]?.weight; const o = el("option", "", label + (w > 1 ? ` (×${w})` : "")); o.value = "tier:" + t; if (S.lv[t] && !S.lv[t].available) { o.disabled = true; o.textContent += " — غير متاح"; } return o; }));
-if (!String(S.prov.def || "tier:medium").startsWith("tier:")) { const o = el("option", "", "⚙ نموذج محدد من الإعدادات"); o.value = S.prov.def; pick.append(o); }
-const more = el("option", "", "⚙ اختيار نموذج محدد…"); more.value = "__pick"; pick.append(more);
+if (!String(S.prov.def || "tier:medium").startsWith("tier:")) { const o = el("option", "", "نموذج محدد من الإعدادات"); o.value = S.prov.def; pick.append(o); }
+const more = el("option", "", "اختيار نموذج محدد…"); more.value = "__pick"; pick.append(more);
 pick.value = S.prov.def || "tier:medium";
 const box = $("#provList"); box.replaceChildren();
 for (const [k, ps] of Object.entries(groups)) {
@@ -651,12 +650,12 @@ if (!pre.builtin) {
 const row = el("div", "row");
 if ((!pre.local && !pre.server) || pre.key) { const ki = el("input"); ki.type = "password"; ki.placeholder = "مفتاح API (يُحفظ على جهازك فقط)"; ki.className = "mono"; ki.dir = "ltr";
 ki.style.cssText = "flex:1;min-height:40px;padding:6px;border-radius:10px;border:1px solid var(--line);background:var(--bg)";
-const sv = el("button", "yes", "حفظ المفتاح"); sv.onclick = async () => { if (!ki.value.trim()) return; if (!S.full) { res.textContent = "✗ المفاتيح تُحفظ فقط داخل تطبيق سطح المكتب على جهازك"; return; }
-await setKey(k, ki.value.trim()); ki.value = ""; res.textContent = "✓ حُفظ المفتاح على جهازك"; }; row.append(ki, sv); }
+const sv = el("button", "yes", "حفظ المفتاح"); sv.onclick = async () => { if (!ki.value.trim()) return; if (!S.full) { res.textContent = "المفاتيح تُحفظ فقط داخل تطبيق سطح المكتب على جهازك"; return; }
+await setKey(k, ki.value.trim()); ki.value = ""; res.textContent = "حُفظ المفتاح على جهازك"; }; row.append(ki, sv); }
 const fb = el("button", "", "جلب النماذج"); fb.onclick = async () => { res.textContent = "…"; try { const r = await httpJSON(ps[0].base + "/models", null, await getKey(ps[0]));
 const ids = (r.data || r.models || []).map(m => m.id || m.name).filter(Boolean); let n = 0;
 for (const m of ids) if (!S.prov.list.some(x => x.id === mid(k, m))) { S.prov.list.push({ id: mid(k, m), kind: k, base: ps[0].base, model: m, limit: 0, usage: {} }); n++; }
-await saveProv(); res.textContent = `✓ متصل · ${ids.length} نموذج (${n} جديد)`; } catch (e) { res.textContent = "✗ " + e.message; } };
+await saveProv(); res.textContent = `متصل · ${ids.length} نموذج (${n} جديد)`; } catch (e) { res.textContent = e.message; } };
 if (!pre.server) row.append(fb); card.append(row); }
 const used = ps.reduce((a, p) => a + (p.usage?.day === today() ? p.usage.tokens : 0), 0); if (used) card.append(el("div", "", `استهلاك اليوم: ${used} توكن`));
 card.append(res); box.append(card); }
@@ -669,14 +668,14 @@ $("#pKind").onchange = kindUI; kindUI();
 $("#defProv").onchange = e => { S.prov.def = e.target.value; saveProv(); audit("models", "default → " + (e.target.value || "none")); };
 $("#pFetch").onclick = async () => { $("#pMsg").textContent = "…"; try { const r = await httpJSON($("#pBase").value.trim().replace(/\/$/, "") + "/models", null, $("#pKey").value.trim());
 const ids = (r.data || r.models || []).map(m => m.id || m.name); $("#pModels").replaceChildren(...ids.map(i => { const o = el("option"); o.value = i; return o; }));
-$("#pMsg").textContent = ids.length ? "النماذج المتاحة: " + ids.slice(0, 10).join("، ") : "لا توجد نماذج مثبتة"; } catch (e) { $("#pMsg").textContent = "✗ " + e.message; } };
+$("#pMsg").textContent = ids.length ? "النماذج المتاحة: " + ids.slice(0, 10).join("، ") : "لا توجد نماذج مثبتة"; } catch (e) { $("#pMsg").textContent = e.message; } };
 $("#provForm").onsubmit = async e => { e.preventDefault(); const k = $("#pKind").value, pre = PRESETS[k], id = k + "-" + Date.now().toString(36);
 const p = { id, kind: k, base: pre.builtin ? "" : $("#pBase").value.trim().replace(/\/$/, ""), model: $("#pModel").value.trim(), limit: +$("#pLimit").value || 0, usage: {} };
-if (!pre.builtin && !/^https?:\/\//.test(p.base)) return void ($("#pMsg").textContent = "✗ الرابط يجب أن يبدأ بـ http:// أو https://");
-if (!pre.builtin && !p.model) return void ($("#pMsg").textContent = "✗ اكتب اسم النموذج أو اضغط «جلب النماذج المتاحة»");
+if (!pre.builtin && !/^https?:\/\//.test(p.base)) return void ($("#pMsg").textContent = "الرابط يجب أن يبدأ بـ http:// أو https://");
+if (!pre.builtin && !p.model) return void ($("#pMsg").textContent = "اكتب اسم النموذج أو اضغط «جلب النماذج المتاحة»");
 const key = $("#pKey").value.trim();
-if (key) { if (!S.full) return void ($("#pMsg").textContent = "✗ المفاتيح تُحفظ فقط داخل تطبيق سطح المكتب على جهازك"); await setKey(id, key); $("#pKey").value = ""; }
-S.prov.list.push(p); S.prov.def = id; await saveProv(); audit("models", "added " + k + " " + p.model); $("#pMsg").textContent = "✓ حُفظ وأصبح النموذج الافتراضي"; };
+if (key) { if (!S.full) return void ($("#pMsg").textContent = "المفاتيح تُحفظ فقط داخل تطبيق سطح المكتب على جهازك"); await setKey(id, key); $("#pKey").value = ""; }
+S.prov.list.push(p); S.prov.def = id; await saveProv(); audit("models", "added " + k + " " + p.model); $("#pMsg").textContent = "حُفظ وأصبح النموذج الافتراضي"; };
 /* ---------------- upload a skill package (SKILL.md with frontmatter, or a .zip/.skill folder) ---------------- */
 const loadScript = src => new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error("تعذر تحميل " + src)); document.head.append(sc); });
 function parseSkillMd(md) {
@@ -749,12 +748,12 @@ $("#skUp").onclick = () => $("#skFile").click();
 $("#skFile").onchange = async e => { const all = [...e.target.files]; e.target.value = ""; if (!all.length) return;
 let many = all.length > 1 || /\.json$/i.test(all[0].name);
 if (!many && /\.(zip|skill)$/i.test(all[0].name)) { try { many = (await readSkillFiles(all)).out.length > 1; } catch {} }   // one zip holding many skills
-if (many) { try { const { out, bad } = await readSkillFiles(all); if (!out.length) throw new Error("ما لقيت مهارات صالحة في الملفات");
-const r = await installSkillBatch(out, all.length + " files"); say(`✓ ثُبّتت ${r.installed} مهارة دفعة وحدة (${r.fresh} جديدة). عندك الحين ${r.total} مهارة.${bad.length ? `\nما انقرأت: ${bad.slice(0, 10).join("، ")}` : ""}`, "t ok"); }
-catch (err) { say("✗ " + err.message, "t bad"); } return; }
+if (many) { try { const { out, bad } = await readSkillFiles(all); if (!out.length) throw new Error("لم أجد مهارات صالحة في الملفات");
+const r = await installSkillBatch(out, all.length + " files"); say(`ثُبّتت ${r.installed} مهارة دفعة واحدة (${r.fresh} جديدة)، وصار لديك ${r.total} مهارة.${bad.length ? `\nتعذّرت قراءة: ${bad.slice(0, 10).join("، ")}` : ""}`, "t ok"); }
+catch (err) { say(err.message, "t bad"); } return; }
 const f = all[0];
-try { const r = await installSkillPackage(f); say(`✓ ثُبّتت المهارة «${r.name}» (${r.files} ملف${r.scripts ? "، " + r.scripts + " سكربت" : ""}) وأصبحت مفعّلة.`, "t ok"); }
-catch (err) { say("✗ " + err.message, "t bad"); } };
+try { const r = await installSkillPackage(f); say(`ثُبّتت المهارة «${r.name}» (${r.files} ملف${r.scripts ? "، " + r.scripts + " سكربت" : ""}) وأصبحت مفعّلة.`, "t ok"); }
+catch (err) { say(err.message, "t bad"); } };
 T.skill_read = ({ name, file }) => act(`قراءة المهارة ${name}${file ? "/" + file : ""}`, async () => { const k = S.skills[name]; if (!k) throw new Error("مهارة غير موجودة: " + name);
 if (!file) return { name, description: k.description, instructions: k.instructions, files: k.dir ? "on disk: " + k.dir : Object.keys(k.files || {}) };
 if (k.dir) return (await S.desk.fs.readFile(`${k.dir}/${file}`, "utf8")).slice(0, 20000);
@@ -828,14 +827,14 @@ try { const r = await fetch(LOOK_URL, { cache: "no-store" }); if (r.ok) { const 
 let mine = null; try { mine = JSON.parse(lsGet("wonba.myLook") || "null"); } catch {}
 try { applyLook(mine ? normLook(mine) : S.siteLook); } catch { applyLook(S.siteLook); }
 }
-function ownerChip() { let c = $("#ownerChip"); if (!c) { c = el("span", "chip", "👑 المالك"); c.id = "ownerChip"; c.title = "وضع المالك مفعّل"; $("header h1").after(c); } c.style.display = isOwner() ? "" : "none"; }
+function ownerChip() { let c = $("#ownerChip"); if (!c) { c = el("span", "chip", "المالك"); c.id = "ownerChip"; c.title = "وضع المالك مفعّل"; $("header h1").after(c); } c.style.display = isOwner() ? "" : "none"; }
 function ownerUI() {
 const card = el("div", "m ap"), inp = el("input"); inp.type = "password"; inp.placeholder = "مفتاح المالك"; inp.autocomplete = "off"; inp.style.cssText = "width:100%;margin:8px 0;min-height:44px";
 const row = el("div", "row"), y = el("button", "yes", "تفعيل"), n = el("button", "no", isOwner() ? "إيقاف وضع المالك" : "إلغاء"); row.append(y, n);
-card.append(el("strong", "", "👑 وضع المالك"), el("div", "", "في هذا الوضع تُنشر تعديلات المظهر التي تطلبها في المحادثة لكل الزوار بعد موافقتك، مع سجل نسخ وإمكانية الرجوع لأي نسخة."), inp, row);
+card.append(el("strong", "", "وضع المالك"), el("div", "", "في هذا الوضع تُنشر تعديلات المظهر التي تطلبها في المحادثة لكل الزوار بعد موافقتك، مع سجل نسخ وإمكانية الرجوع لأي نسخة."), inp, row);
 y.onclick = async () => { lsSet("wonba.ownerKey", inp.value.trim()); y.disabled = true;
-try { await lookApi({ action: "check" }); S.ownerOk = true; card.replaceWith(el("div", "m t ok", "✓ تم تفعيل وضع المالك. اطلب مثلاً: «اجعل الواجهة أجمل والشعار أفخم»")); audit("owner", "on"); }
-catch (e) { S.ownerOk = false; lsSet("wonba.ownerKey", ""); y.disabled = false; row.after(el("div", "", "✗ " + e.message)); } ownerChip(); };
+try { await lookApi({ action: "check" }); S.ownerOk = true; card.replaceWith(el("div", "m t ok", "فُعّل وضع المالك. اطلب مثلاً: «اجعل خط المحادثة أكبر وألوانها أهدأ»")); audit("owner", "on"); }
+catch (e) { S.ownerOk = false; lsSet("wonba.ownerKey", ""); y.disabled = false; row.after(el("div", "", e.message)); } ownerChip(); };
 n.onclick = () => { if (isOwner()) { S.ownerOk = false; lsSet("wonba.ownerKey", ""); audit("owner", "off"); say("تم إيقاف وضع المالك.", "t"); } card.remove(); ownerChip(); };
 addMsg(card); show("chat"); inp.focus();
 }
@@ -843,7 +842,7 @@ T.look_get = () => act("قراءة إعدادات المظهر", async () => {
 const cs = getComputedStyle(document.documentElement);
 return { applies_to: isOwner() ? "the whole site, for every visitor (owner mode, after approval)" : "this browser only (owner mode is off)",
 rules: "vars = 'name:value; ...' for the dark (default) theme, light_vars for the light theme; css = extra CSS (max 20k chars; no url(), @import or @font-face: system fonts only); logo_svg = one complete <svg viewBox=...> (no scripts, images or links). Keep contrast >= 4.5:1, keep RTL working, change only what was asked, make it elegant and consistent.",
-structure: "header (svg.logo, h1 = brand name, #ownerChip, #mPick = model picker, #menuBtn, #stop = emergency stop) · #hero (svg.logo, h2#heroT = welcome title, p#heroS = tagline; shown before the first message) · #msgs .m = message bubbles (.m.u user, .m.t tool step, .m.ap approval card) · #quick button = suggestions · #composer (textarea#inp, button#send) · nav#tabs = menu · main>section (#chat #files #prev #models #skills #log) · buttons: button, .yes, .no, .chip",
+structure: "header (svg.logo, h1 = brand name, #ownerChip, #mPick = model picker, #linkBtn = connect to the computer, #stop = emergency stop) · #hero (svg.logo, h2#heroT = welcome title, p#heroS = tagline; shown before the first message) · #msgs .m = message bubbles (.m.u user, .m.t tool step, .m.ap approval card) · #quick button = suggestions · #composer (textarea#inp, button#send) · .rail = the side bar with every part (a bar at the bottom of a phone) · main>section (#chat #files #prev #models #skills #log) · buttons: button, .yes, .no, .chip",
 theme_now: document.documentElement.dataset.theme || "dark", version: S.lookVer,
 variables: Object.fromEntries(LOOK_VARS.map(v => [v, cs.getPropertyValue(v).trim()])),
 current: { brand: S.look.brand || "WONBA", welcome: S.look.welcome || "", tagline: S.look.tagline || "", vars: S.look.vars || {}, light_vars: S.look.light_vars || {}, logo_svg: S.look.logo_svg || LOGO0, css: S.look.css || "" } };
@@ -860,7 +859,7 @@ if (!site) { lsSet("wonba.myLook", JSON.stringify(look)); audit("look", "persona
 try { const r = await lookApi({ action: "save", data: look, note: String(a.note || "").slice(0, 200) }); S.siteLook = look; S.lookVer = r.version; lsSet("wonba.myLook", ""); audit("look", "site v" + r.version); return { saved: "site (all visitors)", version: r.version }; }
 catch (e) { applyLook(prev); throw e; }
 });
-T.look_history = () => act("سجل نسخ المظهر", async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط («👤 حسابي ← الإعدادات ← 👑 وضع المالك»)"); return (await lookApi(null, "GET", "?history=1")).versions || []; });
+T.look_history = () => act("سجل نسخ المظهر", async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط («حسابي ← الإعدادات ← وضع المالك»)"); return (await lookApi(null, "GET", "?history=1")).versions || []; });
 T.look_rollback = ({ version }) => act(`الرجوع لنسخة المظهر ${version}`, async () => { if (!isOwner()) throw new Error("متاح لمالك الموقع فقط");
 await ask("الرجوع لنسخة سابقة من مظهر الموقع؟", "النسخة " + version, "تُنشأ نسخة جديدة مطابقة لها ويبقى السجل كاملاً.");
 const r = await lookApi({ action: "rollback", version: Number(version) }); lsSet("wonba.myLook", ""); await loadLook(); audit("look", "rollback → v" + r.version); return { version: r.version }; });
@@ -909,16 +908,16 @@ document.addEventListener("click", (e) => {
   const btn = e.target.closest && e.target.closest(".md-copy, .md-dl, .md-prev, .md-pub, .md-studio"); if (!btn) return;
   const box = btn.closest(".md-code"), code = box.querySelector("code").textContent, lang = (box.dataset.lang || "").toLowerCase();
   if (btn.classList.contains("md-copy")) {
-    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ ✓"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { btn.textContent = "تم النسخ"; setTimeout(() => { btn.textContent = "نسخ"; }, 1500); })
       .catch(() => { btn.textContent = "انسخ يدوياً"; });
   } else if (btn.classList.contains("md-pub")) {
     const html = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><meta charset="utf-8"><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
     btn.disabled = true; btn.textContent = "… ينشر";
     publishHtml(html, "").then(url => { box.querySelector(".pub-row")?.remove(); box.append(linkRow(url)); btn.textContent = "انشر نسخة جديدة"; })
-      .catch(err => { btn.textContent = "انشره برابط"; say("ما انتشر: " + err.message, "t bad"); }).finally(() => { btn.disabled = false; });
+      .catch(err => { btn.textContent = "انشره برابط"; say("تعذّر النشر: " + err.message, "t bad"); }).finally(() => { btn.disabled = false; });
   } else if (btn.classList.contains("md-studio")) {        // the studio takes it from here: checks, versions, changes, publishing
     const html = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><meta charset="utf-8"><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
-    try { localStorage.setItem("wonba.studio.import", JSON.stringify({ at: Date.now(), files: { "index.html": html } })); } catch { say("✗ تخزين المتصفح مقفل، ما قدرت أنقله للاستوديو", "t bad"); return; }
+    try { localStorage.setItem("wonba.studio.import", JSON.stringify({ at: Date.now(), files: { "index.html": html } })); } catch { say("تخزين المتصفح مقفل، فتعذّر نقله إلى الاستوديو", "t bad"); return; }
     if (window.WonbaShell) WonbaShell.go("build/studio"); else location.href = "build.html";
   } else if (btn.classList.contains("md-dl")) {
     const ext = CODE_EXT[lang] || (/^\s*<(!doctype|html)/i.test(code) ? "html" : "txt");
@@ -956,7 +955,7 @@ async function handle(text) {
 if (!text.trim()) return; document.body.classList.add("started"); window.WV && WV.note(text);
 const SITE_TOOLS = /قالب|قوالب|\bpdf\b|بي دي اف|صورة|صوره|ارسم|رسمة|شعار|لوجو|بوستر|غلاف|حوّله لموقع|انشر/iu;
 if (S.eng && curProv() && (!isTask(text) || SITE_TOOLS.test(text))) { S.engLocal = true; } else S.engLocal = false;
-if (S.eng && !S.engLocal) { say(text, "u"); chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say("✗ " + e.message, "t bad")); return; }
+if (S.eng && !S.engLocal) { say(text, "u"); chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say(e.message, "t bad")); return; }
 if (S.busy) return; S.busy = true; $("#send").disabled = true; say(text, "u"); chAdd("u", text); audit("user", text);
 try {
 const p = parse(text); let prov = curProv(); S.halt = false;
@@ -967,7 +966,7 @@ const bubble = say("…"); S.abort = new AbortController();
 const out = task ? await runProvider(text, prov, bubble) : await chatOnce(text, prov, bubble); bubble.innerHTML = mdToHtml(out); if (task) replies(bubble); chAdd("a", out); S.lastMode = task ? "task" : "chat"; if (S.made.size) filesCard([...S.made]); S.made = null;
 S.hist.push({ role: "user", content: text }, { role: "assistant", content: out.slice(0, 3000) }); audit("assistant", `[${prov.kind}:${prov.model}] ` + out.slice(0, 400));
 } catch (e) {
-say("✗ " + (e?.message || e), "t bad"); chAdd("a", "✗ " + (e?.message || e));
+say((e?.message || e), "t bad"); chAdd("a", (e?.message || e));
 } finally { S.busy = false; $("#send").disabled = false; S.abort = null; persist(); if (!$("#chat").classList.contains("sel")) setTimeout(() => show("chat"), 1200); }
 }
 $("#composer").onsubmit = e => { e.preventDefault(); const v = $("#inp").value; $("#inp").value = ""; handle(v); };
@@ -983,10 +982,10 @@ audit("page_published", j.url); return j.url;
 }
 function linkRow(url) {
 const row = el("div", "pub-row"), a = el("a", "", url); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.dir = "ltr";
-const cp = el("button", "", "نسخ الرابط"); cp.type = "button"; cp.onclick = () => navigator.clipboard?.writeText(url).then(() => { cp.textContent = "تم النسخ ✓"; });
+const cp = el("button", "", "نسخ الرابط"); cp.type = "button"; cp.onclick = () => navigator.clipboard?.writeText(url).then(() => { cp.textContent = "تم النسخ"; });
 const op = el("button", "", "فتح"); op.type = "button"; op.onclick = () => window.open(url, "_blank", "noopener");
-row.append(el("span", "", "🌐 موقعك جاهز: "), a, op, cp);
-if (!document.getElementById("pubStyle")) document.head.append(Object.assign(el("style"), { id: "pubStyle", textContent: ".pub-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid #30363d;background:#0f2a1c;font-size:14px}.pub-row a{color:#4ade80;font-weight:600;word-break:break-all}.pub-row button{min-height:30px;padding:2px 12px;font-size:13px}" }));
+row.append(el("span", "", "موقعك منشور:"), a, op, cp);
+if (!document.getElementById("pubStyle")) document.head.append(Object.assign(el("style"), { id: "pubStyle", textContent: ".pub-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);background:var(--raised);font-size:14px}.pub-row a{color:var(--accent-text);font-weight:500;word-break:break-all}.pub-row button{min-height:30px;padding:2px 12px;font-size:13px}" }));
 return row;
 }
 async function siteBundle(path) {        // a page with its own css/js files next to it becomes one page
@@ -1029,7 +1028,7 @@ return [tpName(file.name), { kind, pages, text: text.slice(0, 40000), html: html
 function tpRender() {
 const box = $("#tpList"); if (!box) return; const names = Object.keys(TP.list);
 box.replaceChildren(...names.map(n => { const t = TP.list[n], c = el("div", "tp");
-if (t.thumb) { const im = el("img"); im.src = t.thumb; im.alt = n; c.append(im); } else c.append(el("div", "ph", t.kind === "docx" ? "📝" : "📄"));
+if (t.thumb) { const im = el("img"); im.src = t.thumb; im.alt = n; c.append(im); } else { const ph = el("div", "ph"); ph.innerHTML = WI("file"); c.append(ph); }
 const b = el("b", "", n); b.dir = "auto"; c.append(b, el("small", "", `${t.kind.toUpperCase()} · ${t.pages} صفحة · ${Math.round(t.size / 1024)} KB`));
 const row = el("div", "row"), use = el("button", "yes", "استخدمه"), del = el("button", "", "حذف");
 use.onclick = () => { show("chat"); $("#inp").value = `سوّ لي ملف PDF على قالب «${n}»: `; $("#inp").focus(); };
@@ -1042,7 +1041,7 @@ $("#tpFile").onchange = async e => { const files = [...e.target.files]; e.target
 for (const f of files) { try { const [n, t] = await readTemplate(f); TP.list[n] = t; ok++; } catch (err) { bad.push(err.message); } }
 try { tpSave(); } catch (err) { bad.push(err.message); }
 tpRender(); audit("templates_upload", ok + " · " + bad.length + " failed");
-say(ok ? `✓ انضاف ${ok} قالب. قل مثلاً: «سوّ لي ملف PDF على قالب ${Object.keys(TP.list).slice(-1)[0]}».${bad.length ? "\nما انقرأ: " + bad.join("، ") : ""}` : "✗ " + bad.join("، "), ok ? "t ok" : "t bad"); };
+say(ok ? `أُضيف ${ok} قالب. اطلب مثلاً: «اصنع ملف PDF على قالب ${Object.keys(TP.list).slice(-1)[0]}».${bad.length ? "\nتعذّرت قراءة: " + bad.join("، ") : ""}` : bad.join("، "), ok ? "t ok" : "t bad"); };
 async function htmlToPdfData(html) {      // a real PDF, drawn in the browser from the page (Arabic kept as drawn)
 const rtl = /dir=["']?rtl/i.test(html) || /[؀-ۿ]/.test(html.replace(/<[^>]+>/g, ""));
 // the page is drawn inside a frame of its own, by a drawer loaded there (so no site styles touch it); the page's own scripts are
@@ -1100,22 +1099,22 @@ const dataBlob = s => { const [h, b] = s.split(","), bin = atob(b), u = new Uint
 function dlBlob(name, data) { const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : /^data:[^,]+;base64,/.test(data) ? dataBlob(data) : new Blob([data], { type: "text/plain;charset=utf-8" }));
 a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function filesCard(paths) {
-const box = el("div", "m fmade"), list = el("div", "fm-list"); box.append(el("b", "", `📁 الملفات اللي سويتها (${paths.length})`));
+const box = el("div", "m fmade"), list = el("div", "fm-list"); box.append(el("b", "", `الملفات التي أنشأتها (${paths.length})`));
 for (const p of paths) { const row = el("div", "fm"), name = el("span", "fm-n", p); name.dir = "ltr";
-const dl = el("button", "", "تحميل"); dl.onclick = async () => { try { dlBlob(p.split("/").pop(), await FS.read(p)); } catch (e) { say("✗ " + e.message, "t bad"); } };
+const dl = el("button", "", "تحميل"); dl.onclick = async () => { try { dlBlob(p.split("/").pop(), await FS.read(p)); } catch (e) { say(e.message, "t bad"); } };
 row.append(name, dl);
 if (/\.png$/i.test(p)) { FS.read(p).then(src => { const im = el("img"); im.src = src; im.alt = p; im.style.cssText = "display:block;max-width:100%;max-height:380px;border-radius:8px;margin:6px 0;cursor:zoom-in"; im.onclick = () => window.open(URL.createObjectURL(dataBlob(src)), "_blank"); row.after(im); }).catch(() => {}); }
-if (/\.(pdf|png)$/i.test(p)) { const ov = el("button", "", "فتح"); ov.onclick = async () => { try { window.open(URL.createObjectURL(dataBlob(await FS.read(p))), "_blank"); } catch (e) { say("✗ " + e.message, "t bad"); } }; row.append(ov); }
-if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say("✗ " + e.message, "t bad"));
+if (/\.(pdf|png)$/i.test(p)) { const ov = el("button", "", "فتح"); ov.onclick = async () => { try { window.open(URL.createObjectURL(dataBlob(await FS.read(p))), "_blank"); } catch (e) { say(e.message, "t bad"); } }; row.append(ov); }
+if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say(e.message, "t bad"));
 const pb = el("button", "yes", "انشره برابط"); pb.onclick = async () => { pb.disabled = true; pb.textContent = "… ينشر";
-try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "انشر مرة ثانية"; } catch (e) { pb.textContent = "انشره برابط"; say("✗ ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
+try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "انشر مرة ثانية"; } catch (e) { pb.textContent = "انشره برابط"; say("ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
 row.append(pv, pb); }
 list.append(row); }
 box.append(list);
-if (paths.length > 1) { const z = el("button", "yes", "⬇ تحميل الكل ZIP"); z.onclick = async () => { try {
+if (paths.length > 1) { const z = el("button", "yes", "تحميل الكل (ZIP)"); z.onclick = async () => { try {
 if (!window.JSZip) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
 const zip = new JSZip(); for (const p of paths) { const c = await FS.read(p); const m = /^data:[^,]+;base64,(.*)$/s.exec(c); zip.file(p.replace(/^\/+/, ""), m ? m[1] : c, m ? { base64: true } : {}); } dlBlob("wonba-files.zip", await zip.generateAsync({ type: "blob" }));
-} catch (e) { say("✗ " + e.message, "t bad"); } }; box.append(z); }
+} catch (e) { say(e.message, "t bad"); } }; box.append(z); }
 const st = document.getElementById("fmStyle") || document.head.appendChild(Object.assign(el("style"), { id: "fmStyle",
 textContent: ".fmade .fm-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}.fmade .fm{display:flex;gap:8px;align-items:center}.fmade .fm-n{flex:1;font:13px ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fmade button{min-height:32px;padding:2px 12px;font-size:13px}" }));
 addMsg(box);
@@ -1124,9 +1123,9 @@ addMsg(box);
 function stopAll(why = "زر الإيقاف الطارئ") {
 let n = 0; for (const p of S.procs) { p.kill("SIGKILL").catch(() => {}); n++; } for (const t of S.ptys) { t.kill().catch(() => {}); n++; }
 for (const w of S.workers) { w.terminate(); n++; } S.workers.clear(); S.abort?.abort(); S.halt = true; for (const c of S.approvals.values()) c(); S.approvals.clear();
-say(`■ إيقاف طارئ: أُنهيت ${n} عملية وأُلغيت الطلبات المعلقة.`, "t bad"); audit("emergency_stop", why + " · " + n); procsUI();
+say(`إيقاف طارئ: أُنهيت ${n} عملية وأُلغيت الطلبات المعلقة`, "t bad"); audit("emergency_stop", why + " · " + n); procsUI();
 }
-$("#stop").onclick = () => { if (S.eng) eng("/api/stop", {}).catch(e => say("✗ " + e.message, "t bad")); stopAll(); }; $("#killAll").onclick = () => stopAll("زر إيقاف كل العمليات");
+$("#stop").onclick = () => { if (S.eng) eng("/api/stop", {}).catch(e => say(e.message, "t bad")); stopAll(); }; $("#killAll").onclick = () => stopAll("زر إيقاف كل العمليات");
 async function undoLast() { const u = S.undo.pop(); if (!u) return "لا يوجد ما يمكن التراجع عنه.";
 if (u.prev === null) { await FS.trash(u.p); } else { const keep = S.undo.length; await FS.write(u.p, u.prev); S.undo.length = keep; }
 audit("undo", u.p); refreshFilesSoon(); return "تم التراجع: " + R(u.p) + (u.prev === null ? " (حُذف الملف الجديد)" : " (أُعيدت النسخة السابقة)"); }
@@ -1137,15 +1136,15 @@ const refreshFilesSoon = () => { clearTimeout(rf); rf = setTimeout(() => $("#fil
 async function listDir() { $("#crumb").textContent = R(cur); const ul = $("#flist"); ul.innerHTML = "";
 try { const items = (await FS.ls(cur)).filter(e => e.name !== ".wonba").sort((a, b) => b.dir - a.dir || a.name.localeCompare(b.name));
 if (!items.length) ul.append(el("li", "", tr("emptyDir")));
-for (const it of items) { const li = el("li", "", (it.dir ? "📁 " : "📄 ") + it.name); li.onclick = () => it.dir ? (cur = cur === "." ? it.name : cur + "/" + it.name, listDir()) : edit(cur === "." ? it.name : cur + "/" + it.name); ul.append(li); }
-} catch (e) { ul.append(el("li", "", "✗ " + e.message)); } }
-async function edit(p) { openFile = p; $("#edWrap").hidden = false; $("#edName").textContent = p; $("#editor").value = await FS.read(p).catch(e => "✗ " + e.message); }
+for (const it of items) { const li = el("li"); li.innerHTML = WI(it.dir ? "folder" : "file"); li.append(it.name); li.onclick = () => it.dir ? (cur = cur === "." ? it.name : cur + "/" + it.name, listDir()) : edit(cur === "." ? it.name : cur + "/" + it.name); ul.append(li); }
+} catch (e) { ul.append(el("li", "", e.message)); } }
+async function edit(p) { openFile = p; $("#edWrap").hidden = false; $("#edName").textContent = p; $("#editor").value = await FS.read(p).catch(e => e.message); }
 $("#up").onclick = () => { cur = cur.includes("/") ? cur.replace(/\/[^/]+$/, "") : "."; listDir(); };
 $("#refresh").onclick = listDir;
 $("#save").onclick = async () => { if (openFile) { const r = await T.write_file({ path: openFile, content: $("#editor").value }); say(`حُفظ ${r.path} (${r.bytes} بايت)`); } };
-$("#del").onclick = async () => { if (openFile) try { await T.delete_path({ path: openFile }); $("#edWrap").hidden = true; listDir(); } catch (e) { say("✗ " + e.message, "t bad"); } };
-$("#pv").onclick = () => openFile && preview(openFile, true).catch(e => say("✗ " + e.message, "t bad"));
-$("#openOs").onclick = () => openFile && T.open_path({ path: openFile }).catch(e => say("✗ " + e.message, "t bad"));
+$("#del").onclick = async () => { if (openFile) try { await T.delete_path({ path: openFile }); $("#edWrap").hidden = true; listDir(); } catch (e) { say(e.message, "t bad"); } };
+$("#pv").onclick = () => openFile && preview(openFile, true).catch(e => say(e.message, "t bad"));
+$("#openOs").onclick = () => openFile && T.open_path({ path: openFile }).catch(e => say(e.message, "t bad"));
 /* ---------------- interactive shell (desktop) ---------------- */
 $("#tCmds").onclick = () => { $("#termA").hidden = false; $("#termB").hidden = true; fitAll(); };
 $("#tShell").onclick = async () => { $("#termA").hidden = true; $("#termB").hidden = false;
@@ -1243,7 +1242,7 @@ function nbFire(name, ok) {
 const t = NB.byId.get("t:" + name); const uses = typeof SCHEMA !== "undefined" && (SCHEMA[name] || name === "web_search" || name === "read_page") ? nbCount(name) : 0;
 if (!t) return; t.uses = uses || (t.uses || 0) + 1; t.glow = 1; const g = NB.byId.get("g:" + t.group), c = NB.byId.get("core");
 if (g) g.glow = Math.max(g.glow, 0.8); if (c) c.glow = Math.max(c.glow, 0.6); if (g && c) NB.pulses.push({ path: [c, g, t], start: performance.now(), ok });
-const li = el("li", "", `${new Date().toLocaleTimeString("ar")} ⚡ ${name}${ok === false ? " ✗" : ""}`); $("#nbAct").prepend(li); while ($("#nbAct").children.length > 8) $("#nbAct").lastChild.remove();
+const li = el("li", "", `${new Date().toLocaleTimeString("ar")} · ${name}${ok === false ? " (فشل)" : ""}`); $("#nbAct").prepend(li); while ($("#nbAct").children.length > 8) $("#nbAct").lastChild.remove();
 }
 function nbDraw() {
 const cv = $("#nbCanvas"); if (!cv || !$("#mind").classList.contains("sel")) { NB.raf = 0; return; }
@@ -1264,7 +1263,7 @@ if (n.glow > 0.02 || n.kind !== "tool") { const g = ctx.createRadialGradient(p.x
 ctx.fillStyle = n.kind === "skill" && !n.ready ? "#64748b" : col; ctx.globalAlpha = Math.max(0.35, Math.min(1, 0.55 + p.s * 0.5)); ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.2, r), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
 if (n.kind === "core" || n.kind === "group") { ctx.fillStyle = "#e6edf3"; ctx.font = `${n.kind === "core" ? 15 : 12}px system-ui`; ctx.textAlign = "center"; ctx.fillText(n.label, p.x, p.y - r - 6); }
 if (NB.mouse && Math.hypot(NB.mouse.x - p.x, NB.mouse.y - p.y) < Math.max(6, r + 3)) NB.hover = n; n.glow *= 0.965; }
-const hv = NB.hover; $("#nbHover").textContent = hv ? `${{ tool: "🔧", skill: "🧩", level: "🎚️" }[hv.kind] || "🧠"} ${hv.label}${hv.kind === "tool" ? " — نُفّذت " + (hv.uses || 0) + " مرة" : ""}${hv.desc ? "\n" + String(hv.desc).slice(0, 140) : ""}` : "";
+const hv = NB.hover; $("#nbHover").textContent = hv ? `${{ tool: "أداة", skill: "مهارة", level: "مستوى" }[hv.kind] || "قسم"}: ${hv.label}${hv.kind === "tool" ? " — نُفّذت " + (hv.uses || 0) + " مرة" : ""}${hv.desc ? "\n" + String(hv.desc).slice(0, 140) : ""}` : "";
 NB.raf = requestAnimationFrame(nbDraw);
 }
 function nbOpen() { nbLayout(); if (!NB.raf) NB.raf = requestAnimationFrame(nbDraw); }
@@ -1279,7 +1278,7 @@ cv.addEventListener("touchmove", e => { const t = e.touches; if (t.length === 2 
 cv.addEventListener("touchend", () => { NB.drag = null; pinch = 0; });
 })();
 /* ---------------- startup ---------------- */
-function brain() { const c = $("#brainChip"), p = curProv(); c.textContent = S.eng ? tr("brainEng") : p ? `🧠 ${plabel(p.kind)}${p.model ? " · " + p.model : ""}` : tr("brainNone"); c.classList.toggle("on", !!(p || S.eng)); }
+function brain() { const c = $("#brainChip"), p = curProv(); c.textContent = S.eng ? tr("brainEng") : p ? `${plabel(p.kind)}${p.model ? " · " + p.model : ""}` : tr("brainNone"); c.classList.toggle("on", !!(p || S.eng)); }
 function modeChip() { const c = $("#modeChip"); c.textContent = tr(S.eng ? "modeEng" : S.full ? "modeDesk" : "modeBrowser"); c.classList.toggle("on", !!(S.full || S.eng)); }
 async function persist() { if (S.full) S.desk.fs.writeFile(S.ws + "/.wonba/chat.json", JSON.stringify(S.hist.slice(-40)), "utf8").catch(() => {}); else try { localStorage.setItem("wonba-hist", JSON.stringify(S.hist.slice(-40))); } catch {} }
 function icon() { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#141517"; g.fillRect(0, 0, 256, 256);
@@ -1289,7 +1288,7 @@ const d = S.desk; S.win = (await d.os.platform()) === "win32"; S.home = (await d
 await d.fs.mkdir(S.ws + "/.wonba", { recursive: true }); S.full = true; modeChip(); $("#banner").textContent = "";
 try { S.hist = JSON.parse(await d.fs.readFile(S.ws + "/.wonba/chat.json", "utf8")); say(`استُعيدت ${S.hist.length / 2 | 0} رسالة من الجلسة السابقة.`, "t"); } catch {}
 if (await d.permissions.state("shortcuts").catch(() => "") === "granted") d.globalShortcut.register("CmdOrCtrl+Shift+X", () => stopAll("اختصار Ctrl+Shift+X")).catch(() => {});
-say(`✓ متصل بجهازك. مساحة العمل: ${S.ws}`, "t ok"); audit("connected", S.ws); listDir(); await loadProv(); await loadSkills();
+say(`متصل بجهازك. مساحة العمل: ${S.ws}`, "t ok"); audit("connected", S.ws); listDir(); await loadProv(); await loadSkills();
 }
 function composerLayout() { const row = el("div", "crow"); row.append($("#mPick"), el("span", "hsp"), $("#send")); $("#composer").append(row); }
 async function boot() {
@@ -1298,9 +1297,9 @@ const r = mkTerm($("#termA")); if (r) [TA, fitA] = r; applyLang(); if (wide()) s
 try { const s = JSON.parse(localStorage.getItem("wonba-vfs") || "null"); if (s) { S.vfs = s.f || {}; S.vdirs = new Set(s.d || ["."]); } S.hist = JSON.parse(localStorage.getItem("wonba-hist") || "[]"); } catch {}
 modeChip(); loadProv(); loadSkills();
 hero(); chLoad(); if (chCur()?.msgs.length) chOpen(CH.cur, true);
-{ const hb = el("button", "icon", "💬"); hb.id = "chatsBtn"; hb.title = "المحادثات"; hb.onclick = () => show($("#chats").classList.contains("sel") ? "chat" : "chats"); $("header").insertBefore(hb, $("#menuBtn")); } applyLook({}); loadLook(); ownerChip(); accountUI();
+applyLook({}); loadLook(); ownerChip(); accountUI();
 if (lsGet("wonba.ownerKey")) lookApi({ action: "check" }).then(() => { S.ownerOk = true; ownerChip(); }).catch(() => {});
-for (const [t, f] of [["🎨 تخصيص المظهر", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["👑 وضع المالك", ownerUI]]) { const b = el("button", "", t); b.onclick = f; $("#tabs").append(b); }
+for (const [id, t, f] of [["lookBtn", "ابدأ", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["ownerBtn", "تفعيل", ownerUI]]) { const b = el("button", "", t); b.id = id; b.onclick = f; $("#tabs").append(b); }
 let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catch {}
 { const h = /^#engine=(.+)$/.exec(location.hash); if (h) { saved = decodeURIComponent(h[1]); history.replaceState(null, "", location.pathname); } }   // opened from the app: link at once
 const cb = el("button", ""); cb.id = "linkBtn"; cb.innerHTML = (window.WI ? WI("link") : "") + '<span class="lbl">ربط بجهازي</span>'; cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
@@ -1310,7 +1309,7 @@ if (saved) connectEngine(saved).catch(() => {});
 (() => {
 const sc = { id: "", timer: 0, urls: new Map() };
 const box = $("#scSteps"), stat = $("#scStatus");
-const need = () => { if (!S.eng) { stat.textContent = "✗ اربط محرك WONBA أولاً (زر «🔌 ربط بجهازي» فوق). الموقع وحده لا يقدر يتحكم بشاشتك."; return false; } return true; };
+const need = () => { if (!S.eng) { stat.textContent = "اربط محرك WONBA أولاً من زر «ربط بجهازي» في الأعلى، فالموقع وحده لا يتحكم بشاشتك."; return false; } return true; };
 async function pic(name) {
   if (sc.urls.has(name)) return sc.urls.get(name);
   const r = await fetch(S.eng.base + "/api/screenshots/" + encodeURIComponent(name), { headers: { "X-WONBA-Token": S.eng.token } });
@@ -1319,14 +1318,14 @@ async function pic(name) {
 }
 async function refresh() {
   if (!sc.id || !S.eng) return;
-  let run; try { run = (await eng("/api/computer/" + sc.id)).run; } catch (e) { stat.textContent = "✗ " + e.message; return; }
+  let run; try { run = (await eng("/api/computer/" + sc.id)).run; } catch (e) { stat.textContent = e.message; return; }
   const done = !["starting", "running", "paused"].includes(run.status);
   stat.textContent = `الحالة: ${run.status} · الخطوات ${run.steps.length}${run.max_steps ? "/" + run.max_steps : ""}` + (run.result ? " · " + run.result : "");
   for (const st of run.steps) {
     if (box.querySelector(`[data-n="${st.n}"]`)) continue;
     const d = el("div", "m t " + (st.verify && st.verify.ok === false ? "bad" : "ok")); d.dataset.n = st.n;
     d.append(el("div", "", `${st.n}. ${st.say || (st.action && st.action.type) || ""}`));
-    if (st.thought) d.append(el("div", "", "💭 " + st.thought));
+    if (st.thought) d.append(el("div", "thought", st.thought));
     d.append(el("div", "", st.outcome || ""));
     const name = st.shot && String(st.shot.path || st.shot).split(/[\\/]/).pop();
     if (name) pic(name).then(u => { const im = el("img"); im.src = u; im.style.cssText = "max-width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--line)"; d.append(im); }).catch(() => {});
@@ -1340,10 +1339,10 @@ $("#scGo").onclick = async () => {
   try { const j = await eng("/api/computer/start", { goal, mode: $("#scMode").value });
     sc.id = j.id || (j.run && j.run.id) || ""; if (!sc.id) throw new Error("لم يرجع المحرك رقم الجلسة");
     clearInterval(sc.timer); sc.timer = setInterval(refresh, 2000); refresh();
-  } catch (e) { stat.textContent = "✗ " + e.message; $("#scGo").disabled = false; }
+  } catch (e) { stat.textContent = e.message; $("#scGo").disabled = false; }
 };
 for (const [id, act] of [["#scPause", "pause"], ["#scResume", "resume"], ["#scStop", "stop"]])
-  $(id).onclick = async () => { if (!need() || !sc.id) return; try { await eng(`/api/computer/${sc.id}/${act}`, {}); refresh(); } catch (e) { stat.textContent = "✗ " + e.message; } };
+  $(id).onclick = async () => { if (!need() || !sc.id) return; try { await eng(`/api/computer/${sc.id}/${act}`, {}); refresh(); } catch (e) { stat.textContent = e.message; } };
 })();
 boot();
 }

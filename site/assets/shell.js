@@ -77,20 +77,33 @@
       <p class="sh-note">للتحكم بالشاشة والبرامج كلها: قسم «الشاشة» مع تطبيق WONBA على جهازك.</p></div>`;
     main.append(s);
   }
-  /* settings: the buttons that were in the old menu (language, look, theme, owner mode, home) */
+  /* settings: language, look, the home page and the owner's tools. The buttons come from the conversation's script (one
+     of them is added after it starts), so they are placed here again each time the part opens */
+  const SETTINGS = [
+    ["langBtn", "اللغة", "لغة الواجهة: العربية أو الإنجليزية"],
+    ["themeBtn", "المظهر", "داكن أو فاتح، ويُحفظ في هذا المتصفح"],
+    ["lookBtn", "تخصيص المظهر بالكلام", "اكتب في المحادثة كيف تريد أن تبدو الواجهة"],
+    ["ownerBtn", "وضع المالك", "لمالك الموقع: تُنشر تعديلات المظهر لكل الزوار بعد موافقته"],
+    ["homeBtn", "الصفحة الرئيسية", "صفحة WONBA العامة"],
+  ];
   {
     const s = el("section"); s.id = "settings";
-    s.innerHTML = `<div class="sh-page"><h2>الإعدادات</h2><div class="sh-grid" id="shSet"></div>
+    s.innerHTML = `<div class="sh-page"><h2>الإعدادات</h2><div class="sh-list" id="shSet"></div>
       <p class="sh-note">الربط بجهازك من زر «ربط بجهازي» في الأعلى، بعد تشغيل تطبيق WONBA على ويندوز أو لينكس (من «التحميل»)</p></div>`;
     main.append(s);
-    const box = $("#shSet", s);
-    const LABEL = { langBtn: "اللغة / Language", themeBtn: "المظهر: فاتح أو داكن" };
-    for (const b of [...document.querySelectorAll("#tabs button")].filter((x) => !x.dataset.t && x.id !== "acctBtn")) {
-      const row = el("div", "sh-row"), name = LABEL[b.id] || (b.title === "الصفحة الرئيسية" ? "صفحة WONBA الرئيسية" : "");
-      if (name) row.append(el("span", "", name));
-      b.classList.add("sh-btn"); row.append(b); box.append(row);
-    }
   }
+  function fillSettings() {
+    const box = $("#shSet");
+    for (const b of [...document.querySelectorAll("#tabs button")].filter((x) => !x.dataset.t && x.id !== "acctBtn")) {
+      const known = SETTINGS.find((x) => x[0] === b.id), row = el("div", "sh-row"), lbl = el("div", "sh-lbl");
+      lbl.append(el("b", "", known ? known[1] : b.title || b.textContent));
+      if (known) lbl.append(el("span", "", known[2]));
+      row.dataset.k = b.id; b.classList.add("sh-btn"); row.append(lbl, b); box.append(row);
+    }
+    const at = (r) => { const i = SETTINGS.findIndex((x) => x[0] === r.dataset.k); return i < 0 ? 99 : i; };
+    [...box.children].sort((a, b) => at(a) - at(b)).forEach((r) => box.append(r));
+  }
+  fillSettings();
 
   /* ---------------- moving between parts ---------------- */
   let cur = "";
@@ -118,6 +131,7 @@
       b.onclick = () => go(g.id + "/" + id);
       tabs.append(b);
     }
+    if (part === "settings") fillSettings();
     if (typeof show === "function") show(part);                    // the app's own switch (wonba-app.js)
     else document.querySelectorAll("main>section").forEach((s) => s.classList.toggle("sel", s.id === part));
     ls.set("wonba.part." + g.id, part);
