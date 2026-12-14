@@ -1,0 +1,1357 @@
+{
+ "weakness": "tools",
+ "queries": [
+  "function calling",
+  "tool calling",
+  "function-calling",
+  "tool use"
+ ],
+ "searched_at": "2026-12-14T13:18:27Z",
+ "candidates": [
+  {
+   "id": "gorilla-llm/Berkeley-Function-Calling-Leaderboard",
+   "revision": "61fc0608cfd831fcfbbaa676ebdfef0ed963eeda",
+   "last_modified": "2026-04-29T00:03:02.000Z",
+   "downloads": 75551,
+   "likes": 138,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "apache-2.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 52,
+    "data_files": [
+     {
+      "name": "BFCL_v3_chatable.json",
+      "bytes": 24980
+     },
+     {
+      "name": "BFCL_v3_exec_multiple.json",
+      "bytes": 82066
+     },
+     {
+      "name": "BFCL_v3_exec_parallel.json",
+      "bytes": 56281
+     },
+     {
+      "name": "BFCL_v3_exec_parallel_multiple.json",
+      "bytes": 73943
+     },
+     {
+      "name": "BFCL_v3_exec_simple.json",
+      "bytes": 87953
+     },
+     {
+      "name": "BFCL_v3_irrelevance.json",
+      "bytes": 160114
+     },
+     {
+      "name": "BFCL_v3_java.json",
+      "bytes": 85919
+     },
+     {
+      "name": "BFCL_v3_javascript.json",
+      "bytes": 46713
+     },
+     {
+      "name": "BFCL_v3_live_irrelevance.json",
+      "bytes": 2202715
+     },
+     {
+      "name": "BFCL_v3_live_multiple.json",
+      "bytes": 3891342
+     },
+     {
+      "name": "BFCL_v3_live_parallel.json",
+      "bytes": 15649
+     },
+     {
+      "name": "BFCL_v3_live_parallel_multiple.json",
+      "bytes": 82332
+     },
+     {
+      "name": "BFCL_v3_live_relevance.json",
+      "bytes": 54134
+     },
+     {
+      "name": "BFCL_v3_live_simple.json",
+      "bytes": 260128
+     },
+     {
+      "name": "BFCL_v3_multi_turn_base.json",
+      "bytes": 391058
+     },
+     {
+      "name": "BFCL_v3_multi_turn_composite.json",
+      "bytes": 404501
+     },
+     {
+      "name": "BFCL_v3_multi_turn_long_context.json",
+      "bytes": 392651
+     },
+     {
+      "name": "BFCL_v3_multi_turn_miss_func.json",
+      "bytes": 401840
+     },
+     {
+      "name": "BFCL_v3_multi_turn_miss_param.json",
+      "bytes": 403181
+     },
+     {
+      "name": "BFCL_v3_multiple.json",
+      "bytes": 316583
+     },
+     {
+      "name": "BFCL_v3_parallel.json",
+      "bytes": 172094
+     },
+     {
+      "name": "BFCL_v3_parallel_multiple.json",
+      "bytes": 347080
+     },
+     {
+      "name": "BFCL_v3_rest.json",
+      "bytes": 208186
+     },
+     {
+      "name": "BFCL_v3_simple.json",
+      "bytes": 280474
+     },
+     {
+      "name": "BFCL_v3_sql.json",
+      "bytes": 152641
+     },
+     {
+      "name": "multi_turn_func_doc/gorilla_file_system.json",
+      "bytes": 13951
+     },
+     {
+      "name": "multi_turn_func_doc/math_api.json",
+      "bytes": 9158
+     },
+     {
+      "name": "multi_turn_func_doc/message_api.json",
+      "bytes": 6097
+     },
+     {
+      "name": "multi_turn_func_doc/posting_api.json",
+      "bytes": 10573
+     },
+     {
+      "name": "multi_turn_func_doc/ticket_api.json",
+      "bytes": 6577
+     },
+     {
+      "name": "multi_turn_func_doc/trading_bot.json",
+      "bytes": 14075
+     },
+     {
+      "name": "multi_turn_func_doc/travel_booking.json",
+      "bytes": 15930
+     },
+     {
+      "name": "multi_turn_func_doc/vehicle_control.json",
+      "bytes": 17545
+     },
+     {
+      "name": "possible_answer/BFCL_v3_java.json",
+      "bytes": 15707
+     },
+     {
+      "name": "possible_answer/BFCL_v3_javascript.json",
+      "bytes": 7529
+     },
+     {
+      "name": "possible_answer/BFCL_v3_live_multiple.json",
+      "bytes": 199668
+     },
+     {
+      "name": "possible_answer/BFCL_v3_live_parallel.json",
+      "bytes": 4974
+     },
+     {
+      "name": "possible_answer/BFCL_v3_live_parallel_multiple.json",
+      "bytes": 7420
+     },
+     {
+      "name": "possible_answer/BFCL_v3_live_simple.json",
+      "bytes": 46971
+     },
+     {
+      "name": "possible_answer/BFCL_v3_multi_turn_base.json",
+      "bytes": 80428
+     }
+    ],
+    "bytes": 11720054
+   },
+   "url": "https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard"
+  },
+  {
+   "id": "lockon/xlam-function-calling-60k",
+   "revision": "26d14ebfe18b1f7b524bd39b404b50af5dc97866",
+   "last_modified": "2025-01-24T19:25:58.000Z",
+   "downloads": 44381,
+   "likes": 2,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-4.0",
+   "decision": "refused",
+   "reason": "a copy of the gated dataset Salesforce/xlam-function-calling-60k: its publisher asks for an agreement before use",
+   "size": {
+    "files": 6,
+    "data_files": [
+     {
+      "name": "xlam_function_calling_60k.json",
+      "bytes": 96116570
+     }
+    ],
+    "bytes": 97680202
+   },
+   "url": "https://huggingface.co/datasets/lockon/xlam-function-calling-60k"
+  },
+  {
+   "id": "NousResearch/hermes-function-calling-v1",
+   "revision": "dae3e1d28cfbcf4b915c04ea1e072030529b4bda",
+   "last_modified": "2026-01-03T13:32:47.000Z",
+   "downloads": 28091,
+   "likes": 605,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "apache-2.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 7,
+    "data_files": [
+     {
+      "name": "func-calling-singleturn.json",
+      "bytes": 17793686
+     },
+     {
+      "name": "func-calling.json",
+      "bytes": 20554130
+     },
+     {
+      "name": "glaive-function-calling-5k.json",
+      "bytes": 20416419
+     },
+     {
+      "name": "json-mode-agentic.json",
+      "bytes": 5019263
+     },
+     {
+      "name": "json-mode-singleturn.json",
+      "bytes": 2953007
+     }
+    ],
+    "bytes": 66776852
+   },
+   "url": "https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1"
+  },
+  {
+   "id": "Salesforce/xlam-function-calling-60k",
+   "revision": "26d14ebfe18b1f7b524bd39b404b50af5dc97866",
+   "last_modified": "2025-01-24T19:25:58.000Z",
+   "downloads": 27156,
+   "likes": 952,
+   "gated": true,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-4.0",
+   "decision": "refused",
+   "reason": "gated, private or disabled: cannot be downloaded without an account's agreement",
+   "size": {
+    "files": 6,
+    "data_files": [
+     {
+      "name": "xlam_function_calling_60k.json",
+      "bytes": 96116570
+     }
+    ],
+    "bytes": 97680202
+   },
+   "url": "https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k"
+  },
+  {
+   "id": "glaiveai/glaive-function-calling-v2",
+   "revision": "e7f4b6456019f5d8bcb991ef0dd67d8ff23221ac",
+   "last_modified": "2023-09-27T18:04:08.000Z",
+   "downloads": 19267,
+   "likes": 545,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "apache-2.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 3,
+    "data_files": [
+     {
+      "name": "glaive-function-calling-v2.json",
+      "bytes": 271190065
+     }
+    ],
+    "bytes": 271192546
+   },
+   "url": "https://huggingface.co/datasets/glaiveai/glaive-function-calling-v2"
+  },
+  {
+   "id": "argilla/apigen-function-calling",
+   "revision": "170a8a7e0832101f2495a00c9ad9ba1821d3a9b0",
+   "last_modified": "2024-10-10T11:37:18.000Z",
+   "downloads": 6575,
+   "likes": 22,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-4.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 4,
+    "data_files": [
+     {
+      "name": "data/train-00000-of-00001.parquet",
+      "bytes": 60235594
+     }
+    ],
+    "bytes": 60244671,
+    "dataset_size": 165059162,
+    "examples": 109402
+   },
+   "url": "https://huggingface.co/datasets/argilla/apigen-function-calling"
+  },
+  {
+   "id": "themohal/saraiki-tool-use-sft",
+   "revision": "b7e96d5b486cd04283ef2e6c8b9acba91f35a6f1",
+   "last_modified": "2026-12-14T00:01:29.000Z",
+   "downloads": 5851,
+   "likes": 0,
+   "gated": true,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-nc-4.0",
+   "decision": "non-commercial",
+   "reason": "non-commercial license: marked and not used for the product model",
+   "size": {
+    "files": 3,
+    "data_files": [
+     {
+      "name": "data/train-00000-of-00001.parquet",
+      "bytes": 1038006
+     }
+    ],
+    "bytes": 1047133,
+    "dataset_size": 6418003,
+    "examples": 3275
+   },
+   "url": "https://huggingface.co/datasets/themohal/saraiki-tool-use-sft"
+  },
+  {
+   "id": "rmems/browser-tool-use-trajectories",
+   "revision": "55bad161b3abd22415412f29289b8b0808150919",
+   "last_modified": "2026-10-24T03:30:36.000Z",
+   "downloads": 4915,
+   "likes": 2,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "apache-2.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 4052,
+    "data_files": [
+     {
+      "name": "data/raw/batch-r01.jsonl",
+      "bytes": 17815
+     },
+     {
+      "name": "data/raw/batch-r02.jsonl",
+      "bytes": 16256
+     },
+     {
+      "name": "data/raw/batch-r03.jsonl",
+      "bytes": 12930
+     },
+     {
+      "name": "data/raw/batch-r04.jsonl",
+      "bytes": 11994
+     },
+     {
+      "name": "data/raw/batch-r05.jsonl",
+      "bytes": 12600
+     },
+     {
+      "name": "data/raw/batch-r06.jsonl",
+      "bytes": 12679
+     },
+     {
+      "name": "data/raw/batch-r07.jsonl",
+      "bytes": 11735
+     },
+     {
+      "name": "data/raw/batch-r08.jsonl",
+      "bytes": 11925
+     },
+     {
+      "name": "data/raw/batch-r09.jsonl",
+      "bytes": 12592
+     },
+     {
+      "name": "data/raw/batch-r10.jsonl",
+      "bytes": 11672
+     },
+     {
+      "name": "data/raw/batch-r100.jsonl",
+      "bytes": 8976
+     },
+     {
+      "name": "data/raw/batch-r1000.jsonl",
+      "bytes": 9496
+     },
+     {
+      "name": "data/raw/batch-r1001.jsonl",
+      "bytes": 9245
+     },
+     {
+      "name": "data/raw/batch-r1002.jsonl",
+      "bytes": 9181
+     },
+     {
+      "name": "data/raw/batch-r1003.jsonl",
+      "bytes": 9139
+     },
+     {
+      "name": "data/raw/batch-r1004.jsonl",
+      "bytes": 8980
+     },
+     {
+      "name": "data/raw/batch-r1005.jsonl",
+      "bytes": 9220
+     },
+     {
+      "name": "data/raw/batch-r1006.jsonl",
+      "bytes": 9221
+     },
+     {
+      "name": "data/raw/batch-r1007.jsonl",
+      "bytes": 9151
+     },
+     {
+      "name": "data/raw/batch-r1008.jsonl",
+      "bytes": 9167
+     },
+     {
+      "name": "data/raw/batch-r1009.jsonl",
+      "bytes": 9364
+     },
+     {
+      "name": "data/raw/batch-r101.jsonl",
+      "bytes": 9134
+     },
+     {
+      "name": "data/raw/batch-r1010.jsonl",
+      "bytes": 9133
+     },
+     {
+      "name": "data/raw/batch-r1011.jsonl",
+      "bytes": 9363
+     },
+     {
+      "name": "data/raw/batch-r1012.jsonl",
+      "bytes": 9279
+     },
+     {
+      "name": "data/raw/batch-r1013.jsonl",
+      "bytes": 9048
+     },
+     {
+      "name": "data/raw/batch-r1014.jsonl",
+      "bytes": 8891
+     },
+     {
+      "name": "data/raw/batch-r1015.jsonl",
+      "bytes": 8690
+     },
+     {
+      "name": "data/raw/batch-r1016.jsonl",
+      "bytes": 9166
+     },
+     {
+      "name": "data/raw/batch-r1017.jsonl",
+      "bytes": 9090
+     },
+     {
+      "name": "data/raw/batch-r1018.jsonl",
+      "bytes": 9389
+     },
+     {
+      "name": "data/raw/batch-r1019.jsonl",
+      "bytes": 9159
+     },
+     {
+      "name": "data/raw/batch-r102.jsonl",
+      "bytes": 9099
+     },
+     {
+      "name": "data/raw/batch-r1020.jsonl",
+      "bytes": 9161
+     },
+     {
+      "name": "data/raw/batch-r1021.jsonl",
+      "bytes": 8985
+     },
+     {
+      "name": "data/raw/batch-r1022.jsonl",
+      "bytes": 8965
+     },
+     {
+      "name": "data/raw/batch-r1023.jsonl",
+      "bytes": 9208
+     },
+     {
+      "name": "data/raw/batch-r1024.jsonl",
+      "bytes": 9305
+     },
+     {
+      "name": "data/raw/batch-r1025.jsonl",
+      "bytes": 9270
+     },
+     {
+      "name": "data/raw/batch-r1026.jsonl",
+      "bytes": 9296
+     }
+    ],
+    "bytes": 19922678
+   },
+   "url": "https://huggingface.co/datasets/rmems/browser-tool-use-trajectories"
+  },
+  {
+   "id": "baptistefrancois1/tool-calling-s2s-v2",
+   "revision": "ada8fab9e525a3d1ff48d244576790df218f284c",
+   "last_modified": "2026-10-06T13:19:53.000Z",
+   "downloads": 4123,
+   "likes": 0,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-nc-4.0",
+   "decision": "non-commercial",
+   "reason": "non-commercial license: marked and not used for the product model",
+   "size": {
+    "files": 6606,
+    "data_files": [
+     {
+      "name": "dataset/clips_tool_calling_v2_en.jsonl",
+      "bytes": 902073
+     },
+     {
+      "name": "dataset/clips_tool_calling_v2_fr.jsonl",
+      "bytes": 908893
+     },
+     {
+      "name": "dataset/tool_calling_v2_en.jsonl",
+      "bytes": 2760067
+     },
+     {
+      "name": "dataset/tool_calling_v2_fr.jsonl",
+      "bytes": 2767114
+     }
+    ],
+    "bytes": 1657305016
+   },
+   "url": "https://huggingface.co/datasets/baptistefrancois1/tool-calling-s2s-v2"
+  },
+  {
+   "id": "interstellarninja/hermes_reasoning_tool_use",
+   "revision": "c27e454925db6295b160d20ad8a756aa75bfdb77",
+   "last_modified": "2025-12-26T13:54:04.000Z",
+   "downloads": 4050,
+   "likes": 187,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "apache-2.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 3,
+    "data_files": [
+     {
+      "name": "data/train-00000-of-00001.parquet",
+      "bytes": 130992200
+     }
+    ],
+    "bytes": 130999125,
+    "dataset_size": 392580349,
+    "examples": 51004
+   },
+   "url": "https://huggingface.co/datasets/interstellarninja/hermes_reasoning_tool_use"
+  },
+  {
+   "id": "Rcarvalo/tool-calling-s2s-v3",
+   "revision": "18fd79c0496bd881a14a7729e454064408ccbd78",
+   "last_modified": "2026-10-14T08:13:34.000Z",
+   "downloads": 3465,
+   "likes": 0,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-4.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 11143,
+    "data_files": [
+     {
+      "name": "dataset/stats_tool_calling_v3.json",
+      "bytes": 655
+     },
+     {
+      "name": "dataset/tool_calling_v3_en.jsonl",
+      "bytes": 4439037
+     },
+     {
+      "name": "dataset/tool_calling_v3_fr.jsonl",
+      "bytes": 4304709
+     },
+     {
+      "name": "manifests/tool_v3_en/en_000.jsonl",
+      "bytes": 545785
+     },
+     {
+      "name": "manifests/tool_v3_en/en_001.jsonl",
+      "bytes": 540995
+     },
+     {
+      "name": "manifests/tool_v3_en/en_002.jsonl",
+      "bytes": 39762
+     },
+     {
+      "name": "manifests/tool_v3_en/en_003.jsonl",
+      "bytes": 544816
+     },
+     {
+      "name": "manifests/tool_v3_en/en_004.jsonl",
+      "bytes": 12093
+     },
+     {
+      "name": "manifests/tool_v3_en/en_005.jsonl",
+      "bytes": 207168
+     },
+     {
+      "name": "manifests/tool_v3_en_vis/vis_en_000.jsonl",
+      "bytes": 569058
+     },
+     {
+      "name": "manifests/tool_v3_en_vis/vis_en_001.jsonl",
+      "bytes": 538780
+     },
+     {
+      "name": "manifests/tool_v3_en_vis/vis_en_002.jsonl",
+      "bytes": 42595
+     },
+     {
+      "name": "manifests/tool_v3_en_vis/vis_en_003.jsonl",
+      "bytes": 554620
+     },
+     {
+      "name": "manifests/tool_v3_en_vis/vis_en_004.jsonl",
+      "bytes": 12051
+     },
+     {
+      "name": "manifests/tool_v3_en_vis/vis_en_005.jsonl",
+      "bytes": 208406
+     },
+     {
+      "name": "manifests/tool_v3_fr/fr_000.jsonl",
+      "bytes": 536043
+     },
+     {
+      "name": "manifests/tool_v3_fr/fr_001.jsonl",
+      "bytes": 417829
+     },
+     {
+      "name": "manifests/tool_v3_fr/fr_002.jsonl",
+      "bytes": 476361
+     },
+     {
+      "name": "manifests/tool_v3_fr/fr_003.jsonl",
+      "bytes": 445271
+     },
+     {
+      "name": "manifests/tool_v3_fr_vis/vis_fr_000.jsonl",
+      "bytes": 561946
+     },
+     {
+      "name": "manifests/tool_v3_fr_vis/vis_fr_001.jsonl",
+      "bytes": 427529
+     },
+     {
+      "name": "manifests/tool_v3_fr_vis/vis_fr_002.jsonl",
+      "bytes": 495145
+     },
+     {
+      "name": "manifests/tool_v3_fr_vis/vis_fr_003.jsonl",
+      "bytes": 458628
+     },
+     {
+      "name": "text/fixtures_snapshot.json",
+      "bytes": 107568
+     },
+     {
+      "name": "text/skeletons.jsonl",
+      "bytes": 3461709
+     },
+     {
+      "name": "text/skeletons_tool_filled_en.jsonl",
+      "bytes": 3926897
+     },
+     {
+      "name": "text/skeletons_tool_filled_en.jsonl.failures.jsonl",
+      "bytes": 7675
+     },
+     {
+      "name": "text/skeletons_tool_filled_fr.jsonl",
+      "bytes": 3960662
+     },
+     {
+      "name": "text/skeletons_tool_filled_fr.jsonl.failures.jsonl",
+      "bytes": 3769
+     },
+     {
+      "name": "text/skeletons_validation.json",
+      "bytes": 120143
+     }
+    ],
+    "bytes": 2533025675
+   },
+   "url": "https://huggingface.co/datasets/Rcarvalo/tool-calling-s2s-v3"
+  },
+  {
+   "id": "allenai/Dolci-Instruct-SFT-Tool-Use",
+   "revision": "dc042846f0f2de0f15eedae3d6ced04223ed47eb",
+   "last_modified": "2026-01-05T16:24:17.000Z",
+   "downloads": 2885,
+   "likes": 27,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "missing",
+   "decision": "refused",
+   "reason": "the license is unknown or missing",
+   "size": {
+    "files": 8,
+    "data_files": [
+     {
+      "name": "data/train-00000-of-00006.parquet",
+      "bytes": 52531173
+     },
+     {
+      "name": "data/train-00001-of-00006.parquet",
+      "bytes": 52594049
+     },
+     {
+      "name": "data/train-00002-of-00006.parquet",
+      "bytes": 52560094
+     },
+     {
+      "name": "data/train-00003-of-00006.parquet",
+      "bytes": 52758015
+     },
+     {
+      "name": "data/train-00004-of-00006.parquet",
+      "bytes": 52483577
+     },
+     {
+      "name": "data/train-00005-of-00006.parquet",
+      "bytes": 526120217
+     }
+    ],
+    "bytes": 789051880,
+    "dataset_size": 2544063832,
+    "examples": 227579
+   },
+   "url": "https://huggingface.co/datasets/allenai/Dolci-Instruct-SFT-Tool-Use"
+  },
+  {
+   "id": "llamafactory/reason-tool-use-demo-1500",
+   "revision": "b5ead78aacb9f514704bb5aecf0f81d5839fba8b",
+   "last_modified": "2026-01-06T17:52:14.000Z",
+   "downloads": 2577,
+   "likes": 2,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "apache-2.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 3,
+    "data_files": [
+     {
+      "name": "reason_tool_use_demo.jsonl",
+      "bytes": 7938340
+     }
+    ],
+    "bytes": 7941267
+   },
+   "url": "https://huggingface.co/datasets/llamafactory/reason-tool-use-demo-1500"
+  },
+  {
+   "id": "dakr-pandas/tool-calling-conversations-mwr2lmo0",
+   "revision": "6662f05fd10d8cbea92a63e8edee3f46a200ff11",
+   "last_modified": "2026-11-25T12:45:00.000Z",
+   "downloads": 2513,
+   "likes": 0,
+   "gated": true,
+   "private": false,
+   "disabled": false,
+   "license": "missing",
+   "decision": "refused",
+   "reason": "the license is unknown or missing",
+   "size": {
+    "files": 7,
+    "data_files": [
+     {
+      "name": "data/2026-11-22/manifest.json",
+      "bytes": 597
+     },
+     {
+      "name": "data/2026-11-22/traces-0001.parquet",
+      "bytes": 69491518
+     },
+     {
+      "name": "data/2026-11-22/traces-0002.parquet",
+      "bytes": 81587383
+     },
+     {
+      "name": "data/2026-11-22/traces-0003.parquet",
+      "bytes": 39980091
+     }
+    ],
+    "bytes": 191066161
+   },
+   "url": "https://huggingface.co/datasets/dakr-pandas/tool-calling-conversations-mwr2lmo0"
+  },
+  {
+   "id": "minpeter/xlam-function-calling-60k-parsed",
+   "revision": "c6a0d61d66c5ac769c5c8c7de007322fa24f1825",
+   "last_modified": "2025-05-28T18:49:19.000Z",
+   "downloads": 2402,
+   "likes": 3,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-4.0",
+   "decision": "refused",
+   "reason": "a copy of the gated dataset Salesforce/xlam-function-calling-60k: its publisher asks for an agreement before use",
+   "size": {
+    "files": 3,
+    "data_files": [
+     {
+      "name": "xlam-function-calling-60k.parquet",
+      "bytes": 26060860
+     }
+    ],
+    "bytes": 26064516
+   },
+   "url": "https://huggingface.co/datasets/minpeter/xlam-function-calling-60k-parsed"
+  },
+  {
+   "id": "lugman-madhiai/multi-hop-websearch-tool-calling",
+   "revision": "da4a5fd613fc6ddabf2b6ed45d571395e5cb1e9a",
+   "last_modified": "2026-02-06T22:15:40.000Z",
+   "downloads": 2259,
+   "likes": 1,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "missing",
+   "decision": "refused",
+   "reason": "the license is unknown or missing",
+   "size": {
+    "files": 2,
+    "data_files": [
+     {
+      "name": "train.jsonl",
+      "bytes": 29448654
+     }
+    ],
+    "bytes": 29451163
+   },
+   "url": "https://huggingface.co/datasets/lugman-madhiai/multi-hop-websearch-tool-calling"
+  },
+  {
+   "id": "nvidia/Nemotron-RL-Agentic-Conversational-Tool-Use-Pivot-v1",
+   "revision": "e73aa08741716fd0c37981f0809bb91473aab6ae",
+   "last_modified": "2026-12-08T20:53:52.000Z",
+   "downloads": 2222,
+   "likes": 40,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-4.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 3,
+    "data_files": [
+     {
+      "name": "train.jsonl",
+      "bytes": 1750303146
+     }
+    ],
+    "bytes": 1750308957
+   },
+   "url": "https://huggingface.co/datasets/nvidia/Nemotron-RL-Agentic-Conversational-Tool-Use-Pivot-v1"
+  },
+  {
+   "id": "israellaguan/codex-tool-use-trajectories",
+   "revision": "69019b2c717fe7be8f4fab16b317e4b8bbcf831b",
+   "last_modified": "2026-11-08T18:42:50.000Z",
+   "downloads": 2190,
+   "likes": 43,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "mit",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 456,
+    "data_files": [
+     {
+      "name": "manifest.json",
+      "bytes": 11959
+     },
+     {
+      "name": "pairs.eval.jsonl",
+      "bytes": 140046
+     },
+     {
+      "name": "pairs.train.jsonl",
+      "bytes": 1335795
+     },
+     {
+      "name": "redactions.jsonl",
+      "bytes": 235361
+     },
+     {
+      "name": "scripts/manual_recoveries.json",
+      "bytes": 9250
+     },
+     {
+      "name": "traces/test/019e0337-5711-7a12-8527-47a6e56f83bc_1.jsonl",
+      "bytes": 162226
+     },
+     {
+      "name": "traces/test/019e111f-2cc7-7d43-b136-abe7afc4c58f_1.jsonl",
+      "bytes": 50814
+     },
+     {
+      "name": "traces/test/019e12ea-4bed-7ff0-8ea3-c19dcbb83790_1.jsonl",
+      "bytes": 36984
+     },
+     {
+      "name": "traces/test/019e1561-fb9c-7c80-8b06-1af917eebc3b_1.jsonl",
+      "bytes": 39920
+     },
+     {
+      "name": "traces/test/019e1757-3040-7ad2-92f3-cd00144574bc_1.jsonl",
+      "bytes": 180796
+     },
+     {
+      "name": "traces/test/019e1771-3f88-7693-ad68-a908363df442_1.jsonl",
+      "bytes": 74283
+     },
+     {
+      "name": "traces/test/019e1890-4125-7b50-8a69-e2bfa2f351d5_1.jsonl",
+      "bytes": 142279
+     },
+     {
+      "name": "traces/test/019e1acb-5db1-7383-9235-b448247e6196_1.jsonl",
+      "bytes": 129302
+     },
+     {
+      "name": "traces/test/019e1bbd-727e-7f02-97fc-7b6fb200a671_1.jsonl",
+      "bytes": 130205
+     },
+     {
+      "name": "traces/test/019e1c0e-2092-7990-aaac-0053e8464965_1.jsonl",
+      "bytes": 135794
+     },
+     {
+      "name": "traces/test/019e2321-efe8-7a52-a31e-28c5ca7fe879_1.jsonl",
+      "bytes": 62796
+     },
+     {
+      "name": "traces/test/019e2403-9ad5-7b32-a346-a002e59b2f47_1.jsonl",
+      "bytes": 66427
+     },
+     {
+      "name": "traces/test/019e26b9-7d12-7de0-88cb-e822ba1968a5_1.jsonl",
+      "bytes": 84436
+     },
+     {
+      "name": "traces/test/019e26b9-a610-74a3-867b-acc5d74209a2_1.jsonl",
+      "bytes": 216975
+     },
+     {
+      "name": "traces/test/019e31c3-39a3-7d20-a930-338226745928_1.jsonl",
+      "bytes": 130545
+     },
+     {
+      "name": "traces/test/019e3247-59f6-7482-bc64-0d0ef23d428d_1.jsonl",
+      "bytes": 101731
+     },
+     {
+      "name": "traces/test/019e3271-11f6-7a10-913d-e1b27ecb0f80_1.jsonl",
+      "bytes": 105535
+     },
+     {
+      "name": "traces/test/019e3451-db53-7780-8281-f0bffd32d3e9_1.jsonl",
+      "bytes": 238481
+     },
+     {
+      "name": "traces/test/019e35d6-08f7-7af2-9c3e-e9984232d116_1.jsonl",
+      "bytes": 189400
+     },
+     {
+      "name": "traces/test/019e35d6-58f9-70c3-bbf8-5c528a90076f_1.jsonl",
+      "bytes": 233272
+     },
+     {
+      "name": "traces/test/019e3a6e-18de-7e31-9f35-be614569f671_1.jsonl",
+      "bytes": 78405
+     },
+     {
+      "name": "traces/test/019e3a7e-2550-7fa2-8de5-02cc71ed8395_1.jsonl",
+      "bytes": 61534
+     },
+     {
+      "name": "traces/test/019e3b71-ec69-7490-8cfc-afe6c1bedf6c_1.jsonl",
+      "bytes": 75247
+     },
+     {
+      "name": "traces/test/019e3b85-2b4e-7b50-8e9a-f389bb2777eb_1.jsonl",
+      "bytes": 210219
+     },
+     {
+      "name": "traces/test/019e3c19-ab7d-7021-a516-5f72f9857d03_1.jsonl",
+      "bytes": 68274
+     },
+     {
+      "name": "traces/test/019e445f-f408-7472-a7bd-62a8c01d5ba3_1.jsonl",
+      "bytes": 76570
+     },
+     {
+      "name": "traces/test/019e450d-33d8-7581-80c2-c2a5a3990bc5_1.jsonl",
+      "bytes": 112466
+     },
+     {
+      "name": "traces/test/019e4ba7-fa8d-7b52-a382-25a1963d8a79_1.jsonl",
+      "bytes": 121711
+     },
+     {
+      "name": "traces/test/019e5d89-a004-77a0-a857-e61c0082ba30_1.jsonl",
+      "bytes": 83114
+     },
+     {
+      "name": "traces/test/019e618f-bdaf-7791-9faa-ad64f9881ece_1.jsonl",
+      "bytes": 40105
+     },
+     {
+      "name": "traces/test/019e6c49-5dee-7153-8d69-c9b6087ded8b_1.jsonl",
+      "bytes": 206321
+     },
+     {
+      "name": "traces/test/019e77a8-b85f-7003-b1f4-c0e79b7d2fdb_1.jsonl",
+      "bytes": 125958
+     },
+     {
+      "name": "traces/test/019e7f5f-f2ac-7ad1-97b0-8f65f14a7f25_1.jsonl",
+      "bytes": 147542
+     },
+     {
+      "name": "traces/test/019e7f5f-f2ac-7ad1-97b0-8f65f14a7f25_2.jsonl",
+      "bytes": 16608
+     },
+     {
+      "name": "traces/train/019dfe14-09bb-7063-bd51-9fa96185c593_1.jsonl",
+      "bytes": 75571
+     }
+    ],
+    "bytes": 95362211
+   },
+   "url": "https://huggingface.co/datasets/israellaguan/codex-tool-use-trajectories"
+  },
+  {
+   "id": "dakr-pandas/tool-calling-conversations-mw8hvk00",
+   "revision": "03bb371bdc5d05c49aacd0a09b5bab5147202935",
+   "last_modified": "2026-11-15T16:23:28.000Z",
+   "downloads": 2151,
+   "likes": 0,
+   "gated": true,
+   "private": false,
+   "disabled": false,
+   "license": "missing",
+   "decision": "refused",
+   "reason": "the license is unknown or missing",
+   "size": {
+    "files": 7,
+    "data_files": [
+     {
+      "name": "data/2026-11-09/manifest.json",
+      "bytes": 599
+     },
+     {
+      "name": "data/2026-11-09/traces-0001.parquet",
+      "bytes": 76001927
+     },
+     {
+      "name": "data/2026-11-09/traces-0002.parquet",
+      "bytes": 87023365
+     },
+     {
+      "name": "data/2026-11-09/traces-0003.parquet",
+      "bytes": 52617566
+     }
+    ],
+    "bytes": 215650029
+   },
+   "url": "https://huggingface.co/datasets/dakr-pandas/tool-calling-conversations-mw8hvk00"
+  },
+  {
+   "id": "dakr-pandas/tool-calling-conversations-mwvcx6o0",
+   "revision": "dd5da0adc1ed1a2e8eb47456c37e8e834a0990f8",
+   "last_modified": "2026-11-27T07:28:30.000Z",
+   "downloads": 2150,
+   "likes": 0,
+   "gated": true,
+   "private": false,
+   "disabled": false,
+   "license": "missing",
+   "decision": "refused",
+   "reason": "the license is unknown or missing",
+   "size": {
+    "files": 7,
+    "data_files": [
+     {
+      "name": "data/2026-11-25/manifest.json",
+      "bytes": 597
+     },
+     {
+      "name": "data/2026-11-25/traces-0001.parquet",
+      "bytes": 72290957
+     },
+     {
+      "name": "data/2026-11-25/traces-0002.parquet",
+      "bytes": 87976031
+     },
+     {
+      "name": "data/2026-11-25/traces-0003.parquet",
+      "bytes": 78088323
+     }
+    ],
+    "bytes": 238362480
+   },
+   "url": "https://huggingface.co/datasets/dakr-pandas/tool-calling-conversations-mwvcx6o0"
+  },
+  {
+   "id": "dakr-pandas/tool-calling-conversations-mwy7sw00",
+   "revision": "ae3f301a7af11a03b1ff3e27256be11481ed42f5",
+   "last_modified": "2026-11-28T02:23:11.000Z",
+   "downloads": 2094,
+   "likes": 0,
+   "gated": true,
+   "private": false,
+   "disabled": false,
+   "license": "missing",
+   "decision": "refused",
+   "reason": "the license is unknown or missing",
+   "size": {
+    "files": 7,
+    "data_files": [
+     {
+      "name": "data/2026-11-27/manifest.json",
+      "bytes": 598
+     },
+     {
+      "name": "data/2026-11-27/traces-0001.parquet",
+      "bytes": 72499590
+     },
+     {
+      "name": "data/2026-11-27/traces-0002.parquet",
+      "bytes": 85595783
+     },
+     {
+      "name": "data/2026-11-27/traces-0003.parquet",
+      "bytes": 39005133
+     }
+    ],
+    "bytes": 197107676
+   },
+   "url": "https://huggingface.co/datasets/dakr-pandas/tool-calling-conversations-mwy7sw00"
+  },
+  {
+   "id": "jdaddyalbs/playwright-mcp-toolcalling",
+   "revision": "78806e42a8f9260e8dcbb5be42ab759b72b4babd",
+   "last_modified": "2025-08-01T13:03:22.000Z",
+   "downloads": 1972,
+   "likes": 15,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "mit",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 22,
+    "data_files": [
+     {
+      "name": "data/data_with_llm_grades.parquet",
+      "bytes": 44313348
+     },
+     {
+      "name": "data/dataset.parquet",
+      "bytes": 44313216
+     },
+     {
+      "name": "data/eval.parquet",
+      "bytes": 9777461
+     },
+     {
+      "name": "data/test.parquet",
+      "bytes": 48741585
+     },
+     {
+      "name": "data/test_with_bad.parquet",
+      "bytes": 5785300
+     },
+     {
+      "name": "data/train.jsonl",
+      "bytes": 1457622
+     },
+     {
+      "name": "data/train.parquet",
+      "bytes": 39268333
+     },
+     {
+      "name": "data/train_v2.jsonl",
+      "bytes": 10028808
+     },
+     {
+      "name": "data/train_v3.jsonl",
+      "bytes": 167816514
+     },
+     {
+      "name": "data/train_v3.parquet",
+      "bytes": 32732560
+     },
+     {
+      "name": "data/train_v3_fixed.jsonl",
+      "bytes": 126621284
+     },
+     {
+      "name": "data/train_v4.jsonl",
+      "bytes": 13570809
+     },
+     {
+      "name": "data/train_with_bad.parquet",
+      "bytes": 51792890
+     },
+     {
+      "name": "data/val.parquet",
+      "bytes": 7230325
+     }
+    ],
+    "bytes": 603927496
+   },
+   "url": "https://huggingface.co/datasets/jdaddyalbs/playwright-mcp-toolcalling"
+  },
+  {
+   "id": "nvidia/Nemotron-RL-Agentic-Function-Calling-Pivot-v1",
+   "revision": "6a001bae8b0558031c346e815fbb54ed18b3b772",
+   "last_modified": "2026-12-08T20:53:53.000Z",
+   "downloads": 1959,
+   "likes": 16,
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "license": "cc-by-4.0",
+   "decision": "accepted",
+   "reason": "permissive license",
+   "size": {
+    "files": 3,
+    "data_files": [
+     {
+      "name": "train.jsonl",
+      "bytes": 285494064
+     }
+    ],
+    "bytes": 285499594
+   },
+   "url": "https://huggingface.co/datasets/nvidia/Nemotron-RL-Agentic-Function-Calling-Pivot-v1"
+  },
+  {
+   "id": "dakr-pandas/tool-calling-conversations-mwjxedc0",
+   "revision": "c427d2df3cd9d9718093498d624b165bbd8ab382",
+   "last_modified": "2026-11-25T09:26:51.000Z",
+   "downloads": 1872,
+   "likes": 0,
+   "gated": true,
+   "private": false,
+   "disabled": false,
+   "license": "missing",
+   "decision": "refused",
+   "reason": "the license is unknown or missing",
+   "size": {
+    "files": 8,
+    "data_files": [
+     {
+      "name": "data/2026-11-17/manifest.json",
+      "bytes": 695
+     },
+     {
+      "name": "data/2026-11-17/traces-0001.parquet",
+      "bytes": 70197974
+     },
+     {
+      "name": "data/2026-11-17/traces-0002.parquet",
+      "bytes": 78220639
+     },
+     {
+      "name": "data/2026-11-17/traces-0003.parquet",
+      "bytes": 79250415
+     },
+     {
+      "name": "data/2026-11-17/traces-0004.parquet",
+      "bytes": 18778409
+     }
+    ],
+    "bytes": 246454704
+   },
+   "url": "https://huggingface.co/datasets/dakr-pandas/tool-calling-conversations-mwjxedc0"
+  }
+ ],
+ "counts": {
+  "accepted": 12,
+  "non-commercial": 2,
+  "refused": 10
+ },
+ "errors": [],
+ "weakness_source": {
+  "suite": "tools",
+  "score": 66.7,
+  "level": "medium",
+  "day": "2026-12-07 10:21 UTC",
+  "run": "run-20261207-102155-bcb8"
+ }
+}

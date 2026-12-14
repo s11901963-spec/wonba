@@ -1,0 +1,599 @@
+{
+ "schema": 1,
+ "bases": {
+  "Qwen/Qwen3.5-0.8B@2fc06364715b": {
+   "id": "Qwen/Qwen3.5-0.8B@2fc06364715b",
+   "model": "Qwen/Qwen3.5-0.8B",
+   "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+   "checkpoint": "hf://Qwen/Qwen3.5-0.8B@2fc06364715b967f1860aea9cf38778875588b17",
+   "original": true,
+   "modified_by_wonba": false,
+   "added": "2026-12-14T15:38:22Z",
+   "license": "apache-2.0",
+   "params": 873438784,
+   "architectures": [
+    "Qwen3_5ForConditionalGeneration"
+   ],
+   "url": "https://huggingface.co/Qwen/Qwen3.5-0.8B"
+  }
+ },
+ "versions": [
+  {
+   "id": "qwen3.5-0.8b-tool-choice-v1",
+   "base": "Qwen/Qwen3.5-0.8B@2fc06364715b",
+   "kind": "adapter",
+   "kind_label": "ADAPTER TRAINING",
+   "task": "tool-choice",
+   "version": 1,
+   "created": "2026-12-14T15:38:22Z",
+   "previous": "",
+   "status": "rejected",
+   "rollback": {
+    "available": false,
+    "to": ""
+   },
+   "method": "lora",
+   "dataset": {
+    "version": "dsv-818cf885fb17",
+    "sources": [
+     {
+      "id": "NousResearch/hermes-function-calling-v1",
+      "revision": "dae3e1d28cfbcf4b915c04ea1e072030529b4bda",
+      "license": "apache-2.0",
+      "license_decision": "accepted",
+      "file": "func-calling-singleturn.json"
+     },
+     {
+      "id": "glaiveai/glaive-function-calling-v2",
+      "revision": "e7f4b6456019f5d8bcb991ef0dd67d8ff23221ac",
+      "license": "apache-2.0",
+      "license_decision": "accepted",
+      "file": "glaive-function-calling-v2.json"
+     }
+    ],
+    "splits": {
+     "train": {
+      "rows": 600,
+      "sha256": "cd05be6018675626542a029343f412f072befb9fa9a2c146388e6eb970ab006c"
+     },
+     "validation": {
+      "rows": 60,
+      "sha256": "d98c0aebffd05a3eebdd32b797dff4f9c3ab3d250166798fd5b668d6b1ce238a"
+     },
+     "test": {
+      "rows": 60,
+      "sha256": "eda242bdbdcc90a4ab33e3fd60312527e341d811a9e452ee5457c3ab0b9676a5"
+     }
+    },
+    "counts": {
+     "read": 4090,
+     "unreadable": 0,
+     "quality_out": {
+      "request too short or too long": 253,
+      "duplicate tool names": 20
+     },
+     "exact_duplicates": 1284,
+     "near_duplicates": 748,
+     "contaminated": 1,
+     "contaminated_items": {
+      "memory/mem-13": 1
+     },
+     "sensitive_removed": {
+      "pii:email": 30,
+      "secret:credential": 24,
+      "pii:phone": 10,
+      "pii:card-number": 2
+     }
+    }
+   },
+   "config": {
+    "lr": 0.0002,
+    "rank": 16,
+    "epochs_done": 0.42,
+    "examples_seen": 251,
+    "examples": 600,
+    "max_len": 1536,
+    "accum": 8,
+    "dtype": "float32",
+    "low_memory": false,
+    "device": "cpu",
+    "minutes": 50.1,
+    "stopped_early": true,
+    "plan": {
+     "params_b": 0.873,
+     "budget_minutes": 50.0,
+     "disk_needed_gb": 2.9,
+     "paid_cloud": false,
+     "ok": true,
+     "method": "lora",
+     "device": "cpu",
+     "dtype": "fp32",
+     "low_memory": false,
+     "rank": 16,
+     "memory_needed_gb": 5.992,
+     "seconds_per_example": 13.16,
+     "examples_in_budget": 227,
+     "reasons": [
+      "LoRA in fp32 fits 14.7 GB of available RAM"
+     ],
+     "missing_libraries": [],
+     "model": "Qwen/Qwen3.5-0.8B"
+    }
+   },
+   "checkpoint": {
+    "location": "github-artifact://s11901963-spec/wonba/runs/49295287625/adapter",
+    "artifact": "adapter",
+    "files": {
+     "README.md": "5209b895961b57214f975b29ece37535a85381080c9eaedf19e6139eafc0c80f",
+     "adapter_config.json": "8ea402f01b7d9ff3ee34c9e71efb81c173d78e9b615d03c04d993c42f1fbb07a",
+     "adapter_model.safetensors": "c7b945ab6967e471bfe3ede3125066d2893c3c498164420b983124ad4f6a966d",
+     "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+     "tokenizer.json": "a5cd9732badce41de57e6efce8302930ded1c1188c5f81feb2bd6c24c4a1941f",
+     "tokenizer_config.json": "f6fdf337c2c5f4ed8190168a772c83f5c9364d225abae63223fde372e3cfb71f"
+    },
+    "bytes": 63345882,
+    "original_untouched": true
+   },
+   "evaluations": {
+    "baseline": {
+     "tools": {
+      "score": 58.3,
+      "n": 24,
+      "dataset_sha": "3cb66e44d9f4c8f8",
+      "seconds": 796.4,
+      "avg_seconds": 33.18,
+      "new_tokens": 2625,
+      "prompt_tokens": 59321
+     },
+     "heldout": {
+      "score": 83.3,
+      "n": 60,
+      "dataset_sha": "",
+      "seconds": 978.7,
+      "avg_seconds": 16.31,
+      "new_tokens": 5442,
+      "prompt_tokens": 33199,
+      "args_exact": 28.3
+     },
+     "reasoning": {
+      "score": 90.0,
+      "n": 20,
+      "dataset_sha": "bb9b6f1bcf455ee4",
+      "seconds": 668.9,
+      "avg_seconds": 33.44,
+      "new_tokens": 2851,
+      "prompt_tokens": 1427
+     },
+     "coding": {
+      "score": 69.4,
+      "n": 12,
+      "dataset_sha": "a0f6e62b65d2a479",
+      "seconds": 509.3,
+      "avg_seconds": 40.72,
+      "new_tokens": 2070,
+      "prompt_tokens": 853
+     }
+    },
+    "candidate": {
+     "tools": {
+      "score": 70.8,
+      "n": 24,
+      "dataset_sha": "3cb66e44d9f4c8f8",
+      "seconds": 1630.8,
+      "avg_seconds": 67.94,
+      "new_tokens": 3840,
+      "prompt_tokens": 59321
+     },
+     "heldout": {
+      "score": 100.0,
+      "n": 60,
+      "dataset_sha": "",
+      "seconds": 3113.6,
+      "avg_seconds": 51.89,
+      "new_tokens": 10664,
+      "prompt_tokens": 33199,
+      "args_exact": 31.7
+     },
+     "reasoning": {
+      "score": 70.0,
+      "n": 20,
+      "dataset_sha": "bb9b6f1bcf455ee4",
+      "seconds": 308.1,
+      "avg_seconds": 15.4,
+      "new_tokens": 2553,
+      "prompt_tokens": 1427
+     },
+     "coding": {
+      "score": 58.3,
+      "n": 12,
+      "dataset_sha": "a0f6e62b65d2a479",
+      "seconds": 273.4,
+      "avg_seconds": 22.75,
+      "new_tokens": 2274,
+      "prompt_tokens": 853
+     }
+    },
+    "comparison": {
+     "coding": {
+      "n": 12,
+      "baseline": 69.4,
+      "candidate": 58.3,
+      "delta": -11.1,
+      "wins": 0,
+      "losses": 2,
+      "p": 0.5
+     },
+     "heldout": {
+      "n": 60,
+      "baseline": 83.3,
+      "candidate": 100.0,
+      "delta": 16.7,
+      "wins": 10,
+      "losses": 0,
+      "p": 0.002
+     },
+     "reasoning": {
+      "n": 20,
+      "baseline": 90.0,
+      "candidate": 70.0,
+      "delta": -20.0,
+      "wins": 1,
+      "losses": 5,
+      "p": 0.2188
+     },
+     "tools": {
+      "n": 24,
+      "baseline": 58.3,
+      "candidate": 70.8,
+      "delta": 12.5,
+      "wins": 3,
+      "losses": 0,
+      "p": 0.25
+     }
+    },
+    "target_combined": {
+     "n": 84,
+     "baseline": 76.2,
+     "candidate": 91.7,
+     "delta": 15.5,
+     "wins": 13,
+     "losses": 0,
+     "p": 0.0002
+    }
+   },
+   "decision": {
+    "passed": false,
+    "reasons": [
+     "regression on reasoning: 90.0 -> 70.0 (1 better, 5 worse)",
+     "regression on coding: 69.4 -> 58.3 (0 better, 2 worse)"
+    ]
+   },
+   "training": {
+    "validation_loss_before": 0.0493,
+    "validation_loss_after": 0.0193,
+    "loss_log": [
+     {
+      "step": 20,
+      "loss": 0.0707,
+      "minutes": 3.7
+     },
+     {
+      "step": 40,
+      "loss": 0.0195,
+      "minutes": 7.4
+     },
+     {
+      "step": 60,
+      "loss": 0.0169,
+      "minutes": 11.2
+     },
+     {
+      "step": 80,
+      "loss": 0.0365,
+      "minutes": 15.3
+     },
+     {
+      "step": 100,
+      "loss": 0.0243,
+      "minutes": 18.9
+     },
+     {
+      "step": 120,
+      "loss": 0.0518,
+      "minutes": 22.7
+     },
+     {
+      "step": 140,
+      "loss": 0.0122,
+      "minutes": 26.5
+     },
+     {
+      "step": 160,
+      "loss": 0.0404,
+      "minutes": 31.2
+     },
+     {
+      "step": 180,
+      "loss": 0.0155,
+      "minutes": 35.2
+     },
+     {
+      "step": 200,
+      "loss": 0.0253,
+      "minutes": 40.5
+     },
+     {
+      "step": 220,
+      "loss": 0.0261,
+      "minutes": 44.3
+     },
+     {
+      "step": 240,
+      "loss": 0.0304,
+      "minutes": 48.2
+     }
+    ],
+    "trainable_params": 10822656,
+    "total_params": 763215680
+   },
+   "hardware": {
+    "cpu": {
+     "cores": 4,
+     "name": "INTEL(R) XEON(R) PLATINUM 8573C",
+     "arch": "x86_64"
+    },
+    "ram_gb": 15.6,
+    "ram_available_gb": 14.7,
+    "gpus": [],
+    "disk_free_gb": 85.2,
+    "disk_path": "/home/runner/work/wonba/wonba",
+    "os": "Linux 7.0.0-1020-azure",
+    "python": "3.12.16",
+    "libraries": {
+     "torch": true,
+     "transformers": true,
+     "peft": true,
+     "bitsandbytes": false,
+     "accelerate": true
+    }
+   },
+   "run": {
+    "id": "49295287625",
+    "url": "https://github.com/s11901963-spec/wonba/actions/runs/49295287625"
+   },
+   "resources": {
+    "train_minutes": 50.1,
+    "eval_peak_memory_gb": 5.39,
+    "eval_seconds": {
+     "baseline": 2953.3,
+     "candidate": 5325.9
+    }
+   },
+   "search": {
+    "weakness": "tools",
+    "counts": {
+     "accepted": 12,
+     "non-commercial": 2,
+     "refused": 10
+    },
+    "candidates": [
+     {
+      "id": "gorilla-llm/Berkeley-Function-Calling-Leaderboard",
+      "revision": "61fc0608cfd831fcfbbaa676ebdfef0ed963eeda",
+      "license": "apache-2.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 75551
+     },
+     {
+      "id": "lockon/xlam-function-calling-60k",
+      "revision": "26d14ebfe18b1f7b524bd39b404b50af5dc97866",
+      "license": "cc-by-4.0",
+      "decision": "refused",
+      "reason": "a copy of the gated dataset Salesforce/xlam-function-calling-60k: its publisher asks for an agreement before use",
+      "downloads": 44381
+     },
+     {
+      "id": "NousResearch/hermes-function-calling-v1",
+      "revision": "dae3e1d28cfbcf4b915c04ea1e072030529b4bda",
+      "license": "apache-2.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 28091
+     },
+     {
+      "id": "Salesforce/xlam-function-calling-60k",
+      "revision": "26d14ebfe18b1f7b524bd39b404b50af5dc97866",
+      "license": "cc-by-4.0",
+      "decision": "refused",
+      "reason": "gated, private or disabled: cannot be downloaded without an account's agreement",
+      "downloads": 27156
+     },
+     {
+      "id": "glaiveai/glaive-function-calling-v2",
+      "revision": "e7f4b6456019f5d8bcb991ef0dd67d8ff23221ac",
+      "license": "apache-2.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 19267
+     },
+     {
+      "id": "argilla/apigen-function-calling",
+      "revision": "170a8a7e0832101f2495a00c9ad9ba1821d3a9b0",
+      "license": "cc-by-4.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 6575
+     },
+     {
+      "id": "themohal/saraiki-tool-use-sft",
+      "revision": "b7e96d5b486cd04283ef2e6c8b9acba91f35a6f1",
+      "license": "cc-by-nc-4.0",
+      "decision": "non-commercial",
+      "reason": "non-commercial license: marked and not used for the product model",
+      "downloads": 5851
+     },
+     {
+      "id": "rmems/browser-tool-use-trajectories",
+      "revision": "55bad161b3abd22415412f29289b8b0808150919",
+      "license": "apache-2.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 4915
+     },
+     {
+      "id": "baptistefrancois1/tool-calling-s2s-v2",
+      "revision": "ada8fab9e525a3d1ff48d244576790df218f284c",
+      "license": "cc-by-nc-4.0",
+      "decision": "non-commercial",
+      "reason": "non-commercial license: marked and not used for the product model",
+      "downloads": 4123
+     },
+     {
+      "id": "interstellarninja/hermes_reasoning_tool_use",
+      "revision": "c27e454925db6295b160d20ad8a756aa75bfdb77",
+      "license": "apache-2.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 4050
+     },
+     {
+      "id": "Rcarvalo/tool-calling-s2s-v3",
+      "revision": "18fd79c0496bd881a14a7729e454064408ccbd78",
+      "license": "cc-by-4.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 3465
+     },
+     {
+      "id": "allenai/Dolci-Instruct-SFT-Tool-Use",
+      "revision": "dc042846f0f2de0f15eedae3d6ced04223ed47eb",
+      "license": "missing",
+      "decision": "refused",
+      "reason": "the license is unknown or missing",
+      "downloads": 2885
+     },
+     {
+      "id": "llamafactory/reason-tool-use-demo-1500",
+      "revision": "b5ead78aacb9f514704bb5aecf0f81d5839fba8b",
+      "license": "apache-2.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 2577
+     },
+     {
+      "id": "dakr-pandas/tool-calling-conversations-mwr2lmo0",
+      "revision": "6662f05fd10d8cbea92a63e8edee3f46a200ff11",
+      "license": "missing",
+      "decision": "refused",
+      "reason": "the license is unknown or missing",
+      "downloads": 2513
+     },
+     {
+      "id": "minpeter/xlam-function-calling-60k-parsed",
+      "revision": "c6a0d61d66c5ac769c5c8c7de007322fa24f1825",
+      "license": "cc-by-4.0",
+      "decision": "refused",
+      "reason": "a copy of the gated dataset Salesforce/xlam-function-calling-60k: its publisher asks for an agreement before use",
+      "downloads": 2402
+     },
+     {
+      "id": "lugman-madhiai/multi-hop-websearch-tool-calling",
+      "revision": "da4a5fd613fc6ddabf2b6ed45d571395e5cb1e9a",
+      "license": "missing",
+      "decision": "refused",
+      "reason": "the license is unknown or missing",
+      "downloads": 2259
+     },
+     {
+      "id": "nvidia/Nemotron-RL-Agentic-Conversational-Tool-Use-Pivot-v1",
+      "revision": "e73aa08741716fd0c37981f0809bb91473aab6ae",
+      "license": "cc-by-4.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 2222
+     },
+     {
+      "id": "israellaguan/codex-tool-use-trajectories",
+      "revision": "69019b2c717fe7be8f4fab16b317e4b8bbcf831b",
+      "license": "mit",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 2190
+     },
+     {
+      "id": "dakr-pandas/tool-calling-conversations-mw8hvk00",
+      "revision": "03bb371bdc5d05c49aacd0a09b5bab5147202935",
+      "license": "missing",
+      "decision": "refused",
+      "reason": "the license is unknown or missing",
+      "downloads": 2151
+     },
+     {
+      "id": "dakr-pandas/tool-calling-conversations-mwvcx6o0",
+      "revision": "dd5da0adc1ed1a2e8eb47456c37e8e834a0990f8",
+      "license": "missing",
+      "decision": "refused",
+      "reason": "the license is unknown or missing",
+      "downloads": 2150
+     },
+     {
+      "id": "dakr-pandas/tool-calling-conversations-mwy7sw00",
+      "revision": "ae3f301a7af11a03b1ff3e27256be11481ed42f5",
+      "license": "missing",
+      "decision": "refused",
+      "reason": "the license is unknown or missing",
+      "downloads": 2094
+     },
+     {
+      "id": "jdaddyalbs/playwright-mcp-toolcalling",
+      "revision": "78806e42a8f9260e8dcbb5be42ab759b72b4babd",
+      "license": "mit",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 1972
+     },
+     {
+      "id": "nvidia/Nemotron-RL-Agentic-Function-Calling-Pivot-v1",
+      "revision": "6a001bae8b0558031c346e815fbb54ed18b3b772",
+      "license": "cc-by-4.0",
+      "decision": "accepted",
+      "reason": "permissive license",
+      "downloads": 1959
+     },
+     {
+      "id": "dakr-pandas/tool-calling-conversations-mwjxedc0",
+      "revision": "c427d2df3cd9d9718093498d624b165bbd8ab382",
+      "license": "missing",
+      "decision": "refused",
+      "reason": "the license is unknown or missing",
+      "downloads": 1872
+     }
+    ]
+   }
+  }
+ ],
+ "active": {},
+ "history": [
+  {
+   "t": "2026-12-14T15:38:22Z",
+   "event": "base",
+   "id": "Qwen/Qwen3.5-0.8B@2fc06364715b"
+  },
+  {
+   "t": "2026-12-14T15:38:22Z",
+   "event": "version",
+   "id": "qwen3.5-0.8b-tool-choice-v1",
+   "status": "rejected"
+  }
+ ],
+ "incidents": [
+  {
+   "t": "2026-12-14T15:38:22Z",
+   "kind": "evaluation-regression",
+   "version": "qwen3.5-0.8b-tool-choice-v1",
+   "evidence": "regression on reasoning: 90.0 -> 70.0 (1 better, 5 worse); regression on coding: 69.4 -> 58.3 (0 better, 2 worse)",
+   "action": "rejected: never deployed"
+  }
+ ]
+}

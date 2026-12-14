@@ -1,0 +1,128 @@
+{
+ "version": "dsv-818cf885fb17",
+ "created": "2026-12-14T13:18:42Z",
+ "task": "tool choice",
+ "format": "tools + messages -> first tool call",
+ "system_prompt": "You are WONBA, an assistant that does real work through tools. Call the one tool that fits the request first.",
+ "sources": [
+  {
+   "kind": "ready-made",
+   "id": "NousResearch/hermes-function-calling-v1",
+   "revision": "dae3e1d28cfbcf4b915c04ea1e072030529b4bda",
+   "license": "apache-2.0",
+   "license_decision": "accepted",
+   "file": "func-calling-singleturn.json",
+   "url": "https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1",
+   "rows_read": 1090,
+   "used": true
+  },
+  {
+   "kind": "ready-made",
+   "id": "glaiveai/glaive-function-calling-v2",
+   "revision": "e7f4b6456019f5d8bcb991ef0dd67d8ff23221ac",
+   "license": "apache-2.0",
+   "license_decision": "accepted",
+   "file": "glaive-function-calling-v2.json",
+   "url": "https://huggingface.co/datasets/glaiveai/glaive-function-calling-v2",
+   "rows_read": 3000,
+   "used": true
+  }
+ ],
+ "counts": {
+  "read": 4090,
+  "unreadable": 0,
+  "quality_out": {
+   "request too short or too long": 253,
+   "duplicate tool names": 20
+  },
+  "exact_duplicates": 1284,
+  "near_duplicates": 748,
+  "contaminated": 1,
+  "contaminated_items": {
+   "memory/mem-13": 1
+  },
+  "sensitive_removed": {
+   "pii:email": 30,
+   "secret:credential": 24,
+   "pii:phone": 10,
+   "pii:card-number": 2
+  }
+ },
+ "splits": {
+  "train": {
+   "rows": 600,
+   "sha256": "cd05be6018675626542a029343f412f072befb9fa9a2c146388e6eb970ab006c",
+   "file": "train.jsonl",
+   "tools_called": 369
+  },
+  "validation": {
+   "rows": 60,
+   "sha256": "d98c0aebffd05a3eebdd32b797dff4f9c3ab3d250166798fd5b668d6b1ce238a",
+   "file": "validation.jsonl",
+   "tools_called": 53
+  },
+  "test": {
+   "rows": 60,
+   "sha256": "eda242bdbdcc90a4ab33e3fd60312527e341d811a9e452ee5457c3ab0b9676a5",
+   "file": "test.jsonl",
+   "tools_called": 52
+  }
+ },
+ "blocked": false,
+ "block_reasons": [],
+ "private_conversations": "not used (no opt-in)",
+ "frozen_suites_checked": [
+  "coding",
+  "memory",
+  "planning",
+  "reasoning",
+  "screen",
+  "tools"
+ ],
+ "frozen_items_checked": 110,
+ "tried": [
+  {
+   "id": "gorilla-llm/Berkeley-Function-Calling-Leaderboard",
+   "file": "possible_answer/BFCL_v3_live_parallel.json",
+   "rows": 16,
+   "readable": 0
+  },
+  {
+   "id": "gorilla-llm/Berkeley-Function-Calling-Leaderboard",
+   "file": "multi_turn_func_doc/message_api.json",
+   "rows": 10,
+   "readable": 0
+  },
+  {
+   "id": "gorilla-llm/Berkeley-Function-Calling-Leaderboard",
+   "file": "multi_turn_func_doc/ticket_api.json",
+   "rows": 9,
+   "readable": 0
+  },
+  {
+   "id": "NousResearch/hermes-function-calling-v1",
+   "file": "json-mode-singleturn.json",
+   "rows": 1241,
+   "readable": 0
+  },
+  {
+   "id": "NousResearch/hermes-function-calling-v1",
+   "file": "json-mode-agentic.json",
+   "rows": 1342,
+   "readable": 0
+  },
+  {
+   "id": "NousResearch/hermes-function-calling-v1",
+   "file": "func-calling-singleturn.json",
+   "rows": 1893,
+   "readable": 1090
+  },
+  {
+   "id": "glaiveai/glaive-function-calling-v2",
+   "file": "glaive-function-calling-v2.json",
+   "rows": 40000,
+   "readable": 13333
+  }
+ ],
+ "weakness": "tools"
+}
