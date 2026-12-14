@@ -100,7 +100,7 @@
 
   /* ---------------- downloads ---------------- */
   const PLATFORMS = [
-    { os: "windows", title: "ويندوز", needs: "ويندوز 10 أو 11 (64-بت). يُثبَّت لحسابك فقط بدون صلاحيات مدير.",
+    { os: "windows", title: "ويندوز", needs: "ويندوز 10 أو 11 بنظام 64 بت. يُثبَّت لحسابك فقط، بلا صلاحيات مدير",
       files: [["WONBA-Windows-x64-Setup.exe", "تحميل لويندوز", "مثبّت"], ["WONBA-Windows-x64.msi", "مثبّت MSI", "إذا فشل المثبّت العادي"],
               ["WONBA-Windows-x64.zip", "نسخة محمولة (zip)", "بدون تثبيت"]],
       tip: "البرنامج غير موقّع رقمياً بعد، فقد يظهر تنبيه Windows SmartScreen: اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال»",
@@ -109,9 +109,9 @@
         <p><b>ظهرت «Windows protected your PC» (SmartScreen):</b> اضغط «مزيد من المعلومات» ثم «تشغيل على أي حال». يظهر لأن البرنامج غير موقّع رقمياً بعد.</p>
         <p><b>قال Defender «تم العثور على تهديد»:</b> لا تشغّل الملف. افتح «أمان Windows» ← «سجل الحماية» وأرسل لنا اسم التهديد من <a href="https://github.com/s11901963-spec/wonba/issues" rel="noreferrer">هنا</a>. كل إصدار يُفحص بـ Microsoft Defender على ويندوز حقيقي قبل نشره.</p>
         <p><b>تأكد أن الملف هو نفسه المنشور:</b> في PowerShell اكتب <code dir="ltr">Get-FileHash .\WONBA-Windows-x64-Setup.exe</code> وقارن الناتج بالبصمة المكتوبة تحت زر التحميل (أو في ملف SHA256SUMS.txt بصفحة الإصدار).</p></details>` },
-    { os: "linux", title: "لينكس", needs: "أجهزة x86_64: Ubuntu 22.04 وأحدث، Debian 12، Fedora وأغلب التوزيعات.",
+    { os: "linux", title: "لينكس", needs: "أجهزة <bdi>x86_64</bdi>: <bdi>Ubuntu 22.04</bdi> وأحدث، و<bdi>Debian 12</bdi>، و<bdi>Fedora</bdi>، وأغلب التوزيعات",
       files: [["WONBA-Linux-x86_64.AppImage", "تحميل للينكس (AppImage)", "أي توزيعة"], ["WONBA-Linux-amd64.deb", "حزمة ‎.deb", "Ubuntu / Debian"], ["WONBA-Linux-x86_64.tar.gz", "أرشيف ‎.tar.gz", "يدوي"]],
-      tip: "ملف AppImage: اجعله قابلاً للتشغيل ثم شغّله<code class=\"cmd\">chmod +x WONBA-Linux-x86_64.AppImage && ./WONBA-Linux-x86_64.AppImage</code>حزمة ‎.deb: ثبّتها ثم اكتب wonba<code class=\"cmd\">sudo apt install ./WONBA-Linux-amd64.deb</code>" },
+      tip: "ملف <bdi>AppImage</bdi>: اجعله قابلاً للتشغيل ثم شغّله<code class=\"cmd\">chmod +x WONBA-Linux-x86_64.AppImage && ./WONBA-Linux-x86_64.AppImage</code>حزمة <bdi dir=\"ltr\">.deb</bdi>: ثبّتها ثم اكتب <bdi>wonba</bdi><code class=\"cmd\">sudo apt install ./WONBA-Linux-amd64.deb</code>" },
   ];
   const myOs = () => { const a = navigator.userAgent; return a.includes("Windows") ? "windows" : a.includes("Linux") && !a.includes("Android") ? "linux" : "other"; };
   const mb = (n) => Math.round(n / 1048576) + " م.ب";
