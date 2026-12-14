@@ -69,5 +69,30 @@
     "p": 1.0
    }
   ]
+ },
+ {
+  "day": "2026-12-14 18:07 UTC",
+  "level": "medium",
+  "limit": 4,
+  "minutes": 11.1,
+  "calls": 68,
+  "baseline": 95.8,
+  "suites": {
+   "screen": 75.0,
+   "tools": 100.0,
+   "reasoning": 100.0,
+   "coding": 100.0,
+   "planning": 100.0,
+   "memory": 100.0
+  },
+  "experiments": [
+   {
+    "candidate": "v2",
+    "kind": "agent",
+    "verdict": "maybe_better",
+    "delta": 4.2,
+    "p": 1.0
+   }
+  ]
  }
 ]
