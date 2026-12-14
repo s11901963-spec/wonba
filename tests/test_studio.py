@@ -402,6 +402,45 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(errors, [])
             b.close()
 
+    def test_a_script_file_that_moves_the_page_stays_in_the_project(self):
+        # found by the live check: admin.html loaded script.js, which sends a visitor who is not signed in to the sign-in
+        # page; the move in a script FILE (not inside the page) left the sandboxed frame for the studio's own address, so
+        # the check waited 9 seconds for nothing and the preview showed a page that is not part of the project
+        head = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t}</title></head><body data-page="{p}">'
+        index = head.format(t="Home", p="home") + '<h1>Home</h1><a id="adm" href="admin.html">admin</a><script src="script.js"></script></body></html>'
+        admin = head.format(t="Admin", p="admin") + '<h1>Admin</h1><button id="out">sign out</button><script src="script.js"></script></body></html>'
+        login = head.format(t="Sign in", p="login") + '<h1 id="h">Sign in to the shop</h1><script src="script.js"></script></body></html>'
+        script = ('const page = document.body.dataset.page;\n'
+                  'if (page === "admin" && !localStorage.getItem("user")) { setTimeout(() => { location.href = "login.html"; }, 50); }\n'
+                  'const out = document.getElementById("out");\n'
+                  'if (out) out.addEventListener("click", () => { localStorage.removeItem("user"); location.reload(); });\n')
+        files = {"index.html": index, "admin.html": admin, "login.html": login, "script.js": script}
+        build = "NAME: guard\nPLAN:\n- pages\n" + "".join(f"=== FILE: {n} ===\n{c}\n=== END ===\n" for n, c in files.items()) + "SUMMARY: done."
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1300, "height": 850})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(completion(build))))
+            pg = ctx.new_page()
+            errors = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_selector("#starters button")
+            # the check: every page settles, the moving one too, without waiting out the 9 seconds
+            found = pg.evaluate("async (f) => { const t = Date.now(); const out = await WONBA_STUDIO.doctor(f); return { ms: Date.now() - t, out: out.map((i) => i.en) }; }", files)
+            self.assertFalse([x for x in found["out"] if "did not finish loading" in x], found["out"])
+            self.assertLess(found["ms"], 8000)
+            # the preview: the move opens the project's own sign-in page
+            pg.fill("#prompt", "pages")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length >= 1 && !document.querySelector('#go').disabled", timeout=60000)
+            fr = pg.frame_locator("#preview")
+            fr.locator("#adm").click()
+            pg.wait_for_function("() => document.querySelector('#pageName').textContent === 'login.html'", timeout=10000)
+            fr.locator("#h").filter(has_text="Sign in to the shop").wait_for(timeout=10000)
+            self.assertEqual(errors, [])
+            b.close()
+
 
 if __name__ == "__main__":
     unittest.main()

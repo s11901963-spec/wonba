@@ -379,9 +379,10 @@
     // and moves (location.href = ..., location.replace(...)) go through __wonbaLoc, which the probe gives the page
     const LOC = (code) => code
       .replace(/(?<![\w$.])(?:(?:window|self|document)\.)?location(?:\.href)?\s*=(?!=)/g, (m) => (/^(?:var|let|const)\b/.test(m) ? m : "__wonbaLoc.href ="))
-      .replace(/(?<![\w$])(?:(?:window|self|document)\.)?location\.(assign|replace)\s*\(/g, (m, k) => `__wonbaLoc.${k}(`)
+      .replace(/(?<![\w$])(?:(?:window|self|document)\.)?location\.(assign|replace|reload)\s*\(/g, (m, k) => `__wonbaLoc.${k}(`)
       .replace(/(?<![\w$])(?:(?:window|self|document)\.)?location\.(search|origin|pathname|host|hostname|protocol|port|href)\b/g, (m, k) => "__wonbaLoc." + k);
-    html = html.replace(/(<script\b(?![^>]*\bsrc\s*=)[^>]*>)([\s\S]*?)(<\/script>)/gi, (all, open, code, close) =>
+    // every script that runs inside the page, its own and the project's files put inside above (data-src is not a src)
+    html = html.replace(/(<script\b(?![^>]*\ssrc\s*=)[^>]*>)([\s\S]*?)(<\/script>)/gi, (all, open, code, close) =>
       (/\btype\s*=\s*["']?(?!module\b|text\/javascript\b|application\/javascript\b)[\w/+-]+/i.test(open) ? all : open + LOC(code) + close));
     html = html.replace(/(\son[a-z]+\s*=\s*)("([^"]*)"|'([^']*)')/gi, (all, a, q, d, sq) => (d != null ? a + '"' + LOC(d) + '"' : a + "'" + LOC(sq) + "'"));
     const inj = `<script>window.__WONBA_CFG=${JSON.stringify(cfg).replace(/</g, "\\u003c")};\n${(PROBE || "").replace(/<\/script/gi, "<\\/script")}\n</script>`;
@@ -512,8 +513,11 @@
       f.setAttribute("sandbox", "allow-scripts");
       f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
       f.style.cssText = `position:fixed;left:-12000px;top:0;width:${cfg.width || 390}px;height:820px;border:0;pointer-events:none`;
-      let done = false;
+      let done = false, loads = 0;
       const finish = (ready) => { if (done) return; done = true; clearTimeout(timer); removeEventListener("message", on); testServers.delete(f.contentWindow); f.remove(); resolve({ page, errs, ready }); };
+      // a sandboxed frame has no navigate event to stop a move: if the page still left for another address, its run
+      // ends there with what it found (the probe went with the page, so waiting for it would only report a slow page)
+      f.addEventListener("load", () => { if (++loads > 1) finish({ moved: true }); });
       const on = (e) => { if (e.source !== f.contentWindow) return; const m = e.data || {}; if (m.__wonba !== 1) return; if (m.t === "err") errs.push(m); else if (m.t === "ready") finish(m); };
       addEventListener("message", on);
       const timer = setTimeout(() => finish(null), cfg.timeout || 9000);
@@ -551,7 +555,7 @@
         out.push({ lvl: "e", ar: `${page}${on}: ${e.msg}`, en: `${page}: JavaScript error${e.on ? ` when clicking "${e.on}"` : ""}: ${e.msg}` });
       }
       if (!r.ready) out.push({ lvl: "w", ar: `${page}: ما اكتمل تحميلها خلال 9 ثوانٍ`, en: `${page} did not finish loading within 9 seconds (an endless loop or a very heavy start?)` });
-      else {
+      else if (!r.ready.moved) {
         if (r.ready.sw > r.ready.iw + 4) out.push({ lvl: "w", fix: true, ar: `${page}: أعرض من شاشة الجوال (${r.ready.sw}px على ${r.ready.iw}px)`, en: `${page} is wider than a ${r.ready.iw}px phone screen (${r.ready.sw}px, sideways scrolling). Too wide: ${(r.ready.wide || []).join("; ") || "unknown"}` });
         if (r.ready.text < 5 && r.ready.media === 0) out.push({ lvl: "e", ar: `${page}: الصفحة تظهر فاضية`, en: `${page} shows an empty page (no text and no graphics)` });
       }

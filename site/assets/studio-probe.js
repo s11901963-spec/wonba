@@ -217,7 +217,8 @@
     get search() { return cfg.query || ""; },
     set search(v) { go({ page: cfg.page || "index.html", search: v ? (String(v).charAt(0) === "?" ? String(v) : "?" + v) : "" }); },
     set href(v) { moveTo(v); },
-    assign: function (v) { moveTo(v); }, replace: function (v) { moveTo(v); }, reload: function () { location.reload(); },
+    assign: function (v) { moveTo(v); }, replace: function (v) { moveTo(v); },
+    reload: function () { if (!cfg.test) location.reload(); },     // in the self-test the page stays as it is
     toString: function () { return this.href; },
   };
 
