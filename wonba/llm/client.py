@@ -61,6 +61,66 @@ def is_loopback(url: str) -> bool:
         return False
 
 
+# ------------------------------------------------------------------ a failed call, said plainly
+_HTTP_FAIL = re.compile(r"^HTTP (\d{3}) from (\S+): ?(.*)$", re.S)
+_NO_REACH = re.compile(r"^cannot reach (\S+): (.*)$", re.S)
+
+
+def _service_said(detail: str) -> str:
+    """The message a service put in its error reply ({"error": {"message": ...}} or {"error": "..."}), if any."""
+    try:
+        d = json.loads(detail)
+    except ValueError:
+        return ""
+    e = d.get("error") if isinstance(d, dict) else None
+    if isinstance(e, dict):
+        e = e.get("message")
+    return e.strip()[:300] if isinstance(e, str) else ""
+
+
+def explain_error(err, ar: bool = False) -> str:
+    """What happened when a model could not answer, and what the person can do, in their language.
+    The technical text (addresses, raw replies) is for the log, not for this message."""
+    text = str(err)
+    m = _HTTP_FAIL.match(text)
+    if m:
+        code, local, said = int(m.group(1)), is_loopback(m.group(2)), _service_said(m.group(3).strip())
+        if said and (code == 429 or code >= 500 or not local):
+            return said
+        if code in (401, 403):
+            return ("رفضت خدمة النموذج المفتاح (غير صحيح أو بلا صلاحية لهذا النموذج). حدّثه من صفحة النماذج." if ar else
+                    "The model service refused the key (wrong, or not allowed for this model). Update it on the models page.")
+        if code == 402:
+            return ("انتهى الرصيد لدى مزوّد النموذج. اشحن الحساب أو اختر مستوى آخر من صفحة النماذج." if ar else
+                    "The model provider says the credit has run out. Top it up, or pick another level on the models page.")
+        if code == 404:
+            return ("النموذج المطلوب غير موجود لدى الخدمة (ربما تغيّر اسمه). اختر نموذجاً آخر من صفحة النماذج." if ar else
+                    "The service does not have this model (its name may have changed). Pick another one on the models page.")
+        if code == 429:
+            return ("خدمة النموذج مشغولة أو وصلت للحد المسموح. انتظر قليلاً ثم حاول مرة ثانية." if ar else
+                    "The model service is busy or at its limit. Wait a little and try again.")
+        if code >= 500:
+            return (f"خدمة النموذج لا تستجيب الآن (خطأ {code}). حاول بعد قليل." if ar else
+                    f"The model service is not answering right now (error {code}). Try again shortly.")
+        return (f"تعذّر الحصول على رد من النموذج (خطأ {code}). {said}".strip() if ar else
+                f"The model could not answer (error {code}). {said}".strip())
+    m = _NO_REACH.match(text)
+    if m:
+        if is_loopback(m.group(1)):
+            return ("النموذج المحلي على جهازك لا يعمل الآن (Ollama أو llama-server غير مشغّل). شغّله، أو اختر مستوى "
+                    "من سيرفر WONBA في صفحة النماذج." if ar else
+                    "The model on this computer is not running (Ollama or llama-server). Start it, or pick a WONBA "
+                    "server level on the models page.")
+        return ("تعذّر الوصول إلى خدمة النموذج. تأكد من اتصال الإنترنت ثم حاول مرة ثانية." if ar else
+                "Could not reach the model service. Check the internet connection and try again.")
+    if text.startswith("no local model configured"):
+        return ("لا يوجد نموذج جاهز للعمل. شغّل Ollama أو llama-server على جهازك، أو اختر مستوى من سيرفر WONBA في "
+                "صفحة النماذج." if ar else
+                "No model is ready. Start Ollama or llama-server on this computer, or pick a WONBA server level on "
+                "the models page.")
+    return (f"تعذّر الحصول على رد من النموذج: {text[:300]}" if ar else f"The model could not answer: {text[:300]}")
+
+
 _NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 _DEFAULT = urllib.request.build_opener()
 

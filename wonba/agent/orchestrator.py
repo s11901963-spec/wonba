@@ -387,7 +387,9 @@ class Orchestrator:
                 if alt is not None:
                     llm = alt
                     continue
-                return self._finalize(task, "failed", f"local model error: {e}")
+                from ..llm.client import explain_error
+                app.audit.record("model_error", task_id=tid, error=str(e)[:500])
+                return self._finalize(task, "failed", explain_error(e, ar=ar))
             if app.stop.stopped:
                 return self._finalize(task, "stopped", res.content or final)
             if res.tool_calls:
