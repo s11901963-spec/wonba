@@ -69,12 +69,12 @@
   {
     const s = el("section"); s.id = "browser";
     s.innerHTML = `<div class="sh-page"><h2>التحكم بالمتصفح</h2>
-      <p>إضافة WONBA تفتح لوحة جانبية في Chrome أو Edge: تقرأ الصفحة المفتوحة، وتضغط وتكتب فيها بطلبك. الإرسال والدفع والحذف تسألك قبلها، وكلمات المرور ما تلمسها.</p>
+      <p>إضافة WONBA تفتح لوحة جانبية في Chrome أو Edge: تقرأ الصفحة المفتوحة، وتضغط وتكتب فيها بطلبك. تسألك قبل الإرسال والدفع والحذف، ولا تلمس كلمات المرور.</p>
       <p><a class="sh-btn pri" href="wonba-extension.zip" download>${icon("download")}تحميل الإضافة (zip)</a></p>
-      <ol class="sh-steps"><li>فك الضغط في مجلد.</li><li>افتح <code>chrome://extensions</code> (أو <code>edge://extensions</code>) وفعّل «وضع المطور».</li>
-      <li>اضغط «تحميل إضافة غير مضغوطة» واختر المجلد.</li><li>افتح أي موقع واضغط أيقونة WONBA.</li></ol>
-      <p class="sh-note">نسخة تجريبية: تعمل على Chrome وEdge 114 وأحدث، وما زالت تُختبر على مواقع أكثر.</p>
-      <p class="sh-note">للتحكم بالشاشة والبرامج كلها: قسم «الشاشة» مع تطبيق WONBA على جهازك.</p></div>`;
+      <ol class="sh-steps"><li>فك الضغط في مجلد</li><li>افتح <code>chrome://extensions</code> (أو <code>edge://extensions</code>) وفعّل «وضع المطوّر»</li>
+      <li>اضغط «تحميل إضافة غير مضغوطة» واختر المجلد</li><li>افتح أي موقع واضغط أيقونة WONBA</li></ol>
+      <p class="sh-note">نسخة تجريبية تعمل على Chrome وEdge من الإصدار 114، وما زالت تُختبر على مواقع أكثر.</p>
+      <p class="sh-note">للتحكم بالشاشة وكل البرامج: قسم «الشاشة» مع تطبيق WONBA على جهازك.</p></div>`;
     main.append(s);
   }
   /* settings: language, look, the home page and the owner's tools. The buttons come from the conversation's script (one
