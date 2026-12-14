@@ -85,7 +85,7 @@ class StudioFullStackTests(unittest.TestCase):
             self.assertIn("a bug on purpose", problems)
             self.assertRegex(problems, r"server/api\.js:\d+:\d+")                     # the line in the app's own file
             self.assertIn("app.js calls GET /api/categories, but the server has no such route", problems)
-            self.assertEqual(pg.locator("#health").inner_text().strip(), "✓ الفحص سليم")
+            self.assertEqual(pg.locator("#health").inner_text().strip(), "مفحوص · سليم")
             pg.wait_for_function("() => document.querySelector('#srvPill').textContent.includes('يعمل')", timeout=20000)
 
             # the shop in the preview: products from the database, the first account is the admin, an order is saved

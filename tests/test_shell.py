@@ -41,17 +41,20 @@ class ShellTests(unittest.TestCase):
             errors = []
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(self.base + "app.html", wait_until="domcontentloaded")
-            pg.wait_for_selector(".rail button")
-            self.assertEqual([x.strip() for x in pg.locator(".rail button b").all_inner_texts()], ["المحادثة", "البناء", "التحكم", "العقل", "حسابي"])
+            pg.wait_for_selector(".rail .row")
+            self.assertEqual([x.strip() for x in pg.locator(".rail .sec-name").all_inner_texts()], ["المحادثة", "البناء", "التحكم", "العقل", "حسابي"])
             self.assertTrue(pg.url.endswith("#chat/chat"))
-            self.assertEqual(pg.locator(".parts button").count(), 3)
+            self.assertEqual(pg.locator(".rail .row").count(), 17)
+            self.assertEqual(pg.locator(".rail .row.on").inner_text().strip(), "المحادثة")
+            self.assertEqual(pg.locator(".rail .row.on svg.wi").count(), 1)                 # line icons, no emoji
             self.assertTrue(pg.locator("#chat").is_visible())
             self.assertFalse(pg.locator("#menuBtn").is_visible())                       # the old menu is gone: everything is on the rail
             rail = pg.locator(".rail").bounding_box()
-            self.assertGreater(rail["x"], 1200)                                          # right-to-left: the rail is on the right
+            self.assertGreaterEqual(rail["x"] + rail["width"], 1360)                     # right-to-left: the side bar is on the right
+            self.assertLessEqual(rail["width"], 280)
 
             # building: the studio is a part, without the site's header, and it works there
-            pg.click(".rail button[data-g=build]")
+            pg.click(".rail .row[data-p='build/studio']")
             pg.wait_for_function("() => location.hash === '#build/studio'")
             studio = pg.frame_locator("#studio iframe")
             studio.locator("#starters button").first.wait_for(timeout=15000)
@@ -62,27 +65,26 @@ class ShellTests(unittest.TestCase):
             studio.locator("a[href='evolution.html']").click()
             pg.wait_for_function("() => location.hash === '#mind/evo'", timeout=10000)
             pg.frame_locator("#evo iframe").locator("#kScore").wait_for(timeout=10000)
-            self.assertEqual(pg.locator(".parts button.on").inner_text().strip(), "التطور اليومي")
+            self.assertEqual(pg.locator(".rail .row.on").inner_text().strip(), "سجل التطور")
 
             # every part of every group opens
             for g, parts in (("chat", ["chat", "chats", "tpls"]), ("build", ["studio", "files", "prev"]), ("control", ["screen", "browser", "term"]),
                              ("mind", ["models", "skills", "evo", "mind", "log"]), ("me", ["acct", "dl", "settings"])):
-                pg.click(f".rail button[data-g={g}]")
                 for i, part in enumerate(parts):
-                    pg.locator(".parts button").nth(i).click()
+                    pg.click(f".rail .row[data-p='{g}/{part}']")
                     pg.wait_for_function(f"() => location.hash === '#{g}/{part}'")
                     self.assertTrue(pg.locator(f"main > section#{part}").is_visible(), part)
             # the account part: signed out it is the sign-in form, and its link to sign up stays in the part
-            pg.click(".rail button[data-g=me]"); pg.locator(".parts button").nth(0).click()
+            pg.click(".rail .row[data-p='me/acct']")
             acct = pg.frame_locator("#acct iframe")
             acct.locator("form[data-auth=login]").wait_for(timeout=10000)
             acct.locator("a[href='signup.html']").click()
             acct.locator("form[data-auth=signup]").wait_for(timeout=10000)
             # settings hold the buttons of the old menu
-            pg.locator(".parts button").nth(2).click()
+            pg.click(".rail .row[data-p='me/settings']")
             self.assertGreaterEqual(pg.locator("#shSet button").count(), 3)
             # the browser part offers the real extension file
-            pg.click(".rail button[data-g=control]"); pg.locator(".parts button").nth(1).click()
+            pg.click(".rail .row[data-p='control/browser']")
             self.assertTrue((SITE / pg.locator("#browser a[download]").get_attribute("href")).is_file())
 
             # the address opens the same part again, and the app remembers the last part
@@ -100,20 +102,21 @@ class ShellTests(unittest.TestCase):
             errors = []
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(self.base + "app.html#chat/chat", wait_until="domcontentloaded")
-            pg.wait_for_selector(".rail button")
+            pg.wait_for_selector(".rail .row")
             # an html block as the conversation shows it, with its buttons
             html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مخبز</title></head><body><h1>مخبز الحي</h1></body></html>'
             pg.evaluate("""(html) => { const d = document.createElement('div'); d.className = 'md-code'; d.dataset.lang = 'html';
-              d.innerHTML = '<div class="md-bar"><span>html</span><span class="md-acts"><button type="button" class="md-studio">🏗️ كمّله في الاستوديو</button></span></div><pre><code></code></pre>';
+              d.innerHTML = '<div class="md-bar"><span>html</span><span class="md-acts"><button type="button" class="md-studio">كمّله في الاستوديو</button></span></div><pre><code></code></pre>';
               d.querySelector('code').textContent = html; document.querySelector('#msgs').append(d); }""", html)
             pg.locator(".md-studio").first.click()
             pg.wait_for_function("() => location.hash === '#build/studio'")
+            pg.wait_for_function("() => { const f = document.querySelector('#studio iframe'); try { return !!(f && f.contentWindow.WONBA_STUDIO); } catch (e) { return false; } }", timeout=15000)
             studio = [f for f in pg.frames if "build.html" in f.url][0]
             studio.wait_for_function("() => window.WONBA_STUDIO && WONBA_STUDIO.project.files['index.html'] && WONBA_STUDIO.project.files['index.html'].includes('مخبز الحي')", timeout=15000)
             self.assertEqual(studio.evaluate("() => WONBA_STUDIO.project.versions[0].label"), "من المحادثة")
             pg.frame_locator("#studio iframe").frame_locator("#preview").locator("h1").filter(has_text="مخبز الحي").wait_for(timeout=10000)
             # the suggestion "make a website" goes to the studio with the request in its box
-            pg.click(".rail button[data-g=chat]")
+            pg.click(".rail .row[data-p='chat/chat']")
             calls = []
             ctx.route("http://127.0.0.1:8787/api/chat", lambda r: (calls.append(r.request.post_data), r.abort()))
             pg.locator('#quick button[data-qk="q1p"]').click()
@@ -152,9 +155,11 @@ class ShellTests(unittest.TestCase):
             b, ctx = self.browser(pw, viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True)
             pg = ctx.new_page()
             pg.goto(self.base + "app.html#build/studio", wait_until="domcontentloaded")
-            pg.wait_for_selector(".rail button")
-            box = pg.locator(".rail").bounding_box()
+            pg.wait_for_selector(".rail .bar button")
+            box = pg.locator(".rail .bar").bounding_box()
             self.assertGreater(box["y"], 700)
+            self.assertEqual(pg.locator(".rail .bar button").count(), 5)
+            self.assertEqual(pg.locator(".parts button").count(), 3)                    # the parts of the group as tabs
             self.assertLessEqual(box["width"], 390)
             head = pg.locator("header").bounding_box()
             self.assertLess(head["height"], 80)                                         # one line: the buttons fit a phone

@@ -77,18 +77,17 @@
     const page = location.pathname.split("/").pop() || "index.html";
     const link = (href, text, cls = "") => `<a href="${href}" class="${cls}${page === href ? " on" : ""}">${text}</a>`;
     const html = `
-      <div class="topbar"><a href="app.html#me/dl">⬇ حمّل تطبيق WONBA لويندوز ولينكس ←</a></div>
       <header class="site"><div class="wrap">
-        <a class="brand" href="index.html"><img src="assets/icon.png" alt="">WONBA</a>
+        <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 7.5 18 12 9 16.5 18 21 6"/></svg>WONBA</a>
         <nav class="links" id="navLinks">
-          ${link("app.html#me/dl", "⬇ التحميل", "dl")}
-          ${link("app.html#chat/chat", "💬 المساعد")}
-          ${link("app.html#build/studio", "🏗️ الاستوديو")}
-          ${link("app.html#mind/evo", "🧠 التطور")}
+          ${link("app.html#chat/chat", "المساعد")}
+          ${link("app.html#build/studio", "الاستوديو")}
+          ${link("app.html#mind/evo", "سجل التطور")}
+          ${link("app.html#me/dl", "التحميل")}
           ${signed ? link("app.html#me/acct", "حسابي") : link("app.html#me/acct", "تسجيل الدخول") + link("app.html#me/signup", "إنشاء حساب")}
         </nav>
         <a class="btn primary start" href="app.html">ابدأ الآن</a>
-        <button class="btn menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false">☰</button>
+        <button class="btn menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false"><svg class="wi" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
       </div></header>`;
     const host = $("#site-header");
     if (host) host.outerHTML = html;

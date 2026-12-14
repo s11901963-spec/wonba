@@ -142,7 +142,7 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(len(p["versions"]), 2)
             self.assertIn("max-width:100%", p["files"]["style.css"])
             self.assertIn("if (m) m.textContent", p["files"]["script.js"])
-            self.assertEqual(pg.locator("#health").inner_text().strip(), "✓ الفحص سليم")
+            self.assertEqual(pg.locator("#health").inner_text().strip(), "مفحوص · سليم")
             # the only error so far is the built site's own click bug (inside the check's frame), which is now fixed
             self.assertEqual(set(errors), {"Cannot set properties of null (setting 'textContent')"})
             errors.clear()

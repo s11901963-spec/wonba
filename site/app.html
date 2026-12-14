@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WONBA</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c0a1d"><link rel="apple-touch-icon" href="assets/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
 <style>
 /* VOICE: a premium control console. IDEA: a mission-control panel with one red stop lever.
 PICTURE: live chat + real terminal side by side on wide screens. COLOUR: deep purple #5b21b6 + electric blue #2563eb on night ink.
-TYPE: IBM Plex Sans Arabic + Geist Mono. LAYOUT: header, tabs, working pane, sticky composer; two panes >= 1100px. */
+TYPE: IBM Plex Sans Arabic + IBM Plex Mono. The colours, type and depth now come from assets/tokens.css (quiet graphite,
+one lamp accent, hairlines): the design pass follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
 :root{color-scheme:dark;--bg:#0c0a1d;--panel:#15122e;--panel2:#1f1a45;--ink:#eeeaff;--mute:#a7a1cf;--line:#2c2660;--pri:#5b21b6;--blu:#2563eb;--acc:#2563eb;--ok:#22c55e;--bad:#f05252;--stop:#dc2626;--warn:#f59e0b;--glow:#5b21b633}
 :root[data-theme=light]{color-scheme:light;--bg:#f5f3fc;--panel:#ffffff;--panel2:#efeafd;--ink:#16122b;--mute:#5d5878;--line:#dcd6f2;--ok:#15803d;--bad:#c81e1e;--glow:#5b21b61a}
 :root[data-theme=dark]{color-scheme:dark}
@@ -42,15 +43,15 @@ section{position:absolute;inset:0;overflow:auto;padding:12px max(3vw,12px);displ
 section.sel{display:block}
 </style>
 <header>
-<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="12" fill="url(#wg)"/><path d="M10 15l6.5 19 7.5-14 7.5 14 6.5-19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg class="logo mark" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 7.5 18 12 9 16.5 18 21 6"/></svg>
 <a class="home-link" href="index.html"><h1>WONBA</h1></a>
-<a class="dl-link" href="download.html">⬇ تحميل</a>
+<a class="dl-link" href="download.html">تحميل</a>
 <span class="chip" id="modeChip">…</span>
 <span class="chip" id="brainChip">…</span>
 <select id="mPick" title="النموذج"></select>
 <span class="hsp"></span>
 <button id="menuBtn" class="icon" title="القائمة">☰</button>
-<button id="stop" title="Ctrl+Shift+X" data-i18n="stop">■ إيقاف طارئ</button>
+<button id="stop" title="Ctrl+Shift+X" data-i18n="stop">إيقاف طارئ</button>
 </header>
 <style>
 /* simple mode: one calm chat like a chat assistant; tools live behind the menu */
@@ -81,7 +82,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 </style>
 <div id="banner"></div>
 <nav id="tabs"><button id="langBtn" class="icon" title="Language / اللغة">EN</button><button id="themeBtn" class="icon" title="Theme / المظهر">◐</button>
-<button data-t="chats">💬 المحادثات</button><button data-t="mind">🧠 العقل</button><button data-t="tpls">📄 القوالب</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="screen">🖥 الشاشة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
+<button data-t="chats">المحادثات</button><button data-t="mind">العقل</button><button data-t="tpls">القوالب</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="screen">🖥 الشاشة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
 <button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button>
 </nav>
 <main>
@@ -102,11 +103,11 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <section id="chat" class="sel">
 <div id="msgs"></div>
 <div id="quick">
-<button data-q="أنشئ موقع مطعم بسيط وجميل باسم restaurant" data-i18n="q1" data-qk="q1p">🌐 أنشئ موقعاً</button>
-<button data-q="اعرض الملفات" data-i18n="q2" data-qk="q2p">📁 اعرض الملفات</button>
-<button data-q="أنشئ ملف notes.txt فيه مرحبا من WONBA" data-i18n="q3" data-qk="q3p">📝 أنشئ ملفاً</button>
-<button data-q="معلومات الجهاز" data-i18n="q4" data-qk="q4p">💻 معلومات الجهاز</button>
-<button data-q="/help" data-i18n="q5">❔ الأوامر</button>
+<button data-q="أنشئ موقع مطعم بسيط وجميل باسم restaurant" data-i18n="q1" data-qk="q1p">أنشئ موقعاً</button>
+<button data-q="اعرض الملفات" data-i18n="q2" data-qk="q2p">اعرض الملفات</button>
+<button data-q="أنشئ ملف notes.txt فيه مرحبا من WONBA" data-i18n="q3" data-qk="q3p">أنشئ ملفاً</button>
+<button data-q="معلومات الجهاز" data-i18n="q4" data-qk="q4p">معلومات الجهاز</button>
+<button data-q="/help" data-i18n="q5">الأوامر</button>
 </div>
 <form id="composer"><textarea id="inp" rows="1" data-i18n-ph="inpPh" placeholder="اكتب ما تريد تنفيذه… مثال: أنشئ ملف todo.txt فيه قائمة مهامي"></textarea><button id="send" data-i18n="send">تنفيذ</button></form>
 </section>
@@ -129,7 +130,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 #editor{width:100%;min-height:260px;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:14px/1.5 "Geist Mono",monospace;direction:ltr}
 </style>
 <section id="files">
-<div class="bar"><button id="up" data-i18n="up">⬆ أعلى</button><button id="refresh" data-i18n="refresh">تحديث</button><button id="undo" data-i18n="undo">↶ تراجع عن آخر تغيير</button><span id="crumb" class="mono"></span></div>
+<div class="bar"><button id="up" data-i18n="up">أعلى</button><button id="refresh" data-i18n="refresh">تحديث</button><button id="undo" data-i18n="undo">↶ تراجع عن آخر تغيير</button><span id="crumb" class="mono"></span></div>
 <ul class="fl" id="flist"></ul>
 <div id="edWrap" hidden>
 <div class="bar" style="margin-top:12px"><strong id="edName" class="mono"></strong><button id="save" data-i18n="save">حفظ</button><button id="del" class="no" data-i18n="del">حذف</button><button id="pv" data-i18n="pv">معاينة</button><button id="openOs" data-i18n="openOs">فتح في الجهاز</button></div>
@@ -162,7 +163,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 #skList li{display:block;cursor:default}#skList .row{margin-top:8px}#skForm{display:grid;gap:10px;margin-top:14px}#skForm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 #skForm input,#skForm textarea{min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}#skForm textarea{min-height:160px}</style>
 <section id="skills">
-<div class="bar"><strong data-i18n="tabSkills">المهارات</strong><span id="skInfo" style="font-size:14px;color:var(--mute)"></span><button id="skNew" data-i18n="skNew">+ مهارة جديدة</button><button id="skUp">⬆ رفع مهارات (ملفات SKILL.md أو zip، وتقدر تختار أكثر من 100 دفعة وحدة)</button><input id="skFile" type="file" accept=".md,.zip,.skill,.json" multiple hidden></div>
+<div class="bar"><strong data-i18n="tabSkills">المهارات</strong><span id="skInfo" style="font-size:14px;color:var(--mute)"></span><button id="skNew" data-i18n="skNew">+ مهارة جديدة</button><button id="skUp">رفع مهارات (ملفات SKILL.md أو zip، وتقدر تختار أكثر من 100 دفعة وحدة)</button><input id="skFile" type="file" accept=".md,.zip,.skill,.json" multiple hidden></div>
 <p class="hint" data-i18n="skHint">عندما تطلب مهمة من مجال معروف (Word، PDF، قواعد بيانات، Python، React، تحليل بيانات، المتصفح، API، تطبيقات سطح المكتب والجوال، العروض، المواقع، Excel) يضيف WONBA المهارة المناسبة تلقائياً ويستخدم تعليماتها. يستطيع النموذج أيضاً حفظ مهارة جديدة بنفسه. المهارات هنا تعليمات فقط، ولا تشغّل كوداً من تلقاء نفسها.</p>
 <ul class="fl" id="skList"></ul>
 <form id="skForm" hidden>
@@ -201,7 +202,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 .nb-hint{color:#8b949e;font-size:12px}
 </style>
 <div class="nb-wrap"><canvas id="nbCanvas"></canvas>
-<div class="nb-hud"><h3>🧠 عقل WONBA</h3><div id="nbStats"></div><div class="nb-hint">اسحب للتدوير · العجلة أو إصبعين للتقريب · كل نقطة أداة أو مهارة حقيقية وتضيء لما تشتغل</div><div id="nbHover"></div><ul id="nbAct"></ul></div></div>
+<div class="nb-hud"><h3>عقل WONBA</h3><div id="nbStats"></div><div class="nb-hint">اسحب للتدوير · العجلة أو إصبعين للتقريب · كل نقطة أداة أو مهارة حقيقية وتضيء لما تشتغل</div><div id="nbHover"></div><ul id="nbAct"></ul></div></div>
 </section>
 <section id="tpls">
 <style>
@@ -213,15 +214,15 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 .tp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tp small{color:var(--mute)}
 .tp .row button{min-height:32px;padding:2px 10px;font-size:13px}
 </style>
-<div class="bar"><strong>📄 القوالب</strong><button id="tpUp" class="yes">⬆ رفع قوالب (PDF أو Word أو HTML)</button><input id="tpFile" type="file" accept=".pdf,.docx,.html,.htm,.txt,.md" multiple hidden></div>
+<div class="bar"><strong>القوالب</strong><button id="tpUp" class="yes">رفع قوالب (PDF أو Word أو HTML)</button><input id="tpFile" type="file" accept=".pdf,.docx,.html,.htm,.txt,.md" multiple hidden></div>
 <p class="hint">ارفع قالب (عرض سعر، فاتورة، عقد، سيرة ذاتية…) وبعدين قل مثلاً: «سوّ عرض سعر لعميل اسمه أحمد على قالب عرض السعر». الذكاء يقرأ القالب ويطلع لك ملف PDF جاهز للتحميل.</p>
 <div id="tpList"></div>
 </section>
 <section id="screen">
-<div class="bar"><b>التحكم بالشاشة</b> <span id="scNote" style="color:var(--mute)">يحتاج تطبيق WONBA على جهازك: شغّله ثم اضغط «🔌 ربط بجهازي» فوق</span></div>
+<div class="bar"><b>التحكم بالشاشة</b> <span id="scNote" style="color:var(--mute)">يحتاج تطبيق WONBA على جهازك: شغّله ثم اضغط «ربط بجهازي» فوق</span></div>
 <div class="bar"><input id="scGoal" placeholder="وش تبغى WONBA يسوي على شاشتك؟ مثال: افتح الحاسبة واحسب 25*4" style="flex:1;min-width:220px;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:inherit">
 <select id="scMode" title="الوضع"><option value="supervised">بإشراف (يسأل عن الحساس)</option><option value="assist">مساعد (يسألك كل خطوة)</option></select>
-<button id="scGo" class="yes">▶ ابدأ</button><button id="scPause">⏸</button><button id="scResume">▶▶</button><button id="scStop" class="no">■ إيقاف</button></div>
+<button id="scGo" class="yes">ابدأ</button><button id="scPause">إيقاف مؤقت</button><button id="scResume">استئناف</button><button id="scStop" class="no">إيقاف</button></div>
 <div id="scStatus" style="margin:8px 0"></div><div id="scSteps"></div>
 </section>
 <section id="log">
@@ -237,6 +238,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <link rel="stylesheet" href="assets/visual.css">
 <script src="assets/visual.js"></script>
 <script src="wonba-owner-models.js" defer></script>
+<script src="assets/icons.js"></script>
 <script src="wonba-app.js"></script>
 <link rel="stylesheet" href="assets/shell.css">
 <script src="assets/shell.js"></script>

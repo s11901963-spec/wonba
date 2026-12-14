@@ -45,11 +45,11 @@
     "- A static site: HTML, CSS and plain JavaScript. index.html is the home page; shared styles in style.css and scripts in script.js; more pages (about.html, ...) share one navigation. Classic scripts only: no ES module imports between files, no npm, no build step.",
     "- Libraries only when they really help (charts, 3D, maps), from https://cdn.jsdelivr.net or https://cdnjs.cloudflare.com with a pinned version. Google Fonts are fine.",
     "- No images from other sites and no placeholder services (via.placeholder.com, placehold.co, picsum.photos and the like): use inline SVG, CSS gradients and shapes, or emoji. When an item (a product, a dish, a person) has no picture, draw one from its data: a CSS gradient or small inline SVG with an emoji or its first letter. No lorem ipsum: write real, fitting text. Sample data must look like sample data; never invent real phone numbers, addresses, prices of real companies or reviews presented as real.",
-    "- Arabic content: <html lang=\"ar\" dir=\"rtl\">, an Arabic-friendly font (for example IBM Plex Sans Arabic, Tajawal or Cairo), right-to-left layout.",
+    "- Arabic content: <html lang=\"ar\" dir=\"rtl\">, right-to-left layout with logical properties (margin-inline-start, text-align:start), a family drawn for Arabic chosen for the character (IBM Plex Sans Arabic for precise and calm, Noto Sans Arabic for neutral, Readex Pro for warm and friendly), letter-spacing 0 on Arabic, line-height 1.6 to 1.8 for body text, one digit system, Arabic punctuation (، ؟).",
     "- Every page: <meta charset=\"utf-8\">, <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">, a <title>, and a responsive layout that fits a 375px wide phone with no sideways scrolling (flex-wrap, grid with minmax, max-width:100%, no fixed widths wider than the screen).",
     "- Keep the code compact and complete: build repeated items (cards, menu rows, products) from a JavaScript array instead of repeating HTML, never repeat CSS rules, and finish every file you start.",
     "- Make it real and complete: every button, link, tab and form works; forms validate and show a clear result; things the user adds or changes are saved in localStorage when that makes sense; no placeholder links (#), no TODOs, no unfinished features.",
-    "- Design: modern and polished. One consistent color palette, generous spacing, clear hierarchy, rounded corners, soft shadows, hover and focus states, smooth small transitions, good contrast, semantic HTML, alt text on images.",
+    "- Design (after unslop by Damir Sokolovsky, CC BY 4.0): first decide a direction from the product itself: who it is for, two concrete character words (never modern, clean, sleek or premium), and the world it belongs to (a cafe: warm wood and paper; a clinic: calm daylight). Quiet surfaces from one neutral ramp tinted slightly toward that world, three text colors (primary, secondary, muted) and ONE accent taken from the world, used rarely (the main button, the selection, one key figure). No purple-to-blue or other hue-to-hue gradients, no gradient text, no glows or colored shadows, no blurred color blobs, no emoji as icons or decoration (small inline SVG line icons, one size and stroke), no uppercase tracked labels; font weights 400 to 600; spacing on a 4px grid; radius 8 to 10 for controls and 12 to 16 for cards; hairline borders; one primary and at most one secondary action together. Put the richness in one or two moments that show the product (a drawn dish or product, a careful chart, the real result), and keep everything around them calm. Copy says what the thing does for whom: no greeting headlines, no exclamation marks, no hype words, short labels. Hover and focus states inside the palette; motion only to explain (no pulsing, floating or parallax).",
     "- JavaScript: run after the page has loaded (script at the end of body or DOMContentLoaded), check that elements exist before using them, handle empty input, and leave no errors in the console.",
     "- Never ask questions and never stop at a plan: choose sensible defaults and build it now.",
     "",
@@ -578,23 +578,23 @@
   function msgNode(t) {
     if (t.r === "u") {
       const d = el("div", "msg u", t.t);
-      if (t.pick) d.append(el("div", "pick", "🎯 " + t.pick.sel));
+      if (t.pick) d.append(el("div", "pick", t.pick.sel));
       return d;
     }
     if (t.r === "s") return el("div", "msg sys" + (t.bad ? " bad" : ""), t.t);
     const d = el("div", "msg a");
     if (t.plan && t.plan.length) { const ul = el("ul", "plan"); t.plan.forEach((x) => ul.append(el("li", "", x))); d.append(ul); }
-    d.append(el("div", "", (t.auto ? "🩺 " : "") + (t.sum || "تم.")));
+    d.append(el("div", "", t.sum || "تم"));
     if (t.files && t.files.length) d.append(fileChips(t.files));
     const meta = el("div", "meta");
     const vi = P.versions.findIndex((v) => v.id === t.ver);
     if (vi >= 0) {
-      const b = el("button", "", vi === P.cur ? "● النسخة الحالية" : "↺ ارجع لهذه النسخة");
+      const b = el("button", "", vi === P.cur ? "النسخة الحالية" : "ارجع لهذه النسخة");
       b.disabled = vi === P.cur;
       b.onclick = () => restore(vi);
       meta.append(b);
     }
-    for (const [v, txt] of [["up", "👍"], ["down", "👎"]]) {
+    for (const [v, txt] of [["up", "مفيد"], ["down", "غير مفيد"]]) {
       const b = el("button", t.fb === v ? "on" : "", txt);
       b.onclick = () => { t.fb = t.fb === v ? "" : v; save(); renderThread(); };
       meta.append(b);
@@ -676,7 +676,7 @@
           if (!a.changed.some((c) => c.p === f.path)) a.changed.push({ p: f.path, k: had && P.files[f.path] != null ? "edit" : "new" });
         }
         const still = redo.filter((p) => !res2.files.some((f) => f.path === p && !res2.cut.includes(p)));
-        if (still.length) note("⚠ ما اكتمل تعديل: " + still.join("، ") + ". اطلبه مرة ثانية بصياغة أقصر.", true);
+        if (still.length) note("ما اكتمل تعديل: " + still.join("، ") + ". اطلبه مرة ثانية بصياغة أقصر", true);
       }
       if (!a.changed.length) throw new Error("ما تغيّر شيء في الملفات. جرّب صياغة أوضح.");
       if (a.next[P.page] == null) P.page = "index.html";
@@ -686,8 +686,8 @@
       await checkAndFix(live);
       if (mobile()) showPane("stage");
     } catch (e) {
-      if (e.name === "AbortError") note("⏹ أوقفته.");
-      else note("✗ " + e.message, true);
+      if (e.name === "AbortError") note("أوقفته");
+      else note(e.message, true);
     } finally {
       live.done(); ctrl = null; setBusy(false); renderAll(); save(true);
     }
@@ -698,10 +698,10 @@
       const issues = await doctor(P.files);
       showHealth(issues);
       const todo = issues.filter((i) => i.lvl === "e" || i.fix);
-      if (!todo.length) { if (round) note("✓ أصلحت الملاحظات، والفحص الآن سليم."); return; }
-      if (round >= rounds || ctrl.signal.aborted) { note(`⚠ بقيت ${todo.length} ملاحظة بعد الإصلاح التلقائي (تحت المعاينة). اضغط «أصلحها» أو اطلب التعديل بكلامك.`); return; }
+      if (!todo.length) { if (round) note("أصلحت الملاحظات، والفحص الآن سليم"); return; }
+      if (round >= rounds || ctrl.signal.aborted) { note(`بقيت ${todo.length} ملاحظة بعد الإصلاح التلقائي (تحت المعاينة). اضغط «أصلحها» أو اطلب التعديل بكلامك.`); return; }
       const errs = todo.filter((i) => i.lvl === "e").length;
-      note(`🩺 الفحص لقى ${errs ? errs + " خطأ" : ""}${errs && todo.length > errs ? " و" : ""}${todo.length > errs ? todo.length - errs + " ملاحظة" : ""}، أصلحها بنفسي…`);
+      note(`الفحص لقى ${errs ? errs + " خطأ" : ""}${errs && todo.length > errs ? " و" : ""}${todo.length > errs ? todo.length - errs + " ملاحظة" : ""}، أصلحها بنفسي…`);
       live.set("يصلح…");
       if (!(await fixWith(todo, true))) return;
     }
@@ -730,7 +730,7 @@
     const live = liveStep("يصلح الملاحظات…");
     lvNow = $("#level").value;
     try { if (await fixWith(lastIssues, false)) await checkAndFix(live, 1); }
-    catch (e) { note(e.name === "AbortError" ? "⏹ أوقفته." : "✗ " + e.message, e.name !== "AbortError"); }
+    catch (e) { note(e.name === "AbortError" ? "أوقفته" : e.message, e.name !== "AbortError"); }
     finally { live.done(); ctrl = null; setBusy(false); renderAll(); save(true); }
   }
 
@@ -742,7 +742,7 @@
     if (!Object.keys(P.files).length) { h.hidden = true; $("#issues").hidden = true; return; }
     h.hidden = false;
     h.className = "health" + (e ? " bad" : w ? " warn" : "");
-    h.textContent = e ? `✗ ${e} خطأ${w ? ` · ${w} ملاحظة` : ""}` : w ? `⚠ ${w} ملاحظة` : "✓ الفحص سليم";
+    h.textContent = e ? `${e} خطأ${w ? ` · ${w} ملاحظة` : ""}` : w ? `${w} ملاحظة` : "مفحوص · سليم";
     renderIssues();
   }
   function renderIssues() {
@@ -750,13 +750,13 @@
     box.replaceChildren();
     if (!all.length || box.dataset.open !== "1") { box.hidden = true; return; }
     const ul = el("ul");
-    all.forEach((i) => ul.append(el("li", i.lvl === "e" ? "e" : "w", (i.lvl === "e" ? "✗ " : "⚠ ") + i.ar)));
-    const row = el("div", "row"), fix = el("button", "btn sm primary", "🩺 أصلحها"), close = el("button", "btn sm", "إخفاء");
+    all.forEach((i) => ul.append(el("li", i.lvl === "e" ? "e" : "w", i.ar)));
+    const row = el("div", "row"), fix = el("button", "btn sm primary", "أصلحها"), close = el("button", "btn sm", "إخفاء");
     fix.onclick = () => { lastIssues = all; fixNow(); };
     close.onclick = () => { box.dataset.open = "0"; renderIssues(); };
     row.append(fix, close); box.append(ul, row); box.hidden = false;
   }
-  function markBad() { if (!$("#health").classList.contains("bad")) { $("#health").hidden = false; $("#health").className = "health bad"; $("#health").textContent = "✗ خطأ في المعاينة"; } }
+  function markBad() { if (!$("#health").classList.contains("bad")) { $("#health").hidden = false; $("#health").className = "health bad"; $("#health").textContent = "خطأ في المعاينة"; } }
   $("#health").onclick = () => { const b = $("#issues"); b.dataset.open = b.dataset.open === "1" ? "0" : "1"; renderIssues(); };
   async function refreshHealth() { if (busy || !Object.keys(P.files).length) { showHealth([]); return; } showHealth(await doctor(P.files)); }
 
@@ -790,7 +790,7 @@
       setPicking(false);
       if (m.cancel) return;
       picked = { sel: m.sel, html: m.html, text: m.text, tag: m.tag, page: P.page };
-      $("#pickText").textContent = `🎯 ${m.tag}${m.text ? " «" + m.text + "»" : ""}`;
+      $("#pickText").textContent = `${m.tag}${m.text ? " «" + m.text + "»" : ""}`;
       $("#pickChip").hidden = false;
       if (mobile()) showPane("side");
       $("#prompt").focus();
@@ -872,7 +872,7 @@
     if (!on) { if (view === "srv") showView("prev"); return; }
     const st = live ? live.state : "stopped", pill = $("#srvPill");
     pill.className = "srvpill " + (st === "running" ? "run" : st === "failed" ? "bad" : "wait");
-    pill.textContent = st === "running" ? "🟢 الخادم يعمل" : st === "failed" ? "🔴 الخادم متوقف" : st === "starting" ? "🟡 يشغّل الخادم…" : "⚪ الخادم";
+    pill.textContent = st === "running" ? "الخادم يعمل" : st === "failed" ? "الخادم متوقف" : st === "starting" ? "يشغّل الخادم" : "الخادم";
     pill.title = st === "failed" ? live.error : "خادم التطبيق وقاعدة بياناته";
     if (view === "srv") renderServerView();
   }
@@ -889,14 +889,14 @@
     const box = $("#srvRows");
     if (!live) return;
     const r = await live.query(sql);
-    box.replaceChildren(r.error ? el("p", "err", "✗ " + r.error) : table(r.rows));
+    box.replaceChildren(r.error ? el("p", "err", r.error) : table(r.rows));
     if (r.more) box.append(el("p", "sub", "أول 200 صف فقط."));
   }
   async function renderServerView() {
     const st = live ? live.state : "stopped";
-    $("#srvState").textContent = st === "running" ? `🟢 يعمل · ${live.routes.length} مسار · البيانات ${kb(live.db)}` : st === "failed" ? "🔴 متوقف: " + live.error : st === "starting" ? "🟡 يشغّل…" : "⚪ متوقف";
+    $("#srvState").textContent = st === "running" ? `يعمل · ${live.routes.length} مسار · البيانات ${kb(live.db)}` : st === "failed" ? "متوقف: " + live.error : st === "starting" ? "يشغّل" : "متوقف";
     const rt = $("#srvRoutes"); rt.replaceChildren();
-    for (const r of live ? live.routes : []) { const sp = el("span"); sp.append(el("i", r.method, r.method), r.path + (r.role ? ` (${r.role})` : r.auth ? " (🔒)" : "")); rt.append(sp); }
+    for (const r of live ? live.routes : []) { const sp = el("span"); sp.append(el("i", r.method, r.method), r.path + (r.role ? ` (${r.role})` : r.auth ? " (signed in)" : "")); rt.append(sp); }
     renderLog();
     const tb = $("#srvTables"); tb.replaceChildren();
     if (st !== "running") return;
@@ -989,7 +989,7 @@
     const files = { ...P.files, [openPath]: $("#code").value };
     const v = commit(files, "manual", "تعديل يدوي", openPath);
     P.thread.push({ r: "a", sum: "حفظت تعديلك اليدوي.", files: [{ p: openPath, k: "edit" }], ver: v.id });
-    dirty = false; renderAll(); save(); refreshHealth(); toast("انحفظ ✓");
+    dirty = false; renderAll(); save(); refreshHealth(); toast("انحفظ");
   }
   $("#saveCode").onclick = saveCode;
   $("#addFile").onclick = () => {
@@ -1008,18 +1008,17 @@
   };
 
   /* ---------------- versions list ---------------- */
-  const KIND = { build: "🏗️", edit: "✎", fix: "🩺", manual: "⌨", restore: "↺" };
   function when(t) { const d = new Date(t); return d.toLocaleDateString("ar", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ar", { hour: "2-digit", minute: "2-digit" }); }
   function renderVersions() {
     const ol = $("#vers"); ol.replaceChildren();
     if (!P.versions.length) { ol.append(el("li", "", "لا توجد نسخ بعد.")); return; }
     P.versions.map((v, i) => [v, i]).reverse().forEach(([v, i]) => {
       const li = el("li", i === P.cur ? "cur" : "");
-      const top = el("div", "vt"); top.append(el("b", "", `${KIND[v.kind] || "•"} ${i + 1}. ${v.label}`), el("span", "", when(v.at) + " · " + Object.keys(v.files).length + " ملف"));
+      const top = el("div", "vt"); top.append(el("b", "", `${i + 1}. ${v.label}`), el("span", "", when(v.at) + " · " + Object.keys(v.files).length + " ملف"));
       li.append(top);
       if (v.prompt) li.append(el("div", "vp", v.prompt));
       const row = el("div", "vb");
-      const b = el("button", "btn sm", i === P.cur ? "النسخة الحالية" : "↺ استرجعها"); b.disabled = i === P.cur; b.onclick = () => restore(i);
+      const b = el("button", "btn sm", i === P.cur ? "النسخة الحالية" : "استرجعها"); b.disabled = i === P.cur; b.onclick = () => restore(i);
       row.append(b); li.append(row); ol.append(li);
     });
   }
@@ -1078,9 +1077,9 @@
       const li = el("li", p.id === P.id ? "cur" : ""), nm = el("div", "pn");
       nm.append(el("b", "", p.name || "بدون اسم"), el("span", "", when(p.updated) + " · " + Object.keys(p.files || {}).length + " ملف"));
       nm.onclick = async () => { $("#projDlg").close(); if (!busy) await openProject(p.id); };
-      const dup = el("button", "ib", "⧉"); dup.title = "نسخة من المشروع";
+      const dup = el("button", "ib"); dup.innerHTML = window.WI ? WI("copy") : "نسخة"; dup.title = "نسخة من المشروع"; dup.setAttribute("aria-label", dup.title);
       dup.onclick = async () => { const c = typeof structuredClone === "function" ? structuredClone(p) : JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || "مشروع") + "-نسخة"; c.updated = Date.now(); c.pub = null; await DB.put(c); $("#projBtn").onclick(); };
-      const del = el("button", "ib", "🗑"); del.title = "حذف المشروع";
+      const del = el("button", "ib"); del.innerHTML = window.WI ? WI("trash") : "حذف"; del.title = "حذف المشروع"; del.setAttribute("aria-label", del.title);
       del.onclick = async () => { if (!confirm(`تحذف «${p.name || "بدون اسم"}» نهائياً من هذا المتصفح؟ ما يمكن استرجاعه.`)) return; await DB.del(p.id); if (p.id === P.id) await newProject(); $("#projBtn").onclick(); };
       li.append(nm, dup, del); ul.append(li);
     }
@@ -1089,14 +1088,14 @@
 
   /* ---------------- composer ---------------- */
   const STARTERS = [
-    ["☕ مقهى", "موقع لمقهى اسمه «سنا»: واجهة رئيسية جذابة، قائمة مشروبات بالأسعار مع فلتر حسب النوع، سلة طلب تحسب المجموع، وزر واتساب يجهّز رسالة الطلب"],
-    ["🛍️ متجر", "متجر عطور عربي: شبكة منتجات برسوم SVG أنيقة، بحث وفلتر بالسعر والنوع، سلة تُحفظ في المتصفح، وصفحة إتمام طلب بنموذج يتحقق من البيانات"],
-    ["✅ مهام", "تطبيق مهام يومية: إضافة وتعديل وحذف، تصنيفات بألوان، فلتر الكل/المنجز/المتبقي، وضع ليلي، وكل شيء يُحفظ في المتصفح"],
-    ["🎮 لعبة", "لعبة الثعبان بالعربي: نقاط وأعلى نتيجة محفوظة، سرعة تزيد تدريجياً، أزرار تحكم للجوال، وشاشة بداية ونهاية"],
-    ["💼 بورتفوليو", "موقع شخصي لمصممة: نبذة، مهارات بأشرطة، معرض أعمال بفلتر حسب النوع، ونموذج تواصل يتحقق من البريد ويعرض رسالة نجاح"],
-    ["📊 لوحة بيانات", "لوحة تحكم مبيعات ببيانات تجريبية مكتوب عليها أنها تجريبية: بطاقات أرقام، رسم خطي وأعمدة بـ canvas بدون مكتبات، وجدول قابل للفرز والبحث"],
-    ["📅 حجوزات", "صفحة حجز مواعيد لعيادة أسنان: اختيار الخدمة واليوم والوقت المتاح، نموذج بيانات بتحقق، وتأكيد الحجز مع ملخص يُحفظ في المتصفح"],
-    ["🧮 حاسبة", "حاسبة تمويل شخصي: المبلغ والمدة ونسبة الربح، القسط الشهري وجدول السداد، ورسم بياني بسيط للمتبقي"],
+    ["مقهى", "موقع لمقهى اسمه «سنا»: واجهة رئيسية جذابة، قائمة مشروبات بالأسعار مع فلتر حسب النوع، سلة طلب تحسب المجموع، وزر واتساب يجهّز رسالة الطلب"],
+    ["متجر", "متجر عطور عربي: شبكة منتجات برسوم SVG أنيقة، بحث وفلتر بالسعر والنوع، سلة تُحفظ في المتصفح، وصفحة إتمام طلب بنموذج يتحقق من البيانات"],
+    ["مهام", "تطبيق مهام يومية: إضافة وتعديل وحذف، تصنيفات بألوان، فلتر الكل/المنجز/المتبقي، وضع ليلي، وكل شيء يُحفظ في المتصفح"],
+    ["لعبة", "لعبة الثعبان بالعربي: نقاط وأعلى نتيجة محفوظة، سرعة تزيد تدريجياً، أزرار تحكم للجوال، وشاشة بداية ونهاية"],
+    ["بورتفوليو", "موقع شخصي لمصممة: نبذة، مهارات بأشرطة، معرض أعمال بفلتر حسب النوع، ونموذج تواصل يتحقق من البريد ويعرض رسالة نجاح"],
+    ["لوحة بيانات", "لوحة تحكم مبيعات ببيانات تجريبية مكتوب عليها أنها تجريبية: بطاقات أرقام، رسم خطي وأعمدة بـ canvas بدون مكتبات، وجدول قابل للفرز والبحث"],
+    ["حجوزات", "صفحة حجز مواعيد لعيادة أسنان: اختيار الخدمة واليوم والوقت المتاح، نموذج بيانات بتحقق، وتأكيد الحجز مع ملخص يُحفظ في المتصفح"],
+    ["حاسبة", "حاسبة تمويل شخصي: المبلغ والمدة ونسبة الربح، القسط الشهري وجدول السداد، ورسم بياني بسيط للمتبقي"],
   ];
   for (const [label, text] of STARTERS) { const b = el("button", "", label); b.type = "button"; b.title = text; b.onclick = () => build(text); $("#starters").append(b); }
   $("#composer").onsubmit = (e) => { e.preventDefault(); const t = $("#prompt").value; if (!t.trim()) return; $("#prompt").value = ""; build(t); };
@@ -1106,12 +1105,12 @@
   $("#enhance").onclick = async () => {
     const t = $("#prompt").value.trim();
     if (!t) { toast("اكتب فكرتك أولاً، وأنا أكمّلها"); return; }
-    $("#enhance").disabled = true; const old = $("#prompt").placeholder; $("#prompt").placeholder = "…"; toast("✨ يحسّن الوصف…");
+    $("#enhance").disabled = true; const old = $("#prompt").placeholder; $("#prompt").placeholder = "…"; toast("يحسّن الوصف");
     try {
       const r = await callModel([{ role: "system", content: "Rewrite the user's idea for a website or web app as a clear, rich build brief in the SAME language as the user (Arabic stays Arabic, same dialect is fine). Include: the purpose, the pages and sections, the key features and interactions, what is saved in the browser, the visual style (palette, mood, fonts) and phone behaviour. 70 to 140 words, short lines starting with •. No questions, no preamble, no headings." }, { role: "user", content: t }], "fast", undefined, 1500);
       const out = r.text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
       if (out) { $("#prompt").value = out; $("#prompt").style.height = "auto"; $("#prompt").style.height = Math.min(innerHeight * 0.4, $("#prompt").scrollHeight + 4) + "px"; }
-    } catch (e) { toast("✗ " + e.message); }
+    } catch (e) { toast(e.message); }
     $("#enhance").disabled = busy; $("#prompt").placeholder = old;
   };
 
@@ -1141,7 +1140,7 @@
     if (!Object.keys(P.files).length) { toast("لا توجد ملفات بعد"); return; }
     let files = P.files;
     if (fullStack(files)) {
-      try { files = await SRV.exportFiles(P.files, P.name || "wonba-app"); } catch (e) { toast("✗ " + e.message); return; }
+      try { files = await SRV.exportFiles(P.files, P.name || "wonba-app"); } catch (e) { toast(e.message); return; }
       toast("التطبيق كامل: فك الضغط وشغّل node server.js (التفاصيل في README)", 5000);
     }
     const a = document.createElement("a"); a.href = URL.createObjectURL(zip(files)); a.download = (P.name || "wonba-site") + ".zip"; a.click();
@@ -1171,9 +1170,9 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) throw new Error((j.error && j.error.message) || "خطأ " + r.status);
       P.pub = { id: j.id, url: j.url, at: Date.now() }; save(true);
-      linkTo($("#pubOut"), "✓ موقعك منشور: ", j.url);
-      try { await navigator.clipboard.writeText(j.url); toast("نسخت الرابط ✓"); } catch { /* clipboard off */ }
-    } catch (e) { $("#pubOut").textContent = "✗ " + e.message; }
+      linkTo($("#pubOut"), "منشور على: ", j.url);
+      try { await navigator.clipboard.writeText(j.url); toast("نسخت الرابط"); } catch { /* clipboard off */ }
+    } catch (e) { $("#pubOut").textContent = e.message; }
     b.disabled = false;
   };
   $("#ghtoken").value = ls.get("wonba.ghtoken");
@@ -1203,12 +1202,12 @@
         const put = await gh(token, "PUT", `/repos/${owner}/${repo}/contents/${path}`, { message: "WONBA: " + p, content: b64(content), ...(old.ok && old.j.sha ? { sha: old.j.sha } : {}) });
         if (!put.ok) throw new Error(`تعذّر رفع ${p} (${put.status}).`);
       }
-      if (full) { linkTo($("#ghout"), "✓ انرفع الكود كاملاً. التطبيق يحتاج خادم Node.js لتشغيله (README يشرح الطريقة): ", `https://github.com/${owner}/${repo}`); $("#ghgo").disabled = false; return; }
+      if (full) { linkTo($("#ghout"), "انرفع الكود كاملاً. التطبيق يحتاج خادم Node.js لتشغيله (README يشرح الطريقة): ", `https://github.com/${owner}/${repo}`); $("#ghgo").disabled = false; return; }
       say("… تفعيل الرابط");
       const pg = await gh(token, "POST", `/repos/${owner}/${repo}/pages`, { source: { branch: "main", path: "/" } });
       if (!pg.ok && pg.status !== 409) throw new Error("انرفعت الملفات، لكن تعذّر تفعيل الرابط (" + pg.status + ").");
-      linkTo($("#ghout"), "✓ تم. الرابط يشتغل خلال دقيقة تقريباً: ", `https://${owner}.github.io/${repo}/`);
-    } catch (e) { say("✗ " + e.message); }
+      linkTo($("#ghout"), "تم. الرابط يشتغل خلال دقيقة تقريباً: ", `https://${owner}.github.io/${repo}/`);
+    } catch (e) { say(e.message); }
     $("#ghgo").disabled = false;
   };
 
@@ -1216,7 +1215,7 @@
   function showLearning(j) {
     const last = j.history[j.history.length - 1] || {};
     const d = el("p", "sub");
-    d.append(`🧠 يطوّر نفسه يومياً: ${j.lessons ? j.lessons.length : 0} درساً من اختباراته الذاتية · آخر درجة ${last.score != null ? last.score : "—"}/100 · `);
+    d.append(`يتحسّن كل يوم: ${j.lessons ? j.lessons.length : 0} درساً من اختباراته الذاتية، وآخر درجة ${last.score != null ? last.score : "—"} من 100 · `);
     const a = el("a", "", "سجل التطور"); a.href = "evolution.html"; d.append(a);
     $("#welcome").append(d);
   }

@@ -6,12 +6,12 @@ abort: null, hist: [], undo: [], log: [], last: "0".repeat(64), approvals: new M
 /* ---------------- language (ar/en) & theme ---------------- */
 const I18N = {
 tabChat: ["المحادثة", "Chat"], tabTerm: ["الطرفية", "Terminal"], tabFiles: ["الملفات", "Files"], tabPrev: ["المعاينة", "Preview"],
-tabModels: ["النماذج", "Models"], tabSkills: ["المهارات", "Skills"], tabLog: ["السجل", "Log"], stop: ["■ إيقاف طارئ", "■ Emergency stop"],
-q1: ["🌐 أنشئ موقعاً", "🌐 Build a website"], q1p: ["أنشئ موقع مطعم بسيط وجميل باسم restaurant", "create a simple, beautiful restaurant website named restaurant"],
-q2: ["📁 اعرض الملفات", "📁 Show files"], q2p: ["اعرض الملفات", "show files"],
-q3: ["📝 أنشئ ملفاً", "📝 Create a file"], q3p: ["أنشئ ملف notes.txt فيه مرحبا من WONBA", "create file notes.txt with Hello from WONBA"],
-q4: ["💻 معلومات الجهاز", "💻 System info"], q4p: ["معلومات الجهاز", "system info"], q5: ["❔ الأوامر", "❔ Commands"],
-inpPh: ["اكتب ما تريد تنفيذه… مثال: أنشئ ملف todo.txt فيه قائمة مهامي", "Tell WONBA what to do… e.g. create file todo.txt with my tasks"], send: ["تنفيذ", "Run"],
+tabModels: ["النماذج", "Models"], tabSkills: ["المهارات", "Skills"], tabLog: ["السجل", "Log"], stop: ["إيقاف طارئ", "Emergency stop"],
+q1: ["أنشئ موقعاً", "Build a website"], q1p: ["أنشئ موقع مطعم بسيط وجميل باسم restaurant", "create a simple, beautiful restaurant website named restaurant"],
+q2: ["اعرض الملفات", "Show files"], q2p: ["اعرض الملفات", "show files"],
+q3: ["أنشئ ملفاً", "Create a file"], q3p: ["أنشئ ملف notes.txt فيه مرحبا من WONBA", "create file notes.txt with Hello from WONBA"],
+q4: ["معلومات الجهاز", "System info"], q4p: ["معلومات الجهاز", "system info"], q5: ["الأوامر", "Commands"],
+inpPh: ["اكتب المهمة، مثل: أنشئ ملف todo.txt فيه قائمة مهامي", "Write the task, like: create file todo.txt with my tasks"], send: ["تنفيذ", "Run"],
 tCmds: ["أوامر WONBA", "WONBA commands"], tShell: ["طرفية تفاعلية", "Interactive shell"], killAll: ["إيقاف كل العمليات", "Stop all processes"],
 procsNone: ["لا توجد عمليات تعمل", "No running processes"], procsN: ["عمليات تعمل الآن: {0}", "Running processes: {0}"],
 up: ["⬆ أعلى", "⬆ Up"], refresh: ["تحديث", "Refresh"], undo: ["↶ تراجع عن آخر تغيير", "↶ Undo last change"], save: ["حفظ", "Save"], del: ["حذف", "Delete"],
@@ -372,7 +372,7 @@ const base = "http://127.0.0.1:8765"; btn.disabled = true;
 const r = await fetch(base + "/api/pair/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
 if (!r) throw new Error("ما وجدت تطبيق WONBA يعمل على هذا الجهاز. شغّله ثم أعد المحاولة (من الحاسب نفسه، لا من الجوال).");
 const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.error || "رفض التطبيق الطلب");
-say(`⚡ وافق داخل تطبيق WONBA على طلب الربط. الرمز يجب أن يكون ${j.code}`, "t");
+say(`وافق داخل تطبيق WONBA على طلب الربط. الرمز يجب أن يكون ${j.code}`, "t");
 for (let i = 0; i < 90; i++) {
 await new Promise(s => setTimeout(s, 2000));
 const s = await fetch(base + "/api/pair/status?id=" + encodeURIComponent(j.id)).then(x => x.json()).catch(() => ({}));
@@ -385,7 +385,7 @@ function connectUI() {
 const inp = el("input"); inp.placeholder = "http://127.0.0.1:8765/?token=..."; inp.className = "mono"; inp.style.cssText = "flex:1;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)";
 try { inp.value = localStorage.getItem("wonba-engine") || ""; } catch {}
 const b = el("button", "yes", tr("connect")); b.onclick = () => connectEngine(inp.value).catch(e => say("✗ " + e.message, "t bad"));
-const q = el("button", "yes", "⚡ ربط سريع"); q.title = "يطلب موافقتك داخل تطبيق WONBA على هذا الجهاز"; q.onclick = () => quickLink(q).catch(e => { q.disabled = false; say("✗ " + e.message, "t bad"); });
+const q = el("button", "yes", "ربط سريع"); q.title = "يطلب موافقتك داخل تطبيق WONBA على هذا الجهاز"; q.onclick = () => quickLink(q).catch(e => { q.disabled = false; say("✗ " + e.message, "t bad"); });
 $("#banner").replaceChildren(el("span", "", "شغّل تطبيق WONBA ثم اضغط:"), q, el("span", "", " أو الصق الرابط: "), inp, b);
 }
 /* ---------------- model providers: the user's choice, no hidden provider ---------------- */
@@ -446,7 +446,7 @@ for (const p of [...extra, ...SEED().list]) if (!have.has(p.id)) { S.prov.list.p
 const keyRef = p => p.keyRef || p.kind;
 S.prov = { list: [], def: "" }; S.halt = false;
 const today = () => new Date().toLocaleDateString("en-CA");
-const TIERS = { max: "🔥 ماكس", strong: "🟣 قوي", medium: "🔵 متوسط", light: "🟢 خفيف", fast: "⚡ سريع" };
+const TIERS = { max: "ماكس", strong: "قوي", medium: "متوسط", light: "خفيف", fast: "سريع" };
 const tierName = t => (TIERS[t] || "").replace(/^\S+\s/u, "");
 /* what each level costs from the daily balance, from the server (the model behind a level is never shown) */
 S.lv = {};
@@ -509,7 +509,7 @@ Understand what the user really means even when the wording is loose or in Saudi
 ${d === "deep" ? "The user wants you to think hard: reason carefully step by step, consider other angles and edge cases, then give a thorough, well-organized answer." : d === "short" ? "The user wants it short: answer in one to three sentences, no lists, no extras." : "Be natural and to the point, like a knowledgeable friend: start with the answer, keep it short unless the question needs more, use lists or headings only when they help."}
 WONBA CAN make things: create files and folders, build websites and page systems, add pages and files to a project, run code. Never say you cannot or that the system does not allow it.
 If the user is asking you to make, build, create, add or change files, pages, a site, an app or a project (even politely, like "يمديك تسوي"), reply with exactly [[TASK]] and nothing else: the tools take over.
-Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons; an HTML page also gets "🌐 حوّله لموقع", which publishes it at its own web address). When you give a web page, give ONE complete self-contained HTML file (CSS and JS inside) so it can become a website in one click. Never invent facts, numbers, links or contacts; if you are not sure, say so.${d !== "short" && window.WV ? "\n" + window.WV.GUIDE + (window.WV.plan(text).hint ? "\n" + window.WV.plan(text).hint : "") : ""}`;
+Put any code in fenced code blocks with the language name (the chat shows copy, download and live preview buttons; an HTML page also gets "انشره برابط", which publishes it at its own web address). When you give a web page, give ONE complete self-contained HTML file (CSS and JS inside) so it can become a website in one click. Never invent facts, numbers, links or contacts; if you are not sure, say so.${d !== "short" && window.WV ? "\n" + window.WV.GUIDE + (window.WV.plan(text).hint ? "\n" + window.WV.plan(text).hint : "") : ""}`;
 }
 async function chatOnce(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
@@ -767,8 +767,8 @@ const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { retur
 const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
 S.look = {}; S.siteLook = {}; S.lookVer = 0; S.ownerOk = false;
 const isOwner = () => !!S.ownerOk;
-I18N.heroT = ["أهلاً بك في WONBA", "Welcome to WONBA"];
-I18N.heroS = ["اطلب ما تريد: موقعاً، لعبة، ملفاً أو برنامجاً — وسأنفّذه فعلياً أمامك خطوة بخطوة.", "Ask for anything — a website, a game, a file or a program — and I will really build it, step by step."];
+I18N.heroT = ["اكتب المهمة، وWONBA ينفّذها أمامك", "Write the task, WONBA does it in front of you"];
+I18N.heroS = ["موقع أو ملف أو برنامج. كل خطوة تظهر هنا وهي تحدث، وما يتم شيء حساس بدون موافقتك", "A website, a file or a program. Every step shows here as it happens, and nothing sensitive happens without your approval"];
 const LOOK_VARS = ["--bg", "--panel", "--panel2", "--ink", "--mute", "--line", "--pri", "--blu", "--acc", "--ok", "--bad", "--warn", "--glow"];
 function cleanSvg(svg) {
 const s = String(svg || "").trim(); if (!s) return "";
@@ -877,7 +877,7 @@ const deepWork = text => /احترافي|أفضل نتيجة|أعلى جودة|�
 function addMsg(node) { $("#msgs").append(node); $("#msgs").scrollTop = 1e9; return node; }
 /* safe Markdown for answers: everything is escaped first; code blocks get a copy button; only http(s) links */
 /* answers are drawn by the visual renderer (assets/visual.js): rich markdown, diagrams, charts, comparisons, steps; the plain one stays as a fallback */
-const mdActs = (lang, code) => ((/^(html?|svg)$/i.test(lang || "") || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(code)) ? '<button type="button" class="md-studio">🏗️ كمّله في الاستوديو</button><button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : "") + '<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button>';
+const mdActs = (lang, code) => ((/^(html?|svg)$/i.test(lang || "") || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(code)) ? '<button type="button" class="md-studio">كمّله في الاستوديو</button><button type="button" class="md-pub">انشره برابط</button><button type="button" class="md-prev">معاينة</button>' : "") + '<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button>';
 function mdToHtml(src) { return window.WV ? window.WV.render(src, { codeActions: mdActs }) : mdPlain(src); }
 function mdPlain(src) {
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -896,7 +896,7 @@ function mdPlain(src) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => {
     const b = blocks[+i];
     const prev = /^(html?|svg)$/i.test(b.lang) || /^\s*(<!doctype html|<html[\s>]|<svg[\s>])/i.test(b.code);
-    return `<div class="md-code" data-lang="${esc(b.lang || "")}"><div class="md-bar"><span>${esc(b.lang || "code")}</span><span class="md-acts">${prev ? '<button type="button" class="md-studio">🏗️ كمّله في الاستوديو</button><button type="button" class="md-pub">🌐 حوّله لموقع</button><button type="button" class="md-prev">▶ معاينة</button>' : ""}<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button></span></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
+    return `<div class="md-code" data-lang="${esc(b.lang || "")}"><div class="md-bar"><span>${esc(b.lang || "code")}</span><span class="md-acts">${prev ? '<button type="button" class="md-studio">كمّله في الاستوديو</button><button type="button" class="md-pub">انشره برابط</button><button type="button" class="md-prev">معاينة</button>' : ""}<button type="button" class="md-dl">تحميل</button><button type="button" class="md-copy">نسخ</button></span></div><pre dir="ltr"><code>${esc(b.code)}</code></pre></div>`;
   });
 }
 /* code blocks in answers: copy, download as a file, and a live preview of HTML/SVG in a sealed frame */
@@ -914,8 +914,8 @@ document.addEventListener("click", (e) => {
   } else if (btn.classList.contains("md-pub")) {
     const html = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><meta charset="utf-8"><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
     btn.disabled = true; btn.textContent = "… ينشر";
-    publishHtml(html, "").then(url => { box.querySelector(".pub-row")?.remove(); box.append(linkRow(url)); btn.textContent = "🌐 انشر نسخة جديدة"; })
-      .catch(err => { btn.textContent = "🌐 حوّله لموقع"; say("✗ ما انتشر: " + err.message, "t bad"); }).finally(() => { btn.disabled = false; });
+    publishHtml(html, "").then(url => { box.querySelector(".pub-row")?.remove(); box.append(linkRow(url)); btn.textContent = "انشر نسخة جديدة"; })
+      .catch(err => { btn.textContent = "انشره برابط"; say("ما انتشر: " + err.message, "t bad"); }).finally(() => { btn.disabled = false; });
   } else if (btn.classList.contains("md-studio")) {        // the studio takes it from here: checks, versions, changes, publishing
     const html = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><meta charset="utf-8"><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
     try { localStorage.setItem("wonba.studio.import", JSON.stringify({ at: Date.now(), files: { "index.html": html } })); } catch { say("✗ تخزين المتصفح مقفل، ما قدرت أنقله للاستوديو", "t bad"); return; }
@@ -926,11 +926,11 @@ document.addEventListener("click", (e) => {
     a.download = "wonba-code." + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } else {
     let f = box.querySelector("iframe.md-frame");
-    if (f) { f.remove(); btn.textContent = "▶ معاينة"; return; }
+    if (f) { f.remove(); btn.textContent = "معاينة"; return; }
     f = document.createElement("iframe"); f.className = "md-frame"; f.title = "معاينة";
     f.setAttribute("sandbox", "allow-scripts allow-forms");     // no same-origin: the preview cannot reach this page
     f.srcdoc = /^\s*<svg[\s>]/i.test(code) ? `<!doctype html><body style="margin:0;display:grid;place-items:center;min-height:100vh">${code}</body>` : code;
-    box.append(f); btn.textContent = "✕ إغلاق المعاينة";
+    box.append(f); btn.textContent = "إغلاق المعاينة";
   }
 });
 const say = (t, c = "") => { const d = el("div", "m " + c); if (/(^|\s)u(\s|$)/.test(c)) d.textContent = t; else d.innerHTML = mdToHtml(t); return addMsg(d); };
@@ -949,7 +949,7 @@ Appearance: when the user asks to change how WONBA itself looks (nicer UI, color
 ${deepWork("") ? "The user chose the professional level: take as many steps as needed (up to 150 tool steps), build in stages, test thoroughly and polish before finishing.\n" : ""}ADDING A FEATURE TO WONBA ITSELF: when the user asks you to add a feature, ability or skill to you (not to their project), save it with skill_create (clear step-by-step instructions and good trigger words in Arabic and English). It is kept as the file skills/<name>/SKILL.md, shows in your brain, and loads automatically whenever its triggers appear; tell the user it is added and use it from now on.
 IMAGES: when the user asks for a picture, drawing, logo, poster, cover, card, illustration or diagram (even inside another request, e.g. pictures for a book or a feature), draw each one as a complete, detailed SVG and call make_image; never say you cannot make images.
 TEMPLATES AND PDF: the user can upload file templates (PDF, Word, HTML). When asked for a document "on a template" (عرض سعر، فاتورة، عقد، سيرة…): template_list, template_read, then write ONE complete HTML page (dir="rtl" for Arabic, inline CSS, A4 width ~190mm) that follows the template's sections, order, headings, wording and table columns with the user's details filled in, and call make_pdf. For any PDF the user wants, use make_pdf.
-WEBSITES: when the user wants a website, write it as real files (index.html with its css/js); the user gets a "🌐 انشره كموقع" button that publishes it at its own web address.
+WEBSITES: when the user wants a website, write it as real files (index.html with its css/js); the user gets a "انشره برابط" button that publishes it at its own web address.
 ${S.learned.length ? "WEBSITE LESSONS (learned from WONBA's daily self-tests; follow them whenever you build a website or web app):\n- " + S.learned.join("\n- ") + "\n" : ""}FILES: when asked for files, really write them with write_file (several files are fine); the user gets download buttons for every file you write.
 If you lack know-how for a recurring kind of task, save it with skill_create (instructions only). Never touch passwords/credentials. Keep paths inside the workspace unless asked. Reply briefly in the user's language (Arabic if they write Arabic) and list what was actually done.`; }
 async function handle(text) {
@@ -1107,8 +1107,8 @@ row.append(name, dl);
 if (/\.png$/i.test(p)) { FS.read(p).then(src => { const im = el("img"); im.src = src; im.alt = p; im.style.cssText = "display:block;max-width:100%;max-height:380px;border-radius:8px;margin:6px 0;cursor:zoom-in"; im.onclick = () => window.open(URL.createObjectURL(dataBlob(src)), "_blank"); row.after(im); }).catch(() => {}); }
 if (/\.(pdf|png)$/i.test(p)) { const ov = el("button", "", "فتح"); ov.onclick = async () => { try { window.open(URL.createObjectURL(dataBlob(await FS.read(p))), "_blank"); } catch (e) { say("✗ " + e.message, "t bad"); } }; row.append(ov); }
 if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say("✗ " + e.message, "t bad"));
-const pb = el("button", "yes", "🌐 انشره كموقع"); pb.onclick = async () => { pb.disabled = true; pb.textContent = "… ينشر";
-try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "🌐 انشر مرة ثانية"; } catch (e) { pb.textContent = "🌐 انشره كموقع"; say("✗ ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
+const pb = el("button", "yes", "انشره برابط"); pb.onclick = async () => { pb.disabled = true; pb.textContent = "… ينشر";
+try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "انشر مرة ثانية"; } catch (e) { pb.textContent = "انشره برابط"; say("✗ ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
 row.append(pv, pb); }
 list.append(row); }
 box.append(list);
@@ -1303,7 +1303,7 @@ if (lsGet("wonba.ownerKey")) lookApi({ action: "check" }).then(() => { S.ownerOk
 for (const [t, f] of [["🎨 تخصيص المظهر", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["👑 وضع المالك", ownerUI]]) { const b = el("button", "", t); b.onclick = f; $("#tabs").append(b); }
 let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catch {}
 { const h = /^#engine=(.+)$/.exec(location.hash); if (h) { saved = decodeURIComponent(h[1]); history.replaceState(null, "", location.pathname); } }   // opened from the app: link at once
-const cb = el("button", ""); cb.id = "linkBtn"; cb.innerHTML = '🔌<span class="lbl"> ربط بجهازي</span>'; cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
+const cb = el("button", ""); cb.id = "linkBtn"; cb.innerHTML = (window.WI ? WI("link") : "") + '<span class="lbl">ربط بجهازي</span>'; cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
 if (saved) connectEngine(saved).catch(() => {});
 }
 /* ---------------- screen control panel: starts a run on the PC engine and shows every step with its picture ---------------- */

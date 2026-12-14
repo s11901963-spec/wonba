@@ -8,12 +8,13 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const ls = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
   const GROUPS = [
-    { id: "chat", icon: "💬", name: "المحادثة", parts: [["chat", "المحادثة"], ["chats", "المحادثات السابقة"], ["tpls", "القوالب و PDF"]] },
-    { id: "build", icon: "🏗️", name: "البناء", parts: [["studio", "الاستوديو"], ["files", "الملفات"], ["prev", "المعاينة"]] },
-    { id: "control", icon: "🖥", name: "التحكم", parts: [["screen", "الشاشة"], ["browser", "المتصفح"], ["term", "الطرفية"]] },
-    { id: "mind", icon: "🧠", name: "العقل", parts: [["models", "النماذج"], ["skills", "المهارات"], ["evo", "التطور اليومي"], ["mind", "خريطة العقل"], ["log", "السجل"]] },
-    { id: "me", icon: "👤", name: "حسابي", parts: [["acct", "الحساب"], ["dl", "التحميل"], ["settings", "الإعدادات"]] },
+    { id: "chat", icon: "chat", name: "المحادثة", parts: [["chat", "المحادثة", "chat"], ["chats", "المحادثات السابقة", "history"], ["tpls", "القوالب و PDF", "file"]] },
+    { id: "build", icon: "code", name: "البناء", parts: [["studio", "الاستوديو", "layout"], ["files", "الملفات", "folder"], ["prev", "المعاينة", "eye"]] },
+    { id: "control", icon: "monitor", name: "التحكم", parts: [["screen", "الشاشة", "monitor"], ["browser", "المتصفح", "globe"], ["term", "الطرفية", "terminal"]] },
+    { id: "mind", icon: "cpu", name: "العقل", parts: [["models", "النماذج", "cpu"], ["skills", "المهارات", "book"], ["evo", "سجل التطور", "trend"], ["mind", "خريطة العقل", "share"], ["log", "السجل", "list"]] },
+    { id: "me", icon: "user", name: "حسابي", parts: [["acct", "الحساب", "user"], ["dl", "التحميل", "download"], ["settings", "الإعدادات", "sliders"]] },
   ];
+  const icon = (n) => (window.WI ? WI(n) : "");
   const signedIn = () => !!ls.get("wonba.session");
   const studioQ = new URLSearchParams(location.search).get("studio") || "";
   const FRAMES = {
@@ -31,12 +32,25 @@
   const shell = el("div", "shell"), rail = el("div", "rail"), work = el("div", "work"), tabs = el("div", "parts");
   rail.setAttribute("role", "navigation"); rail.setAttribute("aria-label", "أقسام WONBA"); tabs.setAttribute("role", "tablist");
   main.before(shell); shell.append(rail, work); work.append(tabs, main);
+  /* the side bar (a computer): every group with its parts as rows. The bar at the bottom (a phone): the groups only,
+     their parts as tabs above the work */
+  const tree = el("div", "tree"), bar = el("div", "bar");
   for (const g of GROUPS) {
+    const sec = el("div", "sec");
+    sec.append(el("div", "sec-name", g.name));
+    for (const [id, name, ic] of g.parts) {
+      const r = el("button", "row"); r.type = "button"; r.dataset.p = g.id + "/" + id;
+      r.innerHTML = icon(ic); r.append(el("span", "", name));
+      r.onclick = () => go(g.id + "/" + id);
+      sec.append(r);
+    }
+    tree.append(sec);
     const b = el("button"); b.type = "button"; b.dataset.g = g.id;
-    b.append(el("span", "ic", g.icon), el("b", "", g.name));
+    b.innerHTML = icon(g.icon); b.append(el("b", "", g.name));
     b.onclick = () => go(g.id + "/" + (ls.get("wonba.part." + g.id) || g.parts[0][0]));
-    rail.append(b);
+    bar.append(b);
   }
+  rail.append(tree, bar);
 
   /* parts that are pages of the site: one frame each, loaded the first time it is opened */
   function framePart(id) {
@@ -54,9 +68,9 @@
   /* the browser part: the WONBA extension, what it does and how to add it */
   {
     const s = el("section"); s.id = "browser";
-    s.innerHTML = `<div class="sh-page"><h2>🌐 التحكم بالمتصفح</h2>
+    s.innerHTML = `<div class="sh-page"><h2>التحكم بالمتصفح</h2>
       <p>إضافة WONBA تفتح لوحة جانبية في Chrome أو Edge: تقرأ الصفحة المفتوحة، وتضغط وتكتب فيها بطلبك. الإرسال والدفع والحذف تسألك قبلها، وكلمات المرور ما تلمسها.</p>
-      <p><a class="sh-btn pri" href="wonba-extension.zip" download>⬇ تحميل الإضافة (zip)</a></p>
+      <p><a class="sh-btn pri" href="wonba-extension.zip" download>${icon("download")}تحميل الإضافة (zip)</a></p>
       <ol class="sh-steps"><li>فك الضغط في مجلد.</li><li>افتح <code>chrome://extensions</code> (أو <code>edge://extensions</code>) وفعّل «وضع المطور».</li>
       <li>اضغط «تحميل إضافة غير مضغوطة» واختر المجلد.</li><li>افتح أي موقع واضغط أيقونة WONBA.</li></ol>
       <p class="sh-note">نسخة تجريبية: تعمل على Chrome وEdge 114 وأحدث، وما زالت تُختبر على مواقع أكثر.</p>
@@ -66,8 +80,8 @@
   /* settings: the buttons that were in the old menu (language, look, theme, owner mode, home) */
   {
     const s = el("section"); s.id = "settings";
-    s.innerHTML = `<div class="sh-page"><h2>⚙️ الإعدادات</h2><div class="sh-grid" id="shSet"></div>
-      <p class="sh-note">الربط بجهازك من زر «🔌 ربط بجهازي» في الأعلى، بعد تشغيل تطبيق WONBA على ويندوز أو لينكس (من «التحميل»).</p></div>`;
+    s.innerHTML = `<div class="sh-page"><h2>الإعدادات</h2><div class="sh-grid" id="shSet"></div>
+      <p class="sh-note">الربط بجهازك من زر «ربط بجهازي» في الأعلى، بعد تشغيل تطبيق WONBA على ويندوز أو لينكس (من «التحميل»)</p></div>`;
     main.append(s);
     const box = $("#shSet", s);
     const LABEL = { langBtn: "اللغة / Language", themeBtn: "المظهر: فاتح أو داكن" };
@@ -96,7 +110,8 @@
     else if (part === "acct") loadFrame("acct", FRAMES.acct());
     else if (FRAMES[part]) loadFrame(part, FRAMES[part]());
     if (opts && opts.q && part === "studio") loadFrame("studio", "build.html?embed=1&q=" + encodeURIComponent(opts.q) + (opts.go ? "&go=1" : ""));
-    rail.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.g === g.id));
+    rail.querySelectorAll(".bar button").forEach((b) => b.classList.toggle("on", b.dataset.g === g.id));
+    rail.querySelectorAll(".row").forEach((b) => { const on = b.dataset.p === g.id + "/" + part; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     tabs.replaceChildren();
     for (const [id, name] of g.parts) {
       const b = el("button", id === part ? "on" : "", name); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", id === part);
