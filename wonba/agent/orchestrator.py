@@ -87,6 +87,32 @@ class Orchestrator:
     def direct(self, line: str, task_id: str | None = None) -> dict:
         return self.run(line if line.strip().startswith("/") else "/" + line, task_id)
 
+    def run_custom(self, agent: dict, allowed_tools: list, message: str, task_id: str | None = None) -> dict:
+        """Run one message through a Custom Agent (wonba/agent/custom_agents.py): the SAME task loop as any other
+        WONBA task (same model loop, same ToolExecutor, same approvals/risk/audit/undo), except the tool schemas
+        offered to the model and the tools ToolExecutor will actually run are both restricted to `allowed_tools`
+        (enforced in tools.py itself, not just by not offering the schema)."""
+        task = self._new_task(message, task_id)
+        allowed_tools = sorted(set(allowed_tools))
+        task["custom_agent"] = {"name": agent.get("name", ""), "tools": allowed_tools}
+        if agent.get("budget_level") == "long":
+            hours = float(agent.get("hours") or self.app.settings.get("agent.long_hours", 8))
+            hours = max(0.05, min(hours, float(self.app.settings.get("agent.max_hours", 72))))
+            task["budget"] = {"long": True, "hours": hours,
+                              "max_steps": max(int(self.app.settings.get("agent.max_steps", 40)),
+                                               int(self.app.settings.get("agent.long_max_steps", 5000))),
+                              "deadline": time.time() + hours * 3600}
+        ar = is_arabic((agent.get("instructions") or "") + " " + message)
+        block = (f"أنت الوكيل المخصص الذي أنشأه المستخدم باسم «{agent.get('name', '')}». هذه تعليماته لك:\n"
+                 f"{agent.get('instructions', '')}\n\nمسموح لك فقط باستخدام هذه الأدوات: "
+                 f"{', '.join(allowed_tools) or '(لا شيء)'}. أي أداة غير هذه سترفض تلقائياً." if ar else
+                 f"You are the Custom Agent the user named \"{agent.get('name', '')}\". Their instructions for you:\n"
+                 f"{agent.get('instructions', '')}\n\nYou may use ONLY these tools: "
+                 f"{', '.join(allowed_tools) or '(none)'}. Any other tool will be refused automatically.")
+        task["messages"] = [{"role": "system", "content": system_prompt(self.app, [block])},
+                            {"role": "user", "content": message}]
+        return self._execute(task, False)
+
     def resume(self, task_id: str, wait: bool = False):
         task = self._load(task_id)
         if not task:
@@ -250,7 +276,9 @@ class Orchestrator:
             summary = name
         step = len(task["outcomes"]) + 1
         app.events.emit("task_step", task_id=task["id"], step=step, title=summary, status="running", tool=name)
-        out = app.executor.execute(name, args, ToolContext(app, task_id=task["id"], step=step), call_id)
+        ca = task.get("custom_agent")
+        extra = {"allowed_tools": set(ca["tools"]) | {"task_done"}} if ca else {}
+        out = app.executor.execute(name, args, ToolContext(app, task_id=task["id"], step=step, extra=extra), call_id)
         data = out.data if isinstance(out.data, dict) else {"value": out.data}
         o = {"call_id": out.call_id, "tool": name, "ok": out.ok, "status": out.status, "summary": summary,
              "error": out.error, "categories": out.risk.get("categories", []), "approval": out.approval,
@@ -304,6 +332,11 @@ class Orchestrator:
         if sk is not None and getattr(sk, "triggered", None) and sk.triggered(goal):
             groups.add("skills")
         return [t for t in tools if t.group in groups or t.name == "task_done"]
+
+    def _custom_tools(self, allowed):
+        allowed = set(allowed)
+        tools = self.app.tools.list(platform=self.app.platform, offline=self.app.offline)
+        return [t for t in tools if t.name in allowed or t.name == "task_done"]
 
     def _context(self, goal) -> list[str]:
         out = []
@@ -359,7 +392,8 @@ class Orchestrator:
         elif resume:
             task["messages"].append({"role": "user", "content": "تابع المهمة من حيث توقفت؛ افحص الوضع الحالي أولاً." if ar
                                      else "Continue the task from where it stopped; check the current state first."})
-        schemas = [t.schema() for t in self._select_tools(goal)]
+        ca = task.get("custom_agent")
+        schemas = [t.schema() for t in (self._custom_tools(ca["tools"]) if ca else self._select_tools(goal))]
         limit = int(app.settings.get("agent.tool_output_chars", 6000))
         nudges, final = 0, ""
         llm = self._llm_for(task)

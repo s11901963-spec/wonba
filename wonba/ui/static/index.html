@@ -25,6 +25,7 @@
 <nav id="tabs">
   <button data-tab="chat" class="active">المحادثة <span id="appr-count" class="count hidden"></span></button>
   <button data-tab="genesis">🚀 الهدف</button>
+  <button data-tab="ca">🧩 الوكلاء المخصصة</button>
   <button data-tab="code">💻 البرمجة</button>
   <button data-tab="work">📄 العمل</button>
   <button data-tab="design">🎨 التصميم</button>
@@ -144,6 +145,36 @@
         <div id="gen-extra"></div>
       </div>
       <div class="card"><h3>أهدافي</h3><ul id="gen-list" class="list small"></ul></div>
+    </div>
+  </section>
+
+  <section id="tab-ca" class="tab">
+    <div class="gen">
+      <div class="gen-new card">
+        <h2>🧩 الوكلاء المخصصة — أنشئ وكيلك بنفسك</h2>
+        <p class="muted small">اختر اسماً، اكتب التعليمات (ماذا يفعل هذا الوكيل ولأي غرض)، وحدد بالضبط الأدوات الحقيقية
+          المسموح له استخدامها فقط (لن يُمنح أبداً صلاحية أكبر مما تملكه أنت، وبوابة الموافقة/المخاطر تعمل كالمعتاد
+          على كل أداة). استدعِه لاحقاً من المحادثة باسمه، مثل: «استخدم وكيل كذا عشان يسوي كذا».</p>
+        <input id="ca-name" type="text" dir="auto" placeholder="اسم الوكيل">
+        <textarea id="ca-instructions" rows="3" dir="auto" placeholder="تعليمات الوكيل: ماذا يفعل ولأي غرض"></textarea>
+        <div class="gen-opts">
+          <label>الميزانية الزمنية <select id="ca-budget"><option value="normal" selected>عادية (خطوات محدودة)</option><option value="long">طويلة (ساعات)</option></select></label>
+          <label id="ca-hours-wrap" class="hidden">عدد الساعات <input id="ca-hours" type="number" min="0.25" max="72" step="0.5" value="8" style="width:80px"></label>
+        </div>
+        <div><b class="small">الأدوات المسموحة (من القائمة الحقيقية المسجّلة الآن):</b></div>
+        <div id="ca-tools" class="list small ca-tools"></div>
+        <div class="toolbar"><button id="ca-create" class="primary">➕ أنشئ الوكيل</button><button id="ca-cancel-edit" class="hidden">إلغاء التعديل</button><span id="ca-out" class="muted small"></span></div>
+      </div>
+      <div class="card">
+        <h3>وكلائي</h3>
+        <ul id="ca-list" class="list small"></ul>
+      </div>
+      <div class="card hidden" id="ca-run-card">
+        <h3 id="ca-run-title" dir="auto"></h3>
+        <textarea id="ca-run-msg" rows="2" dir="auto" placeholder="اكتب للوكيل ما تريده منه"></textarea>
+        <div class="toolbar"><button id="ca-run-go" class="primary">▶ شغّل</button><span id="ca-run-out" class="muted small"></span></div>
+        <div id="ca-run-result"></div>
+      </div>
     </div>
   </section>
 

@@ -33,7 +33,7 @@ function openTab(name) {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + name));
   const loaders = { brain: loadBrain, files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
     skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); },
-    code: codeLoad, work: workLoad, design: designLoad, genesis: genLoad, evo: evoLoad, memory: loadMemory };
+    code: codeLoad, work: workLoad, design: designLoad, genesis: genLoad, ca: caLoad, evo: evoLoad, memory: loadMemory };
   if (loaders[name]) loaders[name]();
 }
 
@@ -396,6 +396,76 @@ $("#gen-improve").onclick = async () => {
   const b = el("button", "primary", "➕ أضف المختار ونفّذه"); b.onclick = async () => { await api("POST", `/api/genesis/${GEN.id}/add`, { ideas: picks.filter(([c]) => c.checked).map(([, i]) => i) }); box.textContent = ""; genOpen(GEN.id); };
   box.appendChild(b);
 };
+/* ---------------- Custom Agents: user-named agent = instructions + a real, chosen subset of WONBA's own tools ---- */
+const CA = { tools: [], editing: null };
+$("#ca-budget").onchange = () => $("#ca-hours-wrap").classList.toggle("hidden", $("#ca-budget").value !== "long");
+function caRenderTools(selected) {
+  const sel = new Set(selected || []);
+  const box = $("#ca-tools"); box.textContent = "";
+  CA.tools.forEach(t => {
+    const l = el("label", "chk"); const c = el("input"); c.type = "checkbox"; c.value = t.name; c.checked = sel.has(t.name);
+    l.append(c, ` ${t.name}`, el("span", "muted small", " — " + (t.description || "").slice(0, 90)));
+    box.appendChild(l);
+  });
+}
+function caResetForm() {
+  CA.editing = null; $("#ca-name").value = ""; $("#ca-instructions").value = ""; $("#ca-budget").value = "normal";
+  $("#ca-hours-wrap").classList.add("hidden"); $("#ca-hours").value = 8; $("#ca-create").textContent = "➕ أنشئ الوكيل";
+  $("#ca-cancel-edit").classList.add("hidden"); caRenderTools([]);
+}
+async function caLoad() {
+  const r = await api("GET", "/api/custom_agents");
+  if (!r.ok) return;
+  CA.tools = r.available_tools || [];
+  if (!CA.editing) caRenderTools([]);
+  const ul = $("#ca-list"); ul.textContent = "";
+  if (!(r.agents || []).length) ul.appendChild(el("li", "muted", "ما أنشأت أي وكيل مخصص بعد."));
+  (r.agents || []).forEach(a => {
+    const li = el("li", ""); li.dir = "auto";
+    li.appendChild(el("div", "", `🧩 ${a.name} — ${a.tools.length} أداة · ${a.budget_level === "long" ? "ميزانية " + (a.hours || 8) + " ساعة" : "ميزانية عادية"}`));
+    li.appendChild(el("div", "muted small", (a.instructions || "").slice(0, 160)));
+    const bar = el("div", "toolbar");
+    const run = el("button", "primary", "▶ شغّل"); run.onclick = () => caOpenRun(a);
+    const edit = el("button", "", "✎ عدّل"); edit.onclick = () => caEdit(a);
+    const del = el("button", "stop", "✕ احذف"); del.onclick = async () => {
+      if (!confirm(`حذف الوكيل «${a.name}»؟`)) return;
+      await api("POST", `/api/custom_agents/${a.id}/delete`, {}); caLoad();
+    };
+    bar.append(run, edit, del); li.appendChild(bar); ul.appendChild(li);
+  });
+}
+function caEdit(a) {
+  CA.editing = a.id; $("#ca-name").value = a.name; $("#ca-instructions").value = a.instructions;
+  $("#ca-budget").value = a.budget_level; $("#ca-hours-wrap").classList.toggle("hidden", a.budget_level !== "long");
+  $("#ca-hours").value = a.hours || 8; $("#ca-create").textContent = "💾 احفظ التعديل"; $("#ca-cancel-edit").classList.remove("hidden");
+  caRenderTools(a.tools); $("#ca-name").scrollIntoView({ behavior: "smooth" });
+}
+$("#ca-cancel-edit").onclick = caResetForm;
+$("#ca-create").onclick = async () => {
+  const name = $("#ca-name").value.trim(), instructions = $("#ca-instructions").value.trim();
+  const tools = Array.from($("#ca-tools").querySelectorAll("input:checked")).map(c => c.value);
+  const budget_level = $("#ca-budget").value, hours = budget_level === "long" ? +$("#ca-hours").value : null;
+  if (!name || !instructions) { $("#ca-out").textContent = "اكتب الاسم والتعليمات"; return; }
+  const body = { name, instructions, tools, budget_level, hours };
+  const r = CA.editing ? await api("POST", `/api/custom_agents/${CA.editing}/update`, body) : await api("POST", "/api/custom_agents", body);
+  $("#ca-out").textContent = r.ok ? "" : (r.error || "تعذّر الحفظ");
+  if (r.ok) { caResetForm(); caLoad(); }
+};
+function caOpenRun(a) {
+  $("#ca-run-card").classList.remove("hidden"); $("#ca-run-title").textContent = `▶ تشغيل: ${a.name}`;
+  $("#ca-run-msg").value = ""; $("#ca-run-result").textContent = ""; $("#ca-run-out").textContent = "";
+  $("#ca-run-go").onclick = async () => {
+    const message = $("#ca-run-msg").value.trim(); if (!message) return;
+    $("#ca-run-out").textContent = "… يعمل";
+    const r = await api("POST", `/api/custom_agents/${a.id}/run`, { message });
+    $("#ca-run-out").textContent = "";
+    const box = $("#ca-run-result"); box.textContent = "";
+    if (!r.ok && r.error) { box.appendChild(el("p", "bad", r.error)); return; }
+    box.appendChild(el("p", "", `الحالة: ${r.status || ""} · ${r.verified ? "تحقق ✅" : "غير متحقق ⚠️"}`));
+    const d = el("div", "md"); d.dir = "auto"; d.innerHTML = mdToHtml(r.message || ""); box.appendChild(d);
+  };
+}
+caResetForm();
 /* ---------------- Evolution lab: measure -> weaknesses -> candidates -> experiment -> your approval ---------------- */
 const EVO = { data: null, timers: {}, suites: {}, kinds: {} };
 const EVO_STATUS = { production: "🟢 في العمل الفعلي", candidate: "مرشّح", archived: "مؤرشف" };

@@ -145,6 +145,11 @@ class ToolExecutor:
             return ToolOutcome(call_id, name, False, error="offline mode: network tools are disabled", status="blocked")
         if app.platform not in tool.platforms:
             return ToolOutcome(call_id, name, False, error=f"not available on {app.platform}", status="invalid")
+        allowed = (ctx.extra or {}).get("allowed_tools")
+        if allowed is not None and name not in allowed and name != "task_done":
+            # a custom agent's own, fixed tool subset (see agent/custom_agents.py): enforced here, not only hidden
+            # from the model, so a disallowed tool is refused even if something still tries to call it.
+            return ToolOutcome(call_id, name, False, error=f"tool '{name}' is not allowed for this agent", status="denied")
         args = dict(args or {})
         err = validate_args(tool.parameters, args)
         if err:

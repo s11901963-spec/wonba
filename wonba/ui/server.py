@@ -1330,6 +1330,42 @@ def _genesis_op(h, q, b, gid, op):
     return {"ok": True, "path": r.get("path"), "markdown": Path(r["path"]).read_text(encoding="utf-8") if r.get("path") else ""}
 
 
+# ---------------------------------------------------------------------- Custom Agents: user-defined, tool-restricted
+@route("GET", r"/api/custom_agents")
+def _ca_list(h, q, b):
+    ca = h.mod("custom_agents")
+    return {"ok": True, "agents": ca.list(), "available_tools": ca.available_tools()}
+
+
+@route("POST", r"/api/custom_agents")
+def _ca_create(h, q, b):
+    return h.mod("custom_agents").create(str(b.get("name") or ""), str(b.get("instructions") or ""),
+                                         list(b.get("tools") or []), str(b.get("budget_level") or "normal"),
+                                         b.get("hours"))
+
+
+@route("GET", r"/api/custom_agents/(?P<id>[^/]+)")
+def _ca_get(h, q, b, id):
+    a = h.mod("custom_agents").get(id)
+    return {"ok": True, "agent": a} if a else {"ok": False, "error": "unknown agent"}
+
+
+@route("POST", r"/api/custom_agents/(?P<id>[^/]+)/update")
+def _ca_update(h, q, b, id):
+    fields = {k: b[k] for k in ("name", "instructions", "tools", "budget_level", "hours") if k in b}
+    return h.mod("custom_agents").update(id, **fields)
+
+
+@route("POST", r"/api/custom_agents/(?P<id>[^/]+)/delete")
+def _ca_delete(h, q, b, id):
+    return h.mod("custom_agents").delete(id)
+
+
+@route("POST", r"/api/custom_agents/(?P<id>[^/]+)/run")
+def _ca_run(h, q, b, id):
+    return h.mod("custom_agents").run(id, str(b.get("message") or ""))
+
+
 # ---------------------------------------------------------------------- Evolution lab: measure -> experiment -> approve
 def _evo(h):
     e = getattr(h.app, "evolution", None)
