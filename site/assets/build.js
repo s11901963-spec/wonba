@@ -574,29 +574,36 @@
     const t0 = performance.now(), took = {};
     const out = staticCheck(files);
     if (!PROBE) return out;
-    let srv = null, sweep = null;
-    if (fullStack(files)) {
+    // the pages open in their own frames the moment the server exists (its requests queue until it is ready: studio-server.js),
+    // so they load while the server boots and its accounts and routes are checked, instead of waiting for all of that first
+    let srv = null, accounts = null;
+    const full = fullStack(files);
+    if (full) {
       srv = SRV.create({ files, db: P.db ? new Uint8Array(P.db) : null });    // a copy of the data: checking never changes the user's own
       srv.start();
-      const up = await srv.ready();
-      took.server = sec(performance.now() - t0);
-      if (up !== "running") out.push({ lvl: "e", ar: `خادم التطبيق ما اشتغل: ${srv.error}`, en: `The app's server does not start: ${mapStack(srv.error)}` });
-      else {
+    }
+    const pages = order(Object.keys(files).filter((p) => /\.html?$/i.test(p))).slice(0, 4);
+    const pagesDone = Promise.all(pages.map((page) => runPage(files, page, { width: 390, srv })));
+    if (full) {
+      accounts = (async () => {
+        const up = await srv.ready();
+        took.server = sec(performance.now() - t0);
+        if (up !== "running") { out.push({ lvl: "e", ar: `خادم التطبيق ما اشتغل: ${srv.error}`, en: `The app's server does not start: ${mapStack(srv.error)}` }); return null; }
         for (const c of apiCalls(files)) {
           if (!srv.routes.some((r) => r.method === c.method && routeRx(r.path).test(c.path)))
             out.push({ lvl: "e", ar: `${c.file} يطلب ${c.method} ${c.path} والخادم ما فيه هذا المسار`, en: `${c.file} calls ${c.method} ${c.path}, but the server has no such route: add it to server/api.js or fix the call` });
         }
-        sweep = (await apiCheck(srv, out)).sweep;        // the accounts first (the check's account is the app's admin)
+        const r = await apiCheck(srv, out);               // the accounts first (the check's account is the app's admin)
         took.accounts = sec(performance.now() - t0);
-      }
+        return r.sweep;
+      })();
     } else {
       const c = apiCalls(files)[0];
       if (c) out.push({ lvl: "e", ar: `${c.file} يطلب ${c.path} لكن المشروع بدون خادم`, en: `${c.file} calls ${c.method} ${c.path}, but this project has no server (server/api.js): build it as a full-stack app or remove the call` });
     }
-    const pages = order(Object.keys(files).filter((p) => /\.html?$/i.test(p))).slice(0, 4);
-    const runs = await Promise.all([...pages.map((page) => runPage(files, page, { width: 390, srv })), sweep]);   // the pages and the routes together
+    const [runs] = await Promise.all([pagesDone, accounts]);   // Promise.all unwraps accounts' own result (the route sweep) too
     took.pages = sec(performance.now() - t0);
-    for (const r of runs.slice(0, pages.length)) {
+    for (const r of runs) {
       const page = r.page;
       for (const e of r.errs) {
         if (e.where === "resource") { out.push({ lvl: "w", ar: `${page}: ${e.msg}`, en: `${page}: a resource failed to load: ${e.msg}` }); continue; }
