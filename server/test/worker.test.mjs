@@ -48,12 +48,21 @@ before(async () => {
   let log = "";
   child.stdout.on("data", (d) => { log += d; });
   child.stderr.on("data", (d) => { log += d; });
-  for (let i = 0; i < 120; i += 1) {
-    try { if ((await fetch(`${base}/health`)).ok) return; } catch { /* still starting */ }
-    if (child.exitCode !== null) break;
-    await sleep(500);
+  let up = false;
+  for (let i = 0; i < 120 && !up; i += 1) {
+    try { up = (await fetch(`${base}/health`)).ok; } catch { /* still starting */ }
+    if (!up && child.exitCode !== null) break;
+    if (!up) await sleep(500);
   }
-  throw new Error(`the server did not start:\n${log.slice(-3000)}`);
+  if (!up) throw new Error(`the server did not start:\n${log.slice(-3000)}`);
+  // no test reaches a real model provider (some need no key and would answer from CI): every model is switched off,
+  // so a chat is answered by the stand-in for Workers AI
+  const owner = { "x-owner-key": OWNER, "content-type": "application/json" };
+  const list = await (await fetch(`${base}/api/owner/models`, { headers: owner })).json();
+  for (const m of list.models) {
+    const r = await fetch(`${base}/api/owner/models`, { method: "POST", headers: owner, body: JSON.stringify({ action: "update", id: m.id, enabled: false }) });
+    if (!r.ok) throw new Error(`could not switch off model ${m.id}: ${r.status}`);
+  }
 });
 
 after(() => {
