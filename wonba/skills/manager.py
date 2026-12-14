@@ -456,6 +456,12 @@ class SkillManager:
         if not approved:
             self.app.guard("skill_install_remote", self._approval_for(ent, "install", name),
                            f"install skill {name} from {repo}", {"repo": repo, "path": path}, task_id)
+        run_id = ent.get("_run_id")
+        if run_id:
+            # approval is granted; the files were already fetched (into ent["files"]) to vet them,
+            # so "downloaded" follows immediately -- this is real, not a placeholder.
+            self.evidence.set_run_stage(run_id, "approved")
+            self.evidence.set_run_stage(run_id, "downloaded", detail={"files": len(ent.get("files", {}))})
         return self._write_install(ent, name, task_id, update=False)
 
     def check_update(self, name: str) -> dict:
@@ -518,7 +524,10 @@ class SkillManager:
         """Integrate (neutral text, NOTICE, format-2 manifest), validate, install, register, then verify: the skill is
         ACTIVE only when its checks pass (lifecycle.SkillPipeline.verify)."""
         v = ent["vetting"]
+        run_id = ent.get("_run_id")
         files, report, meta = self.pipeline.integrate(ent, name)
+        if run_id:
+            self.evidence.set_run_stage(run_id, "integrating", detail={"adapted": report["total"]})
         if report["remaining"]:
             self.app.audit.record("skill_install_failed", skill=name, problems=["brand mentions left"], files=report["remaining"])
             return {"ok": False, "error": "integration failed: mentions of another assistant's name are left in "
@@ -565,7 +574,12 @@ class SkillManager:
         self.evidence.set_status(name, "installed", "checks running", commit=ent["commit_sha"])
         self.app.audit.record("skill_updated" if update else "skill_installed_remote", skill=name, repo=ent["repo"],
                               commit=ent["commit_sha"], risk=v["risk"], task_id=task_id, adapted=report["total"])
+        if run_id:
+            self.evidence.set_run_stage(run_id, "testing")
         ver = self.pipeline.verify(name, task=ent.get("request", ""))
+        if run_id:
+            final_stage = "active" if ver.get("status") == "active" else "failed"
+            self.evidence.set_run_stage(run_id, final_stage, error=ver.get("reason", ""))
         self.app.events.emit("skills_changed", name=name, created=not update)
         out = {"ok": True, "name": name, "path": str(dst), "commit_sha": ent["commit_sha"], "version": version,
                "risk": v["risk"], "license": v["license"], "files": len(files), "structural_test": st,

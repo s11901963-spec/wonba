@@ -318,6 +318,19 @@ class PipelineTests(Base):
                          ("active", "writing", "acme/comms-skills", "Apache-2.0"))
         self.assertEqual({s["name"] for s in node["subskills"]}, {"3p-updates"})
         self.assertTrue(node["adapted"] and node["tests"]["functional"]["ok"])
+        run_id = run["run_id"]
+        prow = self.sk.evidence.run(run_id)
+        self.assertEqual(prow["stage"], "active")                 # the pipeline run reached the terminal stage
+        with self.assertRaises(ValueError):
+            self.sk.evidence.set_run_stage(run_id, "downloaded")   # cannot go backwards from active
+
+    def test_high_risk_fails_at_under_review_before_approval(self):
+        self.app.approvals.interactive = lambda req: (True, "once")
+        run = self.sk.pipeline.acquire("acme/closed", "docs-skill")
+        self.assertFalse(run["ok"])
+        prow = self.sk.evidence.run(run["run_id"])
+        self.assertEqual(prow["stage"], "failed")
+        self.assertIn("refused", prow["error"])
 
     def test_failed_check_keeps_skill_off(self):
         self.app.settings.set("skills_engine.functional_model", "real")             # no model answers in tests

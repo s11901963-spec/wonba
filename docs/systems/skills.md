@@ -156,6 +156,28 @@ New modules (owned by this system), each small and documented:
 11. Tests with a local stub (`tests/test_skill_system.py`), and Test C run for real against GitHub
     (`scripts/skills_test_c.py`; output in `docs/evidence/skills/`).
 
+## Acquisition status machine (fold-in of the second specification)
+
+On top of the vetting risk levels (low/medium/high, unchanged, computed during `under_review`), every acquisition
+attempt now also goes through an explicit, forward-only status machine, recorded in the new
+`skill_pipeline_runs` table (`wonba/skills/evidence.py`: `STAGES`, `start_run`, `set_run_stage`, `run`,
+`runs_for`, `stage_of`): `discovered -> under_review -> approved -> downloaded -> integrating -> testing -> active`,
+with `failed` reachable from any stage, and `disabled` / `update_available` applied later by the monitor. A stage
+can never move backwards except into `failed`; `set_run_stage` raises `ValueError` if asked to. The run is created in
+`lifecycle.SkillPipeline.acquire()` (`discovered`, then `under_review` once the files are fetched and vetted, `failed`
+if vetting refuses or approval is denied) and carried through `SkillManager.install_remote`/`_write_install`
+(`approved` right after the approval gate passes, `downloaded` immediately after since the bytes are already in hand,
+`integrating` once the text is neutralized and the manifest built, `testing` right before `pipeline.verify()` runs,
+then `active`/`failed` from its result). One row per acquisition attempt; `evidence.run(run_id)` / `runs_for(name)`
+read the current row, which the events bus also announces as `skill_stage`.
+
+**WONBA never pushes to the user's own GitHub repositories.** `discovery.py` and `gitsource.py` only read: repo/code
+search, git trees, commits and raw file contents, or an anonymous shallow git clone as a fallback transport. No
+module in `wonba/skills/` calls any GitHub write endpoint (`POST`/`PATCH`/`PUT`/`DELETE` against the GitHub API, or
+`git push`), and the acquisition pipeline only ever writes to the local skill folder under the user's own data
+directory. This was asked to be folded in conceptually from the second specification; it needed no new code because
+the module already has no such capability — this note records that explicitly.
+
 ## Functions other parts can call
 
 - `app.skills.tree(goals=None) -> dict`: the tree (`wonba.skills.tree.build_tree`).

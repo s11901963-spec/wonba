@@ -175,10 +175,16 @@ class SkillPipeline:
         """Inspect, evaluate, acquire (approval), integrate, test, register. Returns a run record with every step."""
         run = {"request": request, "capability": (capability or {}).get("id", ""), "source": {"repo": repo, "path": path, "ref": ref},
                "steps": [], "ok": False, "started": time.time()}
+        ev_db = self.sk.evidence
+        run_id = run["run_id"] = ev_db.start_run(repo, path, task_id, name=name)       # stage: discovered
 
         def step(name_, ok, **detail):
             run["steps"].append({"step": name_, "ok": bool(ok), "at": time.time(), **detail})
             self.app.events.emit("skill_pipeline", step=name_, ok=bool(ok), repo=repo, path=path, task_id=task_id)
+
+        def fail(stage: str, error: str):
+            ev_db.set_run_stage(run_id, "failed", error=error, detail={"stage_reached": stage})
+            run["error"] = error
 
         if capability:
             step("identify", True, capability=capability["id"], title=capability["title"], request=request[:300])
@@ -186,28 +192,32 @@ class SkillPipeline:
             ent = self.sk._inspect(repo, path, ref, fresh=not approved)
         except SourceError as e:
             step("inspect", False, error=str(e))
-            run["error"] = str(e)
+            fail("discovered", str(e))
             return run
         v = ent["vetting"]
         step("inspect", True, commit=ent["commit_sha"], files=sorted(ent["files"])[:80], url=ent["url"],
              transport=ent.get("transport", "rest"), frontmatter={k: str(x)[:300] for k, x in v["frontmatter"].items()})
+        ev_db.set_run_stage(run_id, "under_review", name=ent["name"], detail={"commit": ent["commit_sha"], "files": v["files"]})
         ev = evaluate(ent)
         step("evaluate", ev["verdict"] != "refused", **ev, findings=[f for f in v["findings"] if f["severity"] != "info"][:20])
         if ev["verdict"] == "refused":
-            run["error"] = "refused: vetting found HIGH risk"
+            fail("under_review", "refused: vetting found HIGH risk (security vetting stays under the status machine)")
             return run
         if capability:
             ent["capability"] = capability
         if request:
             ent["request"] = request
+        ent["_run_id"] = run_id
         try:
             res = self.sk.install_remote(repo, path, ref, name, task_id, approved=approved, _ent=ent)
         except PermissionError as e:
             step("acquire", False, error=f"approval: {e}")
+            fail("under_review", f"not approved: {e}")
             run["error"] = f"not approved: {e}"
             return run
         if not res.get("ok"):
             step("acquire", False, error=res.get("error"))
+            fail(ev_db.run(run_id)["stage"], res.get("error") or "install failed")
             run["error"] = res.get("error")
             run["result"] = res
             return run
@@ -216,7 +226,7 @@ class SkillPipeline:
         ver = res.get("verification") or {}
         step("test", bool(ver.get("ok")), checks=ver.get("checks"))
         step("register", True, status=res.get("status"), registry=bool(self.sk.registry.get(res["name"])))
-        self.sk.evidence.checked(res["name"], res["commit_sha"])
+        ev_db.checked(res["name"], res["commit_sha"])
         step("monitor", True, baseline_commit=res["commit_sha"], note="the monitor compares this commit with upstream")
         run.update(ok=res.get("status") == "active", name=res["name"], status=res.get("status"), result=res)
         return run
