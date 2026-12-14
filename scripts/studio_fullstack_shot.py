@@ -29,6 +29,7 @@ def main() -> int:
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
         starts = {}
+        replies = []
         phase = ["build"]                      # which part of the run a request to the model belongs to
         pg.on("request", lambda r: starts.__setitem__(r, time.time()) if "/api/chat" in r.url else None)
 
@@ -44,6 +45,7 @@ def main() -> int:
                 text = ((r.json().get("choices") or [{}])[0].get("message") or {}).get("content", "")
             except Exception:  # noqa: BLE001
                 text = ""
+            replies.append({"phase": phase[0], "kind": kind, "asked": last[-3000:], "reply": text})   # whole, to see why an edit did not apply
             report["requests"].append({"phase": phase[0], "kind": kind, "status": r.status, "s": round(time.time() - starts.get(r.request, time.time()), 1),
                                        "route": r.headers.get("x-wonba-route", ""), "problems": last.split("PROBLEMS:", 1)[1][:2500] if "PROBLEMS:" in last else "",
                                        "reply_chars": len(text), "reply_head": text[:600]})
@@ -183,6 +185,7 @@ def main() -> int:
                                                      "kinds": [q["kind"] for q in qs], "slow_failed_routes": slow}
         b.close()
     (OUT / "fs-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    (OUT / "fs-replies.json").write_text(json.dumps(replies, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k not in ("requests", "thread")}, ensure_ascii=False)[:4000])
     return 0
 
