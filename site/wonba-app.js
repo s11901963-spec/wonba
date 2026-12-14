@@ -734,14 +734,14 @@ return { out, bad };
 }
 async function installSkillBatch(list, how) {
 const names = list.map(([n]) => n), fresh = names.filter(n => !S.skills[n]).length;
-await ask(`تثبيت ${list.length} مهارة دفعة وحدة`, names.slice(0, 40).join("، ") + (names.length > 40 ? ` … و${names.length - 40} غيرها` : ""), `${fresh} جديدة و${list.length - fresh} تحديث لمهارات موجودة · تعليمات فقط، ما فيها سكربتات تشتغل`);
+await ask(`تثبيت ${list.length} مهارة دفعة واحدة`, names.slice(0, 40).join("، ") + (names.length > 40 ? ` … و${names.length - 40} غيرها` : ""), `${fresh} جديدة و${list.length - fresh} تحديث لمهارات موجودة · تعليمات فقط، بلا سكربتات تعمل`);
 const before = { ...S.skills }; for (const [n, rec] of list) S.skills[n] = rec;
 try { await saveSkills(); } catch (e) { S.skills = before; await saveSkills().catch(() => {}); throw e; }
 audit("skill_batch", `${list.length} skills · ${how}`); return { installed: list.length, fresh, total: Object.keys(S.skills).length };
 }
-T.skills_add_many = ({ skills = [] }) => act(`إضافة ${Array.isArray(skills) ? skills.length : 0} مهارة دفعة وحدة`, async () => {
+T.skills_add_many = ({ skills = [] }) => act(`إضافة ${Array.isArray(skills) ? skills.length : 0} مهارة دفعة واحدة`, async () => {
 const list = (Array.isArray(skills) ? skills : []).slice(0, 1000).map(x => skRecord(x || {}, "model")).filter(Boolean);
-if (!list.length) throw new Error("ما فيه مهارات صالحة (كل مهارة تحتاج name و instructions)"); return installSkillBatch(list, "model"); });
+if (!list.length) throw new Error("لا توجد مهارات صالحة (كل مهارة تحتاج name و instructions)"); return installSkillBatch(list, "model"); });
 SCHEMA.skills_add_many = ["Add many instruction skills in one step (up to 1000): skills = [{name, title, description, instructions, triggers[]}]. One approval for all.", { skills: "array" }, ["skills"]];
 TOOLS.push({ name: "skills_add_many", description: SCHEMA.skills_add_many[0], inputSchema: { type: "object", properties: { skills: { type: "array", items: { type: "object" } } }, required: ["skills"] }, execute: i => T.skills_add_many(i || {}) });
 $("#skUp").onclick = () => $("#skFile").click();
@@ -767,7 +767,7 @@ const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.re
 S.look = {}; S.siteLook = {}; S.lookVer = 0; S.ownerOk = false;
 const isOwner = () => !!S.ownerOk;
 I18N.heroT = ["اكتب المهمة، وWONBA ينفّذها أمامك", "Write the task, WONBA does it in front of you"];
-I18N.heroS = ["موقع أو ملف أو برنامج. كل خطوة تظهر هنا وهي تحدث، وما يتم شيء حساس بدون موافقتك", "A website, a file or a program. Every step shows here as it happens, and nothing sensitive happens without your approval"];
+I18N.heroS = ["موقع أو ملف أو برنامج. تظهر كل خطوة هنا وهي تحدث، ولا يحدث شيء حساس دون موافقتك", "A website, a file or a program. Every step shows here as it happens, and nothing sensitive happens without your approval"];
 const LOOK_VARS = ["--bg", "--panel", "--panel2", "--ink", "--mute", "--line", "--pri", "--blu", "--acc", "--ok", "--bad", "--warn", "--glow"];
 function cleanSvg(svg) {
 const s = String(svg || "").trim(); if (!s) return "";
@@ -1022,7 +1022,7 @@ text = parts.join("\n\n");
 } else if (kind === "docx") { if (!window.mammoth) await loadScript(CDN + "mammoth/1.6.0/mammoth.browser.min.js");
 const r = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }); html = r.value; text = html.replace(/<\/(p|h\d|li|tr)>/g, "\n").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
 } else { const raw = await file.text(); if (/html?$/.test(kind)) { html = raw; text = raw.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); } else text = raw; }
-if (!text.trim() && !html) throw new Error(`«${file.name}» ما فيه نص يُقرأ (يمكن صورة ممسوحة)`);
+if (!text.trim() && !html) throw new Error(`«${file.name}» لا يحوي نصاً يُقرأ (ربما صورة ممسوحة ضوئياً)`);
 return [tpName(file.name), { kind, pages, text: text.slice(0, 40000), html: html.slice(0, 60000), thumb, size: file.size, created: new Date().toLocaleString("ar") }];
 }
 function tpRender() {
@@ -1031,10 +1031,10 @@ box.replaceChildren(...names.map(n => { const t = TP.list[n], c = el("div", "tp"
 if (t.thumb) { const im = el("img"); im.src = t.thumb; im.alt = n; c.append(im); } else { const ph = el("div", "ph"); ph.innerHTML = WI("file"); c.append(ph); }
 const b = el("b", "", n); b.dir = "auto"; c.append(b, el("small", "", `${t.kind.toUpperCase()} · ${t.pages} صفحة · ${Math.round(t.size / 1024)} KB`));
 const row = el("div", "row"), use = el("button", "yes", "استخدمه"), del = el("button", "", "حذف");
-use.onclick = () => { show("chat"); $("#inp").value = `سوّ لي ملف PDF على قالب «${n}»: `; $("#inp").focus(); };
+use.onclick = () => { show("chat"); $("#inp").value = `اصنع ملف PDF على قالب «${n}»: `; $("#inp").focus(); };
 del.onclick = () => { if (del.dataset.sure) { delete TP.list[n]; tpSave(); tpRender(); } else { del.dataset.sure = "1"; del.textContent = "متأكد؟"; } };
 row.append(use, del); c.append(row); return c; }));
-if (!names.length) box.append(el("p", "hint", "ما فيه قوالب بعد."));
+if (!names.length) box.append(el("p", "hint", "لا توجد قوالب بعد"));
 }
 $("#tpUp").onclick = () => $("#tpFile").click();
 $("#tpFile").onchange = async e => { const files = [...e.target.files]; e.target.value = ""; let ok = 0; const bad = [];
@@ -1080,7 +1080,7 @@ async function svgToPng(svg, width) {
 let t = String(svg).trim(); const m = t.match(/<svg[\s\S]*<\/svg>/i); if (!m) throw new Error("الرسم لازم يكون SVG كامل (<svg ...>...</svg>)"); t = m[0];
 if (!/xmlns=/.test(t)) t = t.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
 const img = new Image(), url = URL.createObjectURL(new Blob([t], { type: "image/svg+xml;charset=utf-8" }));
-try { await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("الرسم فيه خطأ وما انقرأ")); img.src = url; });
+try { await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("في الرسم خطأ، فتعذّرت قراءته")); img.src = url; });
 const vb = (t.match(/viewBox=["']\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i) || []).slice(1).map(Number);
 const ratio = vb.length === 2 && vb[0] > 0 ? vb[1] / vb[0] : (img.naturalHeight || 1) / (img.naturalWidth || 1);
 const w = Math.max(64, Math.min(2400, Number(width) || 1200)), h = Math.round(w * ratio), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
@@ -1107,7 +1107,7 @@ if (/\.png$/i.test(p)) { FS.read(p).then(src => { const im = el("img"); im.src =
 if (/\.(pdf|png)$/i.test(p)) { const ov = el("button", "", "فتح"); ov.onclick = async () => { try { window.open(URL.createObjectURL(dataBlob(await FS.read(p))), "_blank"); } catch (e) { say(e.message, "t bad"); } }; row.append(ov); }
 if (/\.html?$/i.test(p)) { const pv = el("button", "", "معاينة"); pv.onclick = () => T.preview_html({ path: p }).catch(e => say(e.message, "t bad"));
 const pb = el("button", "yes", "انشره برابط"); pb.onclick = async () => { pb.disabled = true; pb.textContent = "… ينشر";
-try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "انشر مرة ثانية"; } catch (e) { pb.textContent = "انشره برابط"; say("ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
+try { const url = await publishHtml(await siteBundle(p), p); row.after(linkRow(url)); pb.textContent = "انشر مرة أخرى"; } catch (e) { pb.textContent = "انشره برابط"; say("ما انتشر: " + e.message, "t bad"); } finally { pb.disabled = false; } };
 row.append(pv, pb); }
 list.append(row); }
 box.append(list);
@@ -1196,7 +1196,7 @@ box.replaceChildren(...rows.map(c => { const r = el("div", "ch" + (c.id === CH.c
 const b = el("b", "", c.title); b.dir = "auto"; tt.append(b, el("small", "", `${chWhen(c.at)} · ${c.msgs.length} رسالة`));
 const del = el("button", "del", "حذف"); del.title = "حذف المحادثة";
 del.onclick = e => { e.stopPropagation(); if (del.dataset.sure) { CH.list = CH.list.filter(x => x.id !== c.id); if (CH.cur === c.id) { CH.cur = ""; chClear(); S.hist = []; persist(); document.body.classList.remove("started"); } chSave(); chRender(); }
-else { del.dataset.sure = "1"; del.textContent = "متأكد؟ اضغط مرة ثانية"; del.classList.add("no"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = "حذف"; del.classList.remove("no"); } }, 3500); } };
+else { del.dataset.sure = "1"; del.textContent = "متأكد؟ اضغط مرة أخرى"; del.classList.add("no"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = "حذف"; del.classList.remove("no"); } }, 3500); } };
 r.append(tt, del); r.onclick = () => chOpen(c.id); return r; }));
 $("#chEmpty").hidden = CH.list.length > 0;
 }
