@@ -23,18 +23,78 @@ from pathlib import Path
 SKIP_PARTS = ("visual", "vision", "audio", "speech", "lm_head", "embed", "mm_projector", "multi_modal")
 
 
-def chat_prompt(tok, messages) -> str:
+def chat_prompt(tok, messages, tools=None) -> str:
+    """The prompt exactly as the model's own chat template writes it (with the tool definitions when given)."""
+    kw = {"tools": tools} if tools else {}
     try:
-        return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False, **kw)
     except TypeError:
-        return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, **kw)
 
 
-def _load(cls, name: str, dtype):
+def tool_target(tok, messages, tools, call) -> str:
+    """The answer text for a tool call, in the model's own format: the chat template renders the assistant turn with
+    the call, and the part after the prompt is the target (falls back to Hermes-style <tool_call> JSON)."""
+    prompt = chat_prompt(tok, messages, tools)
+    variants = [call.get("arguments") or {}, json.dumps(call.get("arguments") or {}, ensure_ascii=False)]
+    for args in variants:
+        turn = {"role": "assistant", "content": "", "tool_calls": [{"type": "function", "function": {"name": call["name"], "arguments": args}}]}
+        try:
+            try:
+                full = tok.apply_chat_template(messages + [turn], tools=tools, tokenize=False, enable_thinking=False)
+            except TypeError:
+                full = tok.apply_chat_template(messages + [turn], tools=tools, tokenize=False)
+        except Exception:  # noqa: BLE001 (a template that cannot render this argument form: try the next)
+            continue
+        if full.startswith(prompt) and call["name"] in full[len(prompt):]:
+            return full[len(prompt):]
+        i = full.rfind("<|im_start|>assistant")
+        if i >= 0 and call["name"] in full[i:]:
+            seg = full[i:].split("\n", 1)[1] if "\n" in full[i:] else ""
+            return re.sub(r"^<think>\s*</think>\s*", "", seg)
+    end = "<|im_end|>\n" if "<|im_end|>" in prompt else (tok.eos_token or "")
+    return "<tool_call>\n" + json.dumps({"name": call["name"], "arguments": call.get("arguments") or {}}, ensure_ascii=False) + "\n</tool_call>" + end
+
+
+TOOL_RX = re.compile(r"<tool_call>\s*(.*?)\s*(?:</tool_call>|$)", re.S)
+
+
+def parse_tool_call(text: str) -> tuple[str, dict]:
+    """(name, arguments) of the first tool call in a model's answer: Hermes/Qwen JSON in <tool_call>, the XML form
+    <function=name><parameter=...>, a <functioncall> or a bare JSON object; ('', {}) when there is none."""
+    t = text or ""
+    for chunk in [m.group(1) for m in TOOL_RX.finditer(t)] + [t.split("<functioncall>", 1)[1] if "<functioncall>" in t else "", t.strip()]:
+        if not chunk:
+            continue
+        m = re.match(r"\s*<function=([\w.\-]+)>(.*?)(?:</function>|$)", chunk, re.S)
+        if m:
+            args = {k: v.strip() for k, v in re.findall(r"<parameter=([\w.\-]+)>(.*?)</parameter>", m.group(2), re.S)}
+            return m.group(1), args
+        j = re.search(r"\{.*\}", chunk, re.S)
+        if j:
+            for cand in (j.group(0), j.group(0).replace("'", '"')):
+                try:
+                    obj = json.loads(cand)
+                except ValueError:
+                    continue
+                if isinstance(obj, dict) and isinstance(obj.get("name"), str):
+                    args = obj.get("arguments", obj.get("parameters", {}))
+                    if isinstance(args, str):
+                        try:
+                            args = json.loads(args)
+                        except ValueError:
+                            args = {}
+                    return obj["name"], args if isinstance(args, dict) else {}
+    m = re.search(r"<function=([\w.\-]+)>", t)
+    return (m.group(1), {}) if m else ("", {})
+
+
+def _load(cls, name: str, dtype, revision=None):
+    kw = {"revision": revision} if revision else {}
     try:
-        return cls.from_pretrained(name, dtype=dtype)
+        return cls.from_pretrained(name, dtype=dtype, **kw)
     except TypeError:
-        return cls.from_pretrained(name, torch_dtype=dtype)      # older transformers
+        return cls.from_pretrained(name, torch_dtype=dtype, **kw)      # older transformers
 
 
 def billions(name: str) -> float:
@@ -43,18 +103,20 @@ def billions(name: str) -> float:
     return float(m.group(1)) if m else 0.0
 
 
-def load_model(name: str, dtype=None, device: str = "cpu"):
-    """(tokenizer, model, kind) for a text model or a multimodal model used for text only."""
+def load_model(name: str, dtype=None, device: str = "cpu", revision: str | None = None):
+    """(tokenizer, model, kind) for a text model or a multimodal model used for text only. `revision` pins the exact
+    Hugging Face commit (the original checkpoint that was recorded)."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     dtype = dtype or torch.float32
+    kw = {"revision": revision} if revision else {}
     try:
-        tok = AutoTokenizer.from_pretrained(name)
+        tok = AutoTokenizer.from_pretrained(name, **kw)
     except Exception:  # noqa: BLE001
         from transformers import AutoProcessor
-        tok = AutoProcessor.from_pretrained(name).tokenizer
+        tok = AutoProcessor.from_pretrained(name, **kw).tokenizer
     try:
-        model = _load(AutoModelForCausalLM, name, dtype)
+        model = _load(AutoModelForCausalLM, name, dtype, revision)
         kind = "causal"
     except (ValueError, KeyError, TypeError) as first:
         model = None
@@ -64,7 +126,7 @@ def load_model(name: str, dtype=None, device: str = "cpu"):
                 cls = getattr(transformers, cls_name, None)
                 if cls is None:
                     continue
-                model = _load(cls, name, dtype)
+                model = _load(cls, name, dtype, revision)
                 kind = "multimodal"
                 break
             except (ValueError, KeyError, TypeError):
@@ -104,6 +166,8 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--no-merge", action="store_true", help="save only the adapter (smaller, faster)")
     ap.add_argument("--init-adapter", default="", help="continue training this LoRA adapter (a previous round) instead of a new one")
+    ap.add_argument("--revision", default="", help="the base model's exact Hugging Face revision (commit sha)")
+    ap.add_argument("--val", default="", help="validation rows: the answer loss on them is measured before and after training")
     ap.add_argument("--low-memory", choices=["auto", "on", "off"], default="auto",
                     help="bfloat16 weights and gradient checkpointing, so a bigger model fits a 16 GB CPU machine "
                          "(auto: on a CPU from 1.5B parameters)")
@@ -119,7 +183,7 @@ def main(argv=None):
         torch.set_num_threads(max(1, os.cpu_count() or 1))
     low = args.low_memory == "on" or (args.low_memory == "auto" and dev == "cpu" and billions(args.base) >= 1.5)
     dtype = torch.bfloat16 if (dev == "cuda" or low) else torch.float32
-    tok, model, kind = load_model(args.base, dtype, dev)
+    tok, model, kind = load_model(args.base, dtype, dev, args.revision or None)
     model.config.use_cache = False
     if low:       # activations are recomputed in the backward pass instead of kept: far less memory, ~30% slower
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -135,15 +199,29 @@ def main(argv=None):
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
 
-    rows = [json.loads(line) for line in Path(args.data).read_text(encoding="utf-8").splitlines() if line.strip()]
-    data = []
     eos = tok.eos_token or "<|im_end|>"
-    for r in rows:
-        msgs = r["messages"]
-        p_ids = tok(chat_prompt(tok, msgs[:-1]), add_special_tokens=False).input_ids
-        t_ids = tok(msgs[-1]["content"] + eos, add_special_tokens=False).input_ids
+
+    def encode(r):
+        """(tokens, how many at the end are the answer). A tool row has 'tools' and the expected first 'call'."""
+        if "call" in r and "tools" in r:
+            p_ids = tok(chat_prompt(tok, r["messages"], r["tools"]), add_special_tokens=False).input_ids
+            t_ids = tok(tool_target(tok, r["messages"], r["tools"], r["call"]), add_special_tokens=False).input_ids
+        else:
+            msgs = r["messages"]
+            p_ids = tok(chat_prompt(tok, msgs[:-1]), add_special_tokens=False).input_ids
+            t_ids = tok(msgs[-1]["content"] + eos, add_special_tokens=False).input_ids
         ids = (p_ids + t_ids)[-args.max_len:]
-        data.append((ids, min(len(t_ids), len(ids) - 1)))      # (tokens, how many at the end are the answer)
+        return ids, min(len(t_ids), len(ids) - 1)
+
+    def read(path):
+        return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    rows = read(args.data)
+    data = [encode(r) for r in rows]
+    val = [encode(r) for r in read(args.val)][:80] if args.val else []
+    if rows and "call" in rows[0]:
+        first = tok.decode(data[0][0][-data[0][1]:])
+        print("first target:", repr(first[:300]), flush=True)
     planned = math.ceil(len(data) * args.epochs)
     order = []
     while len(order) < planned:
@@ -175,6 +253,18 @@ def main(argv=None):
             logits = model(input_ids=x).logits[:, -n_ans - 1:-1, :]
         return F.cross_entropy(logits.reshape(-1, logits.shape[-1]).float(), x[:, -n_ans:].reshape(-1))
 
+    def val_loss():
+        if not val:
+            return None
+        model.eval()
+        with torch.no_grad():
+            tot = sum(float(answer_loss(ids, n)) for ids, n in val)
+        model.train()
+        return round(tot / len(val), 4)
+
+    val_before = val_loss()
+    if val_before is not None:
+        print(f"validation loss before training: {val_before} ({len(val)} rows)", flush=True)
     model.train()
     t0, done, run_loss, log = time.time(), 0, 0.0, []
     budget_s = args.budget * 60
@@ -210,6 +300,10 @@ def main(argv=None):
             stopped_early = True
             break
 
+    train_minutes = round((time.time() - t0) / 60, 1)
+    val_after = val_loss()
+    if val_after is not None:
+        print(f"validation loss after training: {val_after}", flush=True)
     out = Path(args.out)
     (out / "adapter").mkdir(parents=True, exist_ok=True)
     model.save_pretrained(out / "adapter")
@@ -221,7 +315,9 @@ def main(argv=None):
         tok.save_pretrained(out / "merged")
     info = {"base": args.base, "kind": kind, "examples_seen": done, "examples": len(data), "planned": planned,
             "epochs_done": round(done / max(1, len(data)), 2), "lr": args.lr, "rank": args.rank,
-            "minutes": round((time.time() - t0) / 60, 1), "stopped_early": stopped_early, "device": dev,
+            "minutes": train_minutes, "stopped_early": stopped_early, "device": dev, "revision": args.revision,
+            "dtype": str(dtype).split(".")[-1], "low_memory": low, "max_len": args.max_len, "accum": args.accum,
+            "validation_loss_before": val_before, "validation_loss_after": val_after, "validation_rows": len(val),
             "trainable_params": trainable, "total_params": total, "loss_log": log}
     (out / "train-info.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in info.items() if k != "loss_log"}), flush=True)
