@@ -70,7 +70,17 @@
     if (j && Array.isArray(j.lessons)) LESSONS = j.lessons.filter((s) => typeof s === "string" && s.trim()).slice(0, 30);
     if (j && Array.isArray(j.history) && j.history.length) showLearning(j);
   }).catch(() => {});
-  const system = () => BASE.join("\n") + (LESSONS.length ? "\n\nLESSONS LEARNED FROM DAILY SELF-TESTS (follow them):\n- " + LESSONS.join("\n- ") : "");
+  /* the instructions a request needs, and no more (a shorter request is answered sooner and by more routes): a new build
+     reads all of them; a fix skips the design part (it repairs, it does not restyle); a change or a fix in a site without a
+     server skips the full-stack part unless its words are about accounts, saved orders, a server or a dashboard */
+  const SERVERISH = /حساب|تسجيل|دخول|خادم|سيرفر|قاعدة|بيانات|طلب|حجز|منشور|رسال|تعليق|تقييم|مشارك|الجميع|الكل|زوار|زائر|مخزون|مدير|لوحة|صلاحي|مستخدم|عميل|عملاء|اشتراك|عضو|\b(?:log ?in|sign ?(?:in|up)|regist\w*|accounts?|server|database|backend|admin|dashboard|orders?|bookings?|users?|roles?|members?|comments?|reviews?|shared?|everyone|visitors?|api)\b/i;
+  function system(kind, words) {
+    const at = BASE.findIndex((l) => /^FULL-STACK APPS\./.test(l));
+    let lines = BASE;
+    if (kind !== "build" && at > 0 && !fullStack(P.files) && !SERVERISH.test(String(words || ""))) lines = lines.slice(0, at).filter((l, i, a) => l || i < a.length - 1);
+    if (kind === "fix") lines = lines.filter((l) => !/^- Design \(/.test(l));
+    return lines.join("\n") + (LESSONS.length ? "\n\nLESSONS LEARNED FROM DAILY SELF-TESTS (follow them):\n- " + LESSONS.join("\n- ") : "");
+  }
 
   let PROBE = "";
   const SRV = window.WonbaServer || null;                 // a full-stack app's server, run in the studio (studio-server.js)
@@ -223,6 +233,12 @@
     return { next, changed, failed: [...new Set(failed)] };
   }
 
+  /* ---------------- where the time goes: each model call and each check, in seconds (read by the live check) ---------------- */
+  const TL = [], T0 = performance.now();
+  const sec = (ms) => Math.round(ms / 100) / 10;
+  const tl = (k, t0, extra) => { TL.push({ k, at: sec(t0 - T0), s: sec(performance.now() - t0), ...extra }); if (TL.length > 300) TL.shift(); };
+  const chars = (msgs) => msgs.reduce((n, m) => n + String(m.content || "").length, 0);
+
   /* ---------------- talking to WONBA's models (the level, never the model, is chosen here) ---------------- */
   const TOKENS = { fast: 8000, medium: 12000, strong: 16000, max: 16000 };
   async function callModel(messages, level, signal, maxTokens) {
@@ -230,6 +246,7 @@
     const headers = { "Content-Type": "application/json" };
     const s = ls.get("wonba.session"); if (s) headers.Authorization = "Bearer " + s;
     const own = ls.get("wonba.ownerKey"); if (own) headers["x-owner-key"] = own;
+    const t0 = performance.now();
     for (let tries = 0; ; tries++) {
       let r;
       try {
@@ -241,7 +258,11 @@
         throw new Error("تعذّر الاتصال بالخادم. تحقق من الإنترنت.");
       }
       const j = await r.json().catch(() => ({}));
-      if (r.ok) { const ch = (j.choices || [])[0] || {}; return { text: String((ch.message && ch.message.content) || ""), finish: ch.finish_reason || "" }; }
+      if (r.ok) {
+        const ch = (j.choices || [])[0] || {}, text = String((ch.message && ch.message.content) || "");
+        tl("model", t0, { level, sent: chars(messages), got: text.length, finish: ch.finish_reason || "", route: r.headers.get("x-wonba-route") || "" });
+        return { text, finish: ch.finish_reason || "" };
+      }
       const msg = (j.error && (j.error.message || j.error)) || "خطأ " + r.status;
       if (r.status === 429 && /اليومي|حساب/.test(msg)) throw Object.assign(new Error(msg), { quota: true });
       if (tries < 1 && [429, 502, 503, 504].includes(r.status)) { await sleep(3000); continue; }
@@ -268,13 +289,13 @@
     }
     return out + (skipped.length ? `(not shown, too large: ${skipped.join(", ")})\n` : "");
   }
-  function recent() {
+  function recent(n = 10) {
     const lines = [];
     for (const t of P.thread.slice(-16)) {
       if (t.r === "u") lines.push("User: " + t.t.slice(0, 300));
       else if (t.r === "a" && t.sum) lines.push("You: " + t.sum.slice(0, 300));
     }
-    return lines.slice(-10).join("\n");
+    return lines.slice(-n).join("\n");
   }
   /* a change reads the files it needs in full and the rest as an outline: a smaller request is answered faster and by more
      routes; when the model needs an outlined file it says NEED and gets everything */
@@ -309,15 +330,17 @@
     if (want.has("server/api.js")) for (const p of paths) if (/^server\/.*\.sql$/i.test(p)) want.add(p);   // the routes need their tables
     return want.size >= paths.length ? null : order([...want]);
   }
-  /* a fix reads the files its problems name (scripts for script errors, the server for server errors) and the rest as an outline */
+  /* a fix reads the files its problems name, the scripts for script errors, the server for server errors and the styles
+     only for problems of layout; the rest as an outline (it asks with NEED when it must edit one of them) */
   function fixFocus(list) {
     const paths = Object.keys(P.files), total = paths.reduce((n, p) => n + P.files[p].length, 0);
-    if (total <= 24_000 || paths.length <= 1) return null;
-    const text = list.map((i) => i.en).join("\n"), want = new Set(paths.filter((p) => /\.css$/i.test(p)));
+    if (total <= 16_000 || paths.length <= 1) return null;
+    const text = list.map((i) => i.en).join("\n"), want = new Set();
     for (const p of paths) if (text.includes(p)) want.add(p);
-    if (/JavaScript|Promise|console|syntax error|did not finish loading/i.test(text)) for (const p of paths) if (/\.js$/i.test(p) && !p.startsWith("server/")) want.add(p);
+    if (/wider than|sideways|braces|\.css|style|layout|overflow/i.test(text)) for (const p of paths) if (/\.css$/i.test(p)) want.add(p);
+    if (/JavaScript|Promise|console|syntax error|did not finish loading|empty page/i.test(text)) for (const p of paths) if (/\.js$/i.test(p) && !p.startsWith("server/")) want.add(p);
     if (/server|route|\/api\//i.test(text)) for (const p of paths) if (p.startsWith("server/")) want.add(p);
-    if (P.files["index.html"] != null) want.add("index.html");
+    if (!want.size && P.files["index.html"] != null) want.add("index.html");
     return want.size >= paths.length ? null : order([...want]);
   }
   /* NEED: a, b — the project's files it named, added to those it already has in full (a new file needs no NEED);
@@ -335,7 +358,7 @@
     return arabic(request) || (u && arabic(u.t)) ? "Write PLAN and SUMMARY in Arabic, the user's language." : "";
   }
   function messagesFor(request, pick, extra, full, want) {
-    const has = Object.keys(P.files).length > 0, h = recent();
+    const has = Object.keys(P.files).length > 0, fix = /^Fix these problems/.test(request), h = recent(fix ? 4 : 10);
     const focus = has && !full ? (want !== undefined ? want : focusFiles(request, pick)) : null;
     let u = "";
     if (h) u += "EARLIER IN THIS PROJECT:\n" + h + "\n\n";
@@ -350,7 +373,7 @@
     if (extra) u += "\n\n" + extra;
     const lang = langLine(request);
     if (lang) u += "\n\n" + lang;
-    const m = [{ role: "system", content: system() }, { role: "user", content: u }];
+    const m = [{ role: "system", content: system(!has ? "build" : fix ? "fix" : "change", request + " " + (extra || "")) }, { role: "user", content: u }];
     m.focus = focus;
     return m;
   }
@@ -506,11 +529,15 @@
     }
     r = await call("POST", "/api/auth/login", { email, password: "wrong-password-1" });
     if (r.status !== 401) bad("دخول بكلمة مرور غلط ما انرفض", `POST /api/auth/login with a wrong password answered ${r.status} instead of 401`);
-    for (const rt of srv.routes.filter((x) => x.method === "GET" && !/^\/api\/(auth\/|health$)/.test(x.path)).slice(0, 30)) {
-      const url = rt.path.replace(/:[^/]+/g, "1");
-      await call("GET", url);
-      if (token) await call("GET", url, undefined, token);
-    }
+    // every GET route signed out and signed in (the first account of the check is the app's admin): any 5xx is reported
+    // by serverErrors; this part runs while the pages are checked (an object, so awaiting the account part does not wait for it)
+    return { sweep: (async () => {
+      for (const rt of srv.routes.filter((x) => x.method === "GET" && !/^\/api\/(auth\/|health$)/.test(x.path)).slice(0, 30)) {
+        const url = rt.path.replace(/:[^/]+/g, "1");
+        await call("GET", url);
+        if (token) await call("GET", url, undefined, token);
+      }
+    })() };
   }
   function serverErrors(srv, out) {
     const seen = new Set();
@@ -544,26 +571,32 @@
   }
   async function doctor(files) {
     await probeReady;
+    const t0 = performance.now(), took = {};
     const out = staticCheck(files);
     if (!PROBE) return out;
-    let srv = null;
+    let srv = null, sweep = null;
     if (fullStack(files)) {
       srv = SRV.create({ files, db: P.db ? new Uint8Array(P.db) : null });    // a copy of the data: checking never changes the user's own
-      await srv.start();
-      if ((await srv.ready()) !== "running") out.push({ lvl: "e", ar: `خادم التطبيق ما اشتغل: ${srv.error}`, en: `The app's server does not start: ${mapStack(srv.error)}` });
+      srv.start();
+      const up = await srv.ready();
+      took.server = sec(performance.now() - t0);
+      if (up !== "running") out.push({ lvl: "e", ar: `خادم التطبيق ما اشتغل: ${srv.error}`, en: `The app's server does not start: ${mapStack(srv.error)}` });
       else {
         for (const c of apiCalls(files)) {
           if (!srv.routes.some((r) => r.method === c.method && routeRx(r.path).test(c.path)))
             out.push({ lvl: "e", ar: `${c.file} يطلب ${c.method} ${c.path} والخادم ما فيه هذا المسار`, en: `${c.file} calls ${c.method} ${c.path}, but the server has no such route: add it to server/api.js or fix the call` });
         }
-        await apiCheck(srv, out);
+        sweep = (await apiCheck(srv, out)).sweep;        // the accounts first (the check's account is the app's admin)
+        took.accounts = sec(performance.now() - t0);
       }
     } else {
       const c = apiCalls(files)[0];
       if (c) out.push({ lvl: "e", ar: `${c.file} يطلب ${c.path} لكن المشروع بدون خادم`, en: `${c.file} calls ${c.method} ${c.path}, but this project has no server (server/api.js): build it as a full-stack app or remove the call` });
     }
     const pages = order(Object.keys(files).filter((p) => /\.html?$/i.test(p))).slice(0, 4);
-    for (const r of await Promise.all(pages.map((page) => runPage(files, page, { width: 390, srv })))) {
+    const runs = await Promise.all([...pages.map((page) => runPage(files, page, { width: 390, srv })), sweep]);   // the pages and the routes together
+    took.pages = sec(performance.now() - t0);
+    for (const r of runs.slice(0, pages.length)) {
       const page = r.page;
       for (const e of r.errs) {
         if (e.where === "resource") { out.push({ lvl: "w", ar: `${page}: ${e.msg}`, en: `${page}: a resource failed to load: ${e.msg}` }); continue; }
@@ -577,8 +610,9 @@
       }
     }
     if (srv) { serverErrors(srv, out); srv.stop(); }
-    const seen = new Set();
-    return out.filter((i) => (seen.has(i.en) ? false : seen.add(i.en)));
+    const seen = new Set(), res = out.filter((i) => (seen.has(i.en) ? false : seen.add(i.en)));
+    tl("check", t0, { ...took, pages_n: pages.length, errors: res.filter((i) => i.lvl === "e").length, notes: res.filter((i) => i.lvl !== "e").length });
+    return res;
   }
 
   /* ---------------- the conversation ---------------- */
@@ -657,6 +691,28 @@
     $("#go").disabled = on; $("#stop").hidden = !on; $("#busy").hidden = !on; $("#enhance").disabled = on;
     ["#undo", "#redo"].forEach((s) => { $(s).disabled = on || (s === "#undo" ? P.cur <= 0 : P.cur >= P.versions.length - 1); });
   }
+  /* EDIT blocks whose SEARCH text was not found (the model copied a line from memory, not from the file): one small request
+     with those files as they are now and the same edits, answered with corrected EDIT blocks; much less to send and to write
+     than the whole files again, which stay the fallback. Applied into a (the result of apply) in place. */
+  async function retryEdits(res, a) {
+    const paths = a.failed.filter((p) => a.next[p] != null && a.next[p].length <= 60_000);
+    const edits = res.edits.filter((e) => paths.includes(e.path));
+    if (!edits.length) return;
+    let u = "Your EDIT blocks for these files could not be applied: a SEARCH text was not found in the file character for character. The files as they are now:\n";
+    u += dump(Object.fromEntries(paths.map((p) => [p, a.next[p]])), 120_000);
+    u += "\nYour edits that did not apply:\n";
+    for (const e of edits) u += `=== EDIT: ${e.path} ===\n` + e.pairs.map((pr) => `<<<<<<< SEARCH\n${pr.search}\n=======\n${pr.replace}\n>>>>>>> REPLACE`).join("\n") + "\n=== END ===\n";
+    u += "\nReply with the same changes again: one === EDIT: path === block per file with all of its pairs, each SEARCH copied exactly from the file above (enough lines to be unique), then SUMMARY. Nothing else.";
+    const format = BASE.slice(0, BASE.findIndex((l) => l === "RULES")).join("\n");
+    const r = await callLevel([{ role: "system", content: format }, { role: "user", content: u }]);
+    const again = parseReply(r.text, r.finish);
+    const b = apply(a.next, { files: [], edits: again.edits.filter((e) => paths.includes(e.path)), deletes: [], cut: [] });
+    for (const c of b.changed) {
+      a.next[c.p] = b.next[c.p];
+      if (!a.changed.some((x) => x.p === c.p)) a.changed.push({ p: c.p, k: "edit" });
+      a.failed.splice(a.failed.indexOf(c.p), 1);
+    }
+  }
   async function build(request) {
     request = String(request || "").trim();
     if (!request || busy) return;
@@ -691,6 +747,10 @@
       }
       if (res.name && (!P.name || first)) { P.name = res.name; $("#pname").value = P.name; }
       const a = apply(P.files, res);
+      if (a.failed.length) {                    // edits whose SEARCH missed: those files as they are, the same edits again
+        live.set("يطابق تعديلات ما انطبقت: " + a.failed.join("، "));
+        await retryEdits(res, a);
+      }
       const redo = [...new Set([...a.failed, ...res.cut])];
       if (redo.length) {
         live.set("يكمل ملفات ناقصة: " + redo.join("، "));
@@ -747,6 +807,7 @@
     }
     res.deletes = [];          // a fix changes files and never removes one (a live fix dropped server/api.js and broke the app)
     const a = apply(P.files, res);
+    if (a.failed.length) await retryEdits(res, a);
     if (!a.changed.length) { note("ما قدرت أصلحها تلقائياً هذه المرة.", true); return false; }
     const v = commit(a.next, "fix", auto ? "إصلاح تلقائي" : "إصلاح", list.map((i) => i.ar).join("؛ "));
     P.thread.push({ r: "a", auto: true, sum: res.summary || "أصلحت ملاحظات الفحص.", files: a.changed, ver: v.id });
@@ -1296,5 +1357,5 @@
     else if (afterStart) { const r = afterStart; afterStart = null; build(r); }   // asked before the studio had opened
   })();
 
-  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, fixFocus, messagesFor, needMore, apiCalls, get project() { return P; }, get server() { return live; } };
+  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, fixFocus, messagesFor, needMore, apiCalls, get project() { return P; }, get server() { return live; }, get timeline() { return TL; } };
 })();

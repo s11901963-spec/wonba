@@ -26,27 +26,48 @@ def main() -> int:
         b = pw.chromium.launch(headless=True, args=["--no-sandbox"])
         ctx = b.new_context(viewport={"width": 1440, "height": 900}, locale="ar", accept_downloads=True)
         pg = ctx.new_page()
+
+        def timeline():
+            """the studio's own record since the last call: each model call (seconds, characters sent and received, the
+            routes tried) and each check (seconds to start the server, to check the accounts, to run the pages)"""
+            try:
+                tl = pg.evaluate("() => WONBA_STUDIO.timeline || []")
+            except Exception:  # noqa: BLE001
+                return []
+            out, seen_tl[0] = tl[seen_tl[0]:], len(tl)
+            return out
+
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
         starts = {}
         replies = []
         phase = ["build"]                      # which part of the run a request to the model belongs to
+        phase_t0 = [time.time()]               # when that part started
+        seen_tl = [0]                          # how much of the studio's timeline was already read
         pg.on("request", lambda r: starts.__setitem__(r, time.time()) if "/api/chat" in r.url else None)
 
         def done(r):
             if "/api/chat" not in r.url:
                 return
             try:
-                last = json.loads(r.request.post_data or "{}").get("messages", [{}])[-1].get("content", "")
+                body = json.loads(r.request.post_data or "{}")
             except ValueError:
-                last = ""
+                body = {}
+            msgs = body.get("messages") or [{}]
+            last = msgs[-1].get("content", "")
             kind = "fix" if "PROBLEMS:" in last else "build" if "BUILD REQUEST" in last else "change" if "CHANGE REQUEST" in last else "other"
             try:
-                text = ((r.json().get("choices") or [{}])[0].get("message") or {}).get("content", "")
+                ch = (r.json().get("choices") or [{}])[0]
+                text, finish = (ch.get("message") or {}).get("content", ""), ch.get("finish_reason", "")
             except Exception:  # noqa: BLE001
-                text = ""
+                text, finish = "", ""
+            started = starts.get(r.request, time.time())
             replies.append({"phase": phase[0], "kind": kind, "asked": last[-3000:], "reply": text})   # whole, to see why an edit did not apply
-            report["requests"].append({"phase": phase[0], "kind": kind, "status": r.status, "s": round(time.time() - starts.get(r.request, time.time()), 1),
+            # what was sent (the size of the request decides which routes can take it) and what came back
+            report["requests"].append({"phase": phase[0], "kind": kind, "status": r.status, "s": round(time.time() - started, 1),
+                                       "at": round(started - phase_t0[0], 1), "sent_chars": sum(len(str(m.get("content", ""))) for m in msgs),
+                                       "system_chars": len(str(msgs[0].get("content", ""))) if msgs[0].get("role") == "system" else 0,
+                                       "max_tokens": body.get("max_tokens"), "finish": finish,
                                        "route": r.headers.get("x-wonba-route", ""), "problems": last.split("PROBLEMS:", 1)[1][:2500] if "PROBLEMS:" in last else "",
                                        "reply_chars": len(text), "reply_head": text[:600]})
         pg.on("response", done)
@@ -65,6 +86,7 @@ def main() -> int:
             print("the studio gave no ready mark within 60 s; going on (a request made earlier waits for it)", flush=True)
         report["open_seconds"] = round(time.time() - t0, 1)
         tb = time.time()
+        phase_t0[0] = tb
         pg.select_option("#level", LEVEL)
         pg.fill("#prompt", ASK)
         pg.press("#prompt", "Enter")
@@ -74,6 +96,7 @@ def main() -> int:
         p = pg.evaluate("() => { const p = WONBA_STUDIO.project; return { files: Object.fromEntries(Object.entries(p.files)), versions: p.versions.length, name: p.name } }")
         files = p["files"]
         report["build_seconds"] = round(time.time() - tb, 1)
+        report["studio_timeline"] = {"build": timeline()}
         report["files"] = {k: len(v) for k, v in files.items()}
         report["versions"] = p["versions"]
         report["fullstack"] = fs.is_fullstack(files)
@@ -151,6 +174,8 @@ def main() -> int:
             if EDIT:
                 t1 = time.time()
                 phase[0] = "edit"
+                phase_t0[0] = t1
+                timeline()                     # the checks run between the build and the change are not the change's
                 pg.click("[data-view=prev]")
                 pg.fill("#prompt", EDIT)
                 pg.press("#prompt", "Enter")
@@ -159,6 +184,7 @@ def main() -> int:
                 pg.wait_for_timeout(3000)
                 p2 = pg.evaluate("() => { const p = WONBA_STUDIO.project; return { files: Object.fromEntries(Object.entries(p.files)), versions: p.versions.length } }")
                 changed = sorted(k for k, v in p2["files"].items() if files.get(k) != v)
+                report["studio_timeline"]["edit"] = timeline()
                 report["edit"] = {"ask": EDIT, "seconds": round(time.time() - t1, 1), "versions": p2["versions"], "changed": changed,
                                   "health": pg.inner_text("#health") if pg.is_visible("#health") else "", "issues": issues(),
                                   "server_pill": pg.inner_text("#srvPill") if pg.is_visible("#srvPill") else "",
@@ -181,8 +207,11 @@ def main() -> int:
                 continue
             model = round(sum(q["s"] for q in qs), 1)
             slow = [part for q in qs for part in q["route"].split() if part.count(":") == 2 and float(part.split(":")[2].rstrip("s") or 0) >= 20 and part.split(":")[1] != "200"]
+            checks = [x for x in report.get("studio_timeline", {}).get(name, []) if x.get("k") == "check"]
             report.setdefault("timing", {})[name] = {"total_s": total, "model_s": model, "studio_s": round(total - model, 1), "requests": len(qs),
-                                                     "kinds": [q["kind"] for q in qs], "slow_failed_routes": slow}
+                                                     "kinds": [q["kind"] for q in qs], "sent_chars": [q.get("sent_chars") for q in qs],
+                                                     "checks": len(checks), "checks_s": round(sum(x.get("s", 0) for x in checks), 1),
+                                                     "slow_failed_routes": slow}
         b.close()
     (OUT / "fs-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "fs-replies.json").write_text(json.dumps(replies, ensure_ascii=False, indent=1), encoding="utf-8")

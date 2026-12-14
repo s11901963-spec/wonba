@@ -263,7 +263,8 @@ class StudioTests(unittest.TestCase):
             fix = next(a for a in asked if "PROBLEMS:" in a)
             self.assertIn("=== FILE: script.js ===", fix)
             self.assertIn("=== OUTLINE ONLY: about.html ===", fix)
-            self.assertEqual(pg.evaluate("() => WONBA_STUDIO.fixFocus([{ en: 'Server error 500 on GET /api/x' }])"), ["index.html", "style.css"])
+            self.assertEqual(pg.evaluate("() => WONBA_STUDIO.fixFocus([{ en: 'Server error 500 on GET /api/x' }])"), ["index.html"])   # styles only for layout
+            self.assertEqual(pg.evaluate("() => WONBA_STUDIO.fixFocus([{ en: 'about.html is wider than a 390px phone screen' }])"), ["about.html", "style.css"])
             focus = pg.evaluate("""() => [WONBA_STUDIO.focusFiles('خلّ لون الأزرار أخضر'), WONBA_STUDIO.focusFiles('خلّ السلة تحفظ المنتجات في المتصفح'),
                                          WONBA_STUDIO.focusFiles('غيّر العنوان في about.html')]""")
             self.assertEqual(focus[0], ["index.html", "style.css"])
@@ -452,6 +453,63 @@ class StudioTests(unittest.TestCase):
             self.assertTrue(all(x == 1 for x in seen[:first_free]) and all(x == 0 for x in seen[first_free:]), seen)
             self.assertEqual(pg.evaluate("() => WONBA_STUDIO.project.name"), "cafe-sana")
             self.assertEqual(errors, [])
+            b.close()
+
+    def test_requests_carry_only_what_they_need_and_a_missed_edit_is_asked_again_small(self):
+        # speed: a fix skips the design rules (and the full-stack rules in a site without a server); an edit whose SEARCH
+        # missed is asked again with only that file as it is now, answered with a corrected EDIT, not the whole files again
+        bad_edit = ("PLAN:\n- x\n=== EDIT: about.html ===\n<<<<<<< SEARCH\n<p>مقهى صغير في حارتنا.</p>\n=======\n<p>مقهى صغير في حي الورود.</p>\n"
+                    ">>>>>>> REPLACE\n=== END ===\nSUMMARY: عدلت.")
+        good_edit = ("=== EDIT: about.html ===\n<<<<<<< SEARCH\n<p>مقهى صغير في الحي.</p>\n=======\n<p>مقهى صغير في حي الورود.</p>\n"
+                     ">>>>>>> REPLACE\n=== END ===\nSUMMARY: عدلت.")
+        asked = []
+
+        def answer(route):
+            body = json.loads(route.request.post_data or "{}")
+            last = body["messages"][-1]["content"]
+            asked.append(body)
+            text = (FIX if "PROBLEMS:" in last else good_edit if "could not be applied" in last else bad_edit if "CHANGE REQUEST" in last else BUILD)
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(completion(text)))
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1300, "height": 850})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", answer)
+            pg = ctx.new_page()
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_function("() => document.body.dataset.ready === '1'", timeout=20000)
+            pg.fill("#prompt", "موقع مقهى")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length >= 2 && !document.querySelector('#go').disabled", timeout=60000)
+            build = asked[0]["messages"][0]["content"]
+            fix = next(a for a in asked if "PROBLEMS:" in a["messages"][-1]["content"])["messages"][0]["content"]
+            self.assertIn("FULL-STACK APPS", build)                  # a new build reads every rule
+            self.assertIn("- Design (", build)
+            self.assertNotIn("- Design (", fix)                       # a fix repairs, it does not restyle
+            self.assertNotIn("FULL-STACK APPS", fix)                  # and this site has no server
+            self.assertIn("REPLY FORMAT", fix)
+            self.assertLess(len(fix), len(build) - 4000)
+            shapes = pg.evaluate("""() => [WONBA_STUDIO.messagesFor('خلّ لون العنوان أخضر')[0].content.includes('FULL-STACK APPS'),
+                                           WONBA_STUDIO.messagesFor('أضف تسجيل دخول للعملاء وطلباتهم')[0].content.includes('FULL-STACK APPS'),
+                                           WONBA_STUDIO.messagesFor('خلّ لون العنوان أخضر')[0].content.includes('- Design (')]""")
+            self.assertEqual(shapes, [False, True, True])
+            # a change whose SEARCH missed: one small request with that file as it is, and the change is applied
+            n = len(asked)
+            pg.fill("#prompt", "غيّر وصف المقهى في صفحة من نحن")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length >= 3 && !document.querySelector('#go').disabled", timeout=30000)
+            self.assertIn("حي الورود", pg.evaluate("() => WONBA_STUDIO.project.files['about.html']"))
+            again = [a for a in asked[n:] if "could not be applied" in a["messages"][-1]["content"]]
+            self.assertEqual(len(again), 1)
+            u = again[0]["messages"][-1]["content"]
+            self.assertIn("=== FILE: about.html ===", u)
+            self.assertNotIn("=== FILE: script.js ===", u)
+            self.assertNotIn("COMPLETE final content", "".join(a["messages"][-1]["content"] for a in asked[n:]))
+            self.assertLess(len(again[0]["messages"][0]["content"]), 2500)   # the reply format only
+            # the studio's own record of where the time went: each model call and each check
+            kinds = pg.evaluate("() => WONBA_STUDIO.timeline.map(x => x.k)")
+            self.assertIn("model", kinds)
+            self.assertIn("check", kinds)
             b.close()
 
     def test_an_automatic_fix_never_removes_a_file(self):
