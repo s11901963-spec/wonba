@@ -1,7 +1,7 @@
 // WONBA service worker: the app opens offline (its pages), but updates always win: pages and scripts are fetched from the
 // network first and the saved copy is only the fallback. Server answers (/api/) are never cached.
-const CACHE = "wonba-shell-v2";
-const SHELL = ["app.html", "config.js", "wonba-app.js", "assets/shell.js", "assets/shell.css", "assets/app-theme.css", "assets/icon-192.png", "assets/icon-512.png"];
+const CACHE = "wonba-shell-v3";
+const SHELL = ["app.html", "config.js", "wonba-app.js", "assets/shell.js", "assets/shell.css", "assets/app-theme.css", "assets/tokens.css", "assets/icons.js", "assets/icon-192.png", "assets/icon-512.png", "assets/icon.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
