@@ -1,6 +1,6 @@
 {
   "name": "os-browser-testing-with-devtools",
-  "title": "Browser Testing With Devtools",
+  "title": "Browser testing with DevTools",
   "description": "Tests in real browsers via Chrome DevTools MCP. Use when building or debugging anything that runs in a browser. Use when you need to inspect the DOM, capture console errors, analyze network requests, profile performance, or verify visual output with real runtime data. Requires the chrome-devtools MC",
   "version": "1.0",
   "triggers": [

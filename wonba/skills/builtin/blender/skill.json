@@ -1,7 +1,7 @@
 {
   "name": "blender",
-  "title": "Blender automation",
-  "description": "Generate 3D scenes/renders by running Blender Python scripts in the background.",
+  "title": "Blender scenes and renders",
+  "description": "Builds 3D scenes and renders by running Blender Python scripts in the background, then checks that the output file exists.",
   "version": "0.1",
   "triggers": [
     "blender",

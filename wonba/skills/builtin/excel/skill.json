@@ -1,7 +1,7 @@
 {
   "name": "excel",
   "title": "Excel files",
-  "description": "Read and write .xlsx workbooks locally with openpyxl.",
+  "description": "Reads and writes .xlsx workbooks on this computer with openpyxl, and reads the file back after writing to check it.",
   "version": "0.1",
   "triggers": [
     "excel",

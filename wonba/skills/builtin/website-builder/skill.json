@@ -1,7 +1,7 @@
 {
   "name": "website-builder",
   "title": "Website builder",
-  "description": "Build, run and verify real websites end to end.",
+  "description": "Builds a website, installs what it needs, runs it and checks it over HTTP and in a real browser, fixing the files until the checks pass.",
   "version": "0.1",
   "triggers": [
     "موقع",
