@@ -73,4 +73,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
           rm -f train-*; cp /tmp/out/* .
-          git add -A . && git commit -qm "Training report" && git push -q origin shots
+          git add -A -- 'train-*' && git commit -qm "Training report" && git push -q origin shots

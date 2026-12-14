@@ -47,6 +47,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3; do
             if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
-            cp /tmp/out/* . && git add -A . && git commit -qm "Evolution: real measurement" && git push -q origin shots && break
+            cp /tmp/out/* . && git add -- evolution-latest.json evolution-history.json evolution-report.md && git commit -qm "Evolution: real measurement" && git push -q origin shots && break
             sleep 5
           done
