@@ -16,8 +16,10 @@ import time
 
 from ..core.risk import Assessment
 from ..agent.intents import fold
-from . import vetting
+from . import adapt, spec, vetting
 from .discovery import Discovery, SourceError
+from .evidence import SkillEvidence
+from .lifecycle import SkillPipeline, evaluate
 from .registry import SkillRegistry, manifest_sha256
 
 BUILTIN = Path(__file__).resolve().parent / "builtin"
@@ -34,8 +36,79 @@ class SkillManager:
         self._mods: dict[str, object] = {}
         self.registry = SkillRegistry(app)
         self.discovery = Discovery(app)
+        self.evidence = SkillEvidence(app)          # test runs, live status, incidents (evidence.py)
+        self.pipeline = SkillPipeline(self)         # acquire -> integrate -> test -> register (lifecycle.py)
+        self._monitor = None
         self._stage: dict = {}                      # (repo, path, ref) -> inspected remote skill (kept in memory, short TTL)
         app.undo.register("skill_remove", self._undo_remove)
+        self._migrate()
+
+    def _migrate(self):
+        """Existing user skills get the format-2 manifest fields once (old keys are kept, built-ins are read-only)."""
+        if not self.user_dir.is_dir() or self.app.db.kv_get("skills_format") == spec.FORMAT:
+            return
+        n = 0
+        for d in sorted(self.user_dir.iterdir()):
+            if (d / "skill.json").is_file():
+                try:
+                    n += spec.migrate(d)
+                except OSError as e:
+                    self.errors[d.name] = f"migration: {e}"
+        self.app.db.kv_set("skills_format", spec.FORMAT)
+        if n:
+            self.app.audit.record("skills_migrated", count=n, format=spec.FORMAT)
+
+    # ---- standard format, dependencies, status
+    def manifests(self) -> dict:
+        """{name: format-2 manifest} of every installed skill (built-in ones normalized in memory)."""
+        return {n: spec.normalize(s["meta"], s["path"], s["builtin"]) for n, s in self.discover().items()}
+
+    def manifest(self, name: str) -> dict | None:
+        s = self.discover().get(name)
+        return spec.normalize(s["meta"], s["path"], s["builtin"]) if s else None
+
+    def dependencies(self, name: str) -> dict:
+        from .deps import resolve
+        return resolve(self, name)
+
+    def status_of(self, name: str) -> str:
+        """installed | active | failed | update_available | disabled (from stored checks; no row = not checked yet)."""
+        st = self.evidence.status(name)
+        meta = (self.discover().get(name) or {}).get("meta", {})
+        if not self.is_enabled(name, meta) and not (st and st["status"] == "failed"):
+            return "disabled"
+        return st["status"] if st else "installed"
+
+    def _usable(self, name: str) -> bool:
+        """May the agent use this skill now? A failed skill never; a downloaded skill only once it was verified."""
+        if self.pipeline.checking == name:
+            return True
+        st = self.evidence.status(name)
+        if st is None:
+            return True                               # built-in, user-made and older installs: as before
+        return st["status"] in ("active", "update_available")
+
+    @property
+    def monitor(self):
+        if self._monitor is None:
+            from .monitor import SkillMonitor
+            self._monitor = SkillMonitor(self)
+        return self._monitor
+
+    def start_monitoring(self):
+        return self.monitor.start_schedule()
+
+    def tree(self, goals: list | None = None) -> dict:
+        from .tree import build_tree
+        return build_tree(self, goals)
+
+    def plan_growth(self, goal: str, search: bool = True) -> dict:
+        from .growth import plan
+        return plan(self, goal, search=search)
+
+    def grow(self, goal: str, task_id: str = "", max_new: int = 1) -> dict:
+        from .growth import grow
+        return grow(self, goal, task_id, max_new=max_new)
 
     # ---- discovery & state
     def discover(self) -> dict:
@@ -75,7 +148,8 @@ class SkillManager:
             out.append({"name": name, "title": m.get("title", name), "description": m.get("description", ""),
                         "version": m.get("version", "0.1"), "builtin": s["builtin"], "enabled": self.is_enabled(name, m),
                         "triggers": m.get("triggers", []), "has_tools": (Path(s["path"]) / "tools.py").is_file(),
-                        "missing_requirements": missing, "path": s["path"], "error": self.errors.get(name, "")})
+                        "missing_requirements": missing, "path": s["path"], "error": self.errors.get(name, ""),
+                        "status": self.status_of(name)})
         return out
 
     def _set(self, name: str, flag: bool) -> dict:
@@ -152,6 +226,7 @@ class SkillManager:
                     checks.append({"check": "real test", "ok": False, "detail": f"{type(e).__name__}: {e}"})
         ok = all(c["ok"] for c in checks)
         self.app.audit.record("skill_selftest", skill=name, ok=ok)
+        self.evidence.record(name, "selftest", ok, {"checks": checks})
         return {"ok": ok, "name": name, "checks": checks}
 
     def save(self, name: str, description: str | None = None, instructions: str | None = None,
@@ -301,7 +376,8 @@ class SkillManager:
         else:
             v = vetting.vet(f["files"], f["info"].get("license", ""), max_files, max_bytes)
         fm = v["frontmatter"]
-        ent = {**f, "vetting": v, "at": time.time(), "name": self._slug(fm.get("name") or (f["path"].split("/")[-1] if f["path"] else repo.split("/")[-1]))}
+        ent = {**f, "vetting": v, "at": time.time(),
+               "name": self._slug(adapt.neutral_name(fm.get("name") or (f["path"].split("/")[-1] if f["path"] else repo.split("/")[-1])))}
         self._stage[key] = ent
         return ent
 
@@ -327,6 +403,10 @@ class SkillManager:
         a = Assessment({"install", "download"}, [f"{verb} skill '{name}' from {ent['repo']}@{ent['commit_sha'][:10]}"])
         for line in vetting.summarize(v):
             a.add("install", line)
+        ev = evaluate(ent)
+        a.add("install", f"source: {ev['stars']} stars | last change: {ev['last_push'][:10] or 'unknown'}"
+                         f"{' | ARCHIVED' if ev['archived'] else ''} | license file: {ev['license_file'] or 'none'}")
+        a.add("install", "it becomes active only after its checks pass (format, context, a small task through the agent)")
         a.targets.append(ent["url"])
         return a
 
@@ -355,11 +435,11 @@ class SkillManager:
         return a
 
     def install_remote(self, repo: str, path: str = "", ref: str = "", name: str = "", task_id: str = "",
-                       approved: bool = False) -> dict:
+                       approved: bool = False, _ent: dict | None = None) -> dict:
         if (e := self._offline_error()):
             return e
         try:
-            ent = self._inspect(repo, path, ref, fresh=not approved)
+            ent = _ent or self._inspect(repo, path, ref, fresh=not approved)
         except SourceError as ex:
             return {"ok": False, "error": str(ex)}
         v = ent["vetting"]
@@ -435,26 +515,33 @@ class SkillManager:
         return {"ok": not problems, "problems": problems, "referenced": sorted(refs)}
 
     def _write_install(self, ent: dict, name: str, task_id: str, update: bool) -> dict:
-        v, fm = ent["vetting"], ent["vetting"]["frontmatter"]
+        """Integrate (neutral text, NOTICE, format-2 manifest), validate, install, register, then verify: the skill is
+        ACTIVE only when its checks pass (lifecycle.SkillPipeline.verify)."""
+        v = ent["vetting"]
+        files, report, meta = self.pipeline.integrate(ent, name)
+        if report["remaining"]:
+            self.app.audit.record("skill_install_failed", skill=name, problems=["brand mentions left"], files=report["remaining"])
+            return {"ok": False, "error": "integration failed: mentions of another assistant's name are left in "
+                                          + ", ".join(report["remaining"])}
+        version = meta["version"]
         stage = Path(tempfile.mkdtemp(prefix="wonba-skillrem-")) / name
         stage.mkdir(parents=True)
-        for rel, data in ent["files"].items():
+        for rel, data in files.items():
             tgt = (stage / rel).resolve()
             if not str(tgt).startswith(str(stage.resolve())):
                 shutil.rmtree(stage.parent, ignore_errors=True)
                 return {"ok": False, "error": f"unsafe path {rel}"}
             tgt.parent.mkdir(parents=True, exist_ok=True)
             tgt.write_bytes(data)
-        version = fm.get("version") or ent["commit_sha"][:7]
-        meta = {"name": name, "title": fm.get("name") or name, "description": fm.get("description", ""), "version": version,
-                "triggers": [name, name.replace("-", " ")], "enabled_by_default": True, "source": "remote",
-                "repo": ent["repo"], "path": ent["path"], "commit_sha": ent["commit_sha"]}
         (stage / "skill.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         st = self.structural_test(stage)
-        if not st["ok"]:
+        fmt = spec.validate(stage, require_frontmatter=True)
+        if not st["ok"] or not fmt["ok"]:
+            problems = list(dict.fromkeys(st["problems"] + fmt["problems"]))
             shutil.rmtree(stage.parent, ignore_errors=True)
-            self.app.audit.record("skill_install_failed", skill=name, problems=st["problems"])
-            return {"ok": False, "error": "structural test failed: " + "; ".join(st["problems"]), "structural_test": st}
+            self.app.audit.record("skill_install_failed", skill=name, problems=problems)
+            self.evidence.record(name, "format", False, {"problems": problems, "stage": "before install"}, commit_sha=ent["commit_sha"])
+            return {"ok": False, "error": "structural test failed: " + "; ".join(problems), "structural_test": {**st, "problems": problems}}
         dst = self.user_dir / name
         archived = ""
         if update and dst.exists():
@@ -475,14 +562,23 @@ class SkillManager:
                 stt.pop(name)
                 self.app.db.kv_set("skills_state", stt)
             self.registry.set_enabled(name, True)
+        self.evidence.set_status(name, "installed", "checks running", commit=ent["commit_sha"])
         self.app.audit.record("skill_updated" if update else "skill_installed_remote", skill=name, repo=ent["repo"],
-                              commit=ent["commit_sha"], risk=v["risk"], task_id=task_id)
+                              commit=ent["commit_sha"], risk=v["risk"], task_id=task_id, adapted=report["total"])
+        ver = self.pipeline.verify(name, task=ent.get("request", ""))
         self.app.events.emit("skills_changed", name=name, created=not update)
         out = {"ok": True, "name": name, "path": str(dst), "commit_sha": ent["commit_sha"], "version": version,
                "risk": v["risk"], "license": v["license"], "files": len(files), "structural_test": st,
-               "updated": update, "previous_version_kept": archived}
+               "updated": update, "previous_version_kept": archived, "adaptation": report, "triggers": meta["triggers"],
+               "verification": ver, "status": ver["status"]}
+        fm = v["frontmatter"]
         if fm.get("test"):
             out["declared_test"] = self._run_declared_test(name, fm["test"], dst, task_id)
+            dt = out["declared_test"]
+            self.evidence.record(name, "command", dt.get("exit_code") == 0, dt, commit_sha=ent["commit_sha"], task_id=task_id)
+            if dt.get("status") not in ("denied",) and dt.get("exit_code") not in (0, None) or dt.get("note", "").startswith("declared test failed"):
+                self.evidence.set_status(name, "failed", "declared test failed")
+                out["status"] = "failed"
         self._stage.pop((ent["repo"], ent["path"], ""), None)
         return out
 
@@ -516,8 +612,10 @@ class SkillManager:
         shutil.move(target["folder"], str(dst))
         self.registry.activate(target["id"], str(dst))
         self.app.audit.record("skill_rollback", skill=name, to=target["commit_sha"], task_id=task_id)
+        ver = self.pipeline.verify(name)
         self.app.events.emit("skills_changed", name=name, rollback=True)
-        return {"ok": True, "name": name, "commit_sha": target["commit_sha"], "version": target["version"], "path": str(dst)}
+        return {"ok": True, "name": name, "commit_sha": target["commit_sha"], "version": target["version"], "path": str(dst),
+                "status": ver["status"], "verification": ver}
 
     def remove(self, name: str, task_id: str = "") -> dict:
         s = self.discover().get(name)
@@ -530,6 +628,7 @@ class SkillManager:
         qdir.mkdir(parents=True)
         shutil.move(str(src), str(qdir / name))
         row = self.registry.delete(name)
+        self.evidence.forget(name)
         stt = self._state()
         if name in stt:
             stt.pop(name)
@@ -561,7 +660,7 @@ class SkillManager:
         g = fold(goal)
         out = []
         for name, s in self.discover().items():
-            if self.is_enabled(name, s["meta"]) and any(fold(t) in g for t in s["meta"].get("triggers", [])):
+            if self.is_enabled(name, s["meta"]) and any(fold(t) in g for t in s["meta"].get("triggers", [])) and self._usable(name):
                 out.append(name)
         return out
 
@@ -574,8 +673,14 @@ class SkillManager:
         return "\n\n".join(parts)
 
     def ensure_for(self, goal: str, task_id: str = "") -> list:
+        """Called by the orchestrator before each task: WONBA's own domain skills, then automatic growth from GitHub
+        for a capability no active skill covers (growth.py: discovery, approval, acquire, test, register)."""
         from .auto import ensure_for
-        return ensure_for(self, goal, task_id)
+        made = ensure_for(self, goal, task_id)
+        if not self.pipeline.checking:
+            from .growth import auto_grow
+            made += auto_grow(self, goal, task_id)
+        return made
 
     def register_tools(self, reg):
         if reg.get("skill_create") is None:

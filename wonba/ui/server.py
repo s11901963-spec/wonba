@@ -71,6 +71,9 @@ class UIServer:
         evo = getattr(self.app, "evolution", None)
         if evo is not None and hasattr(evo, "start_schedule"):
             evo.start_schedule()
+        sk = getattr(self.app, "skills", None)
+        if sk is not None and hasattr(sk, "start_monitoring"):
+            sk.start_monitoring()                     # skill monitor (wonba/skills/monitor.py)
         return self
 
     @property
@@ -1401,3 +1404,6 @@ def _evo_report(h, q, b, rid):
 @route("POST", r"/api/evolution/options")
 def _evo_options(h, q, b):
     return _evo(h).set_options(**{k: b[k] for k in ("auto_restore", "tolerance", "check_hours", "check_limit") if k in b})
+
+
+from . import skill_routes  # noqa: E402,F401  (skill system routes: /api/skill-engine/*)

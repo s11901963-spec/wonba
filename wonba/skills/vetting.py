@@ -106,6 +106,44 @@ def license_allowed(lic: str) -> bool:
     return normalize_license(lic).upper() in ALLOWED_LICENSES
 
 
+# license texts recognised by their own words (checked in order)
+_LICENSE_TEXTS = [
+    ("Apache-2.0", (r"apache license", r"version 2\.0")),
+    ("MIT", (r"permission is hereby granted, free of charge",)),
+    ("BSD-3-Clause", (r"redistribution and use in source and binary forms", r"neither the name")),
+    ("BSD-2-Clause", (r"redistribution and use in source and binary forms",)),
+    ("ISC", (r"permission to use, copy, modify, and/or distribute this software for any purpose",)),
+    ("MPL-2.0", (r"mozilla public license,? (version|v\.?) ?2\.0",)),
+    ("Unlicense", (r"this is free and unencumbered software released into the public domain",)),
+    ("CC-BY-4.0", (r"creative commons attribution 4\.0",)),
+    ("GPL-3.0", (r"gnu general public license", r"version 3")),
+    ("GPL-2.0", (r"gnu general public license", r"version 2")),
+    ("AGPL-3.0", (r"gnu affero general public license",)),
+]
+_RESTRICTIVE = re.compile(r"(?i)all rights reserved|you may not\b.{0,80}\b(reproduce|copy|distribute|extract|modify)|"
+                          r"governed by your agreement with|proprietary")
+_LICENSE_NAME = re.compile(r"(?i)^(license|licence|copying)(\.[a-z0-9]+)?$")
+
+
+def detect_license_text(text: str) -> tuple[str, bool]:
+    """(SPDX id or '', restrictive) from the words of a license file."""
+    t = re.sub(r"\s+", " ", (text or "").lower())
+    for spdx, pats in _LICENSE_TEXTS:
+        if all(re.search(p, t) for p in pats):
+            return spdx, False
+    return "", bool(_RESTRICTIVE.search(text or ""))
+
+
+def license_files(files: dict) -> list[str]:
+    return sorted(rel for rel in files if "/" not in rel and _LICENSE_NAME.match(rel))
+
+
+def _declared_id(raw: str) -> str:
+    """An SPDX-like id from a frontmatter value; '' when it is a sentence ('Complete terms in LICENSE.txt')."""
+    s = normalize_license(raw)
+    return s if s and re.fullmatch(r"[A-Za-z0-9.+-]{2,40}", s) else ""
+
+
 def _add(findings: list, sev: str, rule: str, msg: str, file: str = "", line: int = 0):
     f = {"severity": sev, "rule": rule, "message": msg, "file": file, "line": line}
     if f not in findings:
@@ -194,7 +232,18 @@ def vet(files: dict, repo_license: str = "", max_files: int = DEFAULT_MAX_FILES,
                     if lang in _SHELL_LANGS or lang in ("python", "py", "js", "javascript", "node", "ts"):
                         _scan_code(body, rel, findings, base_line=base, shell=lang in _SHELL_LANGS)
     lic_raw = fm.get("license", "") or ""
-    lic = normalize_license(lic_raw) or normalize_license(repo_license)
+    lic, lic_source, lic_file = _declared_id(lic_raw), "frontmatter", ""
+    for rel in license_files(files):                   # the skill's own license file is read, not assumed
+        spdx, restrictive = detect_license_text(files[rel].decode("utf-8", "replace"))
+        lic_file = rel
+        if spdx and not lic:
+            lic, lic_source = spdx, "file"
+        if restrictive and not spdx:
+            _add(findings, "high", "license-restrictive", "the license file restricts copying or use outside its owner's "
+                 "services; WONBA does not install it", rel)
+        break
+    if not lic:
+        lic, lic_source = normalize_license(repo_license), "repository"
     if not lic:
         _add(findings, "medium", "license-missing", "no recognisable license" + (f" (declared: {lic_raw[:60]})" if lic_raw else ""))
     elif not license_allowed(lic):
@@ -202,7 +251,8 @@ def vet(files: dict, repo_license: str = "", max_files: int = DEFAULT_MAX_FILES,
     sev = max((SEV[f["severity"]] for f in findings), default=0)
     risk = {2: "high", 1: "medium", 0: "low"}[sev]
     return {"risk": risk, "findings": findings, "license": lic or "", "has_code": has_code, "files": len(files),
-            "bytes": total, "frontmatter": fm, "test": fm.get("test", "")}
+            "bytes": total, "frontmatter": fm, "test": fm.get("test", ""), "license_source": lic_source if lic else "",
+            "license_file": lic_file}
 
 
 def summarize(v: dict, limit: int = 6) -> list[str]:
