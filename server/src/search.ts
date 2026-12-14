@@ -30,41 +30,43 @@ async function get(url: string, ms = 8_000): Promise<Response> {     // a slow e
   return fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.8" }, signal: AbortSignal.timeout(ms), redirect: "follow" });
 }
 
+// Bing links its results through its own redirect (bing.com/ck/a?...&u=a1<base64 of the address>): the real address,
+// so a page can be read and the person sees where it really goes.
+export function bingTarget(href: string): string {
+  const url = href.replace(/&amp;/gu, "&");
+  const u = /^https:\/\/www\.bing\.com\/ck\/a\?.*?[?&]u=a1([A-Za-z0-9_-]+)/u.exec(url)?.[1];
+  if (u === undefined) return url;
+  try {
+    const b = u.replace(/-/gu, "+").replace(/_/gu, "/");
+    const real = atob(b + "=".repeat((4 - (b.length % 4)) % 4));
+    return /^https?:\/\/\S+$/u.test(real) ? real : url;
+  } catch {
+    return url;
+  }
+}
+
+function ddgHits(html: string, rx: RegExp): Hit[] {
+  const hits: Hit[] = [];
+  for (const m of html.matchAll(rx)) {
+    let url = m[1] ?? "";
+    const uddg = /[?&]uddg=([^&]+)/u.exec(url);
+    if (uddg?.[1] !== undefined) url = decodeURIComponent(uddg[1]);
+    if (url.startsWith("//")) url = "https:" + url;
+    if (!/^https?:\/\//u.test(url) || url.includes("duckduckgo.com/y.js")) continue;
+    hits.push({ title: clean(m[2] ?? "").slice(0, 160), url, snippet: clean(m[3] ?? "").slice(0, 300) });
+    if (hits.length >= 8) break;
+  }
+  return hits;
+}
+
+// DuckDuckGo first (when it answers it answers within 2 s; when it limits this server it hangs, so it gets 5 s), then
+// Bing, then DuckDuckGo's lite page, then Wikipedia. Measured live: with 8-12 s for each, one search took 16 s.
 export async function webSearch(query: string): Promise<{ engine: string; results: Hit[] }> {
   const q = query.slice(0, 200);
   try {
-    const r = await get(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`);
-    const html = await r.text();
-    const hits: Hit[] = [];
-    const rx = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:class="result__snippet"[^>]*>([\s\S]*?)<\/a>)?/gu;
-    for (const m of html.matchAll(rx)) {
-      let url = m[1] ?? "";
-      const uddg = /[?&]uddg=([^&]+)/u.exec(url);
-      if (uddg?.[1] !== undefined) url = decodeURIComponent(uddg[1]);
-      if (url.startsWith("//")) url = "https:" + url;
-      if (!/^https?:\/\//u.test(url) || url.includes("duckduckgo.com/y.js")) continue;
-      hits.push({ title: clean(m[2] ?? "").slice(0, 160), url, snippet: clean(m[3] ?? "").slice(0, 300) });
-      if (hits.length >= 8) break;
-    }
+    const html = await (await get(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, 5_000)).text();
+    const hits = ddgHits(html, /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:class="result__snippet"[^>]*>([\s\S]*?)<\/a>)?/gu);
     if (hits.length > 0) return { engine: "duckduckgo", results: hits };
-  } catch {
-    // next engine
-  }
-  // DuckDuckGo limits repeated searches from one server: its "lite" page, then Bing, then Wikipedia
-  try {
-    const html = await (await get(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(q)}`)).text();
-    const hits: Hit[] = [];
-    const rx = /<a[^>]+href="([^"]+)"[^>]*class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>[\s\S]*?class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/gu;
-    for (const m of html.matchAll(rx)) {
-      let url = m[1] ?? "";
-      const uddg = /[?&]uddg=([^&]+)/u.exec(url);
-      if (uddg?.[1] !== undefined) url = decodeURIComponent(uddg[1]);
-      if (url.startsWith("//")) url = "https:" + url;
-      if (!/^https?:\/\//u.test(url)) continue;
-      hits.push({ title: clean(m[2] ?? "").slice(0, 160), url, snippet: clean(m[3] ?? "").slice(0, 300) });
-      if (hits.length >= 8) break;
-    }
-    if (hits.length > 0) return { engine: "duckduckgo-lite", results: hits };
   } catch {
     // next engine
   }
@@ -75,17 +77,24 @@ export async function webSearch(query: string): Promise<{ engine: string; result
       const a = /<h2[^>]*>\s*<a[^>]+href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/u.exec(block);
       if (a === null) continue;
       const sn = /<p[^>]*>([\s\S]*?)<\/p>/u.exec(block);
-      hits.push({ title: clean(a[2] ?? "").slice(0, 160), url: (a[1] ?? "").replace(/&amp;/gu, "&"), snippet: clean(sn?.[1] ?? "").slice(0, 300) });
+      hits.push({ title: clean(a[2] ?? "").slice(0, 160), url: bingTarget(a[1] ?? ""), snippet: clean(sn?.[1] ?? "").slice(0, 300) });
       if (hits.length >= 8) break;
     }
     if (hits.length > 0) return { engine: "bing", results: hits };
+  } catch {
+    // next engine
+  }
+  try {
+    const html = await (await get(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(q)}`, 5_000)).text();
+    const hits = ddgHits(html, /<a[^>]+href="([^"]+)"[^>]*class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>[\s\S]*?class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/gu);
+    if (hits.length > 0) return { engine: "duckduckgo-lite", results: hits };
   } catch {
     // fall through to Wikipedia
   }
   const out: Hit[] = [];
   for (const lang of ["ar", "en"]) {
     try {
-      const r = await get(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=${encodeURIComponent(q)}`);
+      const r = await get(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=${encodeURIComponent(q)}`, 5_000);
       const j: unknown = await r.json();
       const list = (j as { query?: { search?: Array<{ title: string; snippet: string }> } }).query?.search ?? [];
       for (const s of list) out.push({ title: s.title, url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /gu, "_"))}`, snippet: clean(s.snippet) });

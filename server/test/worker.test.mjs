@@ -265,3 +265,20 @@ test("the daily limit for visitors: refused with a clear message once used up (a
   assert.equal((await call("GET", "/api/usage", { ip })).json.used, 2);
   await call("POST", "/api/owner/models", { headers: { "x-owner-key": OWNER }, body: { action: "limits", limit_anon: 40, limit_user: 600 } });
 });
+
+test("Bing's redirect links become the real addresses (read and shown as they are)", async (t) => {
+  let bingTarget;
+  try {
+    ({ bingTarget } = await import("../src/search.ts"));
+  } catch (e) {
+    t.skip(`this Node cannot load TypeScript directly (${e.code ?? e.message})`);
+    return;
+  }
+  const real = "https://ar.wikipedia.org/wiki/%D8%B1%D9%82%D9%85";
+  const b64 = Buffer.from(real).toString("base64").replace(/\+/gu, "-").replace(/\//gu, "_").replace(/=+$/u, "");
+  assert.equal(bingTarget(`https://www.bing.com/ck/a?!&&p=8530&ptn=3&ver=2&hsh=4&u=a1${b64}&ntb=1`), real);
+  assert.equal(bingTarget(`https://www.bing.com/ck/a?!&amp;&amp;p=1&amp;u=a1${b64}&amp;ntb=1`), real);
+  assert.equal(bingTarget("https://example.com/page"), "https://example.com/page");
+  assert.equal(bingTarget("https://www.bing.com/ck/a?!&&p=1&u=a1bm90IGEgdXJs&ntb=1").startsWith("https://www.bing.com/"), true, "not an address inside: kept");
+});
+
