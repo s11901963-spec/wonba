@@ -2,17 +2,191 @@
  "url": "https://s11901963-spec.github.io/wonba/build.html?solo=1",
  "level": "strong",
  "ask": "تطبيق حجز مواعيد لصالون حلاقة بخادم وقاعدة بيانات: حسابات للعملاء، قائمة خدمات بأسعار ومدة، اختيار يوم ووقت متاح فقط بدون تعارض مع حجز آخر، صفحة «حجوزاتي» مع إلغاء الحجز، ولوحة مدير تعرض حجوزات اليوم وتغيّر حالتها وتضيف خدمات.",
- "requests": [],
- "build_seconds": 4.0,
- "files": {},
- "versions": 0,
- "fullstack": false,
- "health": "",
- "issues": [],
- "server_pill": "",
- "thread": [
-  "u: تطبيق حجز مواعيد لصالون حلاقة بخادم وقاعدة بيانات: حسابات للعملاء، قائمة خدمات بأسعار ومدة، اختيار يوم ووقت متاح فقط بدون تعارض مع حجز آخر، صفحة «حجوزاتي» مع إلغاء الحجز، ولوحة مدير تعرض حجوزات اليوم وتغيّر حالتها وتضيف خدمات."
+ "requests": [
+  {
+   "phase": "build",
+   "kind": "build",
+   "status": 200,
+   "s": 139.0,
+   "route": "5:timeout:100.0s 11:200:38.2s",
+   "problems": "",
+   "reply_chars": 48669,
+   "reply_head": "NAME: salon-bookings\nPLAN:\n- تطبيق حجز كامل بخادم وقاعدة بيانات: حسابات، قائمة خدمات، حجز وقت متاح فقط بدون تعارض، صفحة «حجوزاتي» مع إلغاء، ولوحة مدير.\n- قاعدة بيانات: جدول للخدمات (admin يضيفها) وجدول للحجوزات، مع حساب السعر من الخدمة على الخادم ومراقبة التعارض عبر فترات زمنية.\n- العميل ينتقي الخدمة، اليوم (7 أيام)، ثم يرى الأوقات المتاحة فقط.\n- المدير يرى حجوزات اليوم ويغيّر حالتها (مؤكد/مكتمل/ملغي) ويضيف عدداً أكبر من الخيارات للأوقات المفضلة.\n- صفحات: index (الرئيسية والحجز)، my-bookings، admin، login، register، وطبقات مشتركة style.css وscript.js.\n\n=== FILE: index.html ===\n<!DOCTYPE html>\n"
+  },
+  {
+   "phase": "build",
+   "kind": "other",
+   "status": 200,
+   "s": 149.2,
+   "route": "4:429:0.1s 11:429:0.1s 15:503:15.4s 26:timeout:100.0s 27:200:32.0s",
+   "problems": "",
+   "reply_chars": 46941,
+   "reply_head": "=== FILE: script.js ===\ndocument.addEventListener(\"DOMContentLoaded\", async () => {\n  const yearEl = document.getElementById(\"year\");\n  if (yearEl) yearEl.textContent = new Date().getFullYear();\n\n  // الحالة العامة\n  window.Salon = window.Salon || { services: [], user: null, state: { service: null, day: null, time: null } };\n\n  // التحقق من المصادقة عبر الخادم\n  try {\n    const user = await auth.me();\n    window.Salon.user = user;\n    updateNav(user);\n  } catch (err) {\n    window.Salon.user = null;\n    updateNav(null);\n  }\n\n  // أزرار الخروج\n  const logoutBtn = document.getElementById(\"nav-log"
+  },
+  {
+   "phase": "build",
+   "kind": "fix",
+   "status": 200,
+   "s": 213.0,
+   "route": "5:timeout:100.0s 11:413:0.4s 25:timeout:100.0s 27:200:11.3s",
+   "problems": "\n- index.html loads /wonba-api.js, but this project has no server (server/api.js). Build it as a full-stack app or remove it\n- index.html references \"editor.js\" but the file editor.js does not exist: create it or fix the reference\n- my-bookings.html loads /wonba-api.js, but this project has no server (server/api.js). Build it as a full-stack app or remove it\n- my-bookings.html references \"editor.js\" but the file editor.js does not exist: create it or fix the reference\n- admin.html loads /wonba-api.js, but this project has no server (server/api.js). Build it as a full-stack app or remove it\n- admin.html references \"editor.js\" but the file editor.js does not exist: create it or fix the reference\n- login.html loads /wonba-api.js, but this project has no server (server/api.js). Build it as a full-stack app or remove it\n- login.html references \"editor.js\" but the file editor.js does not exist: create it or fix the reference\n- register.html loads /wonba-api.js, but this project has no server (server/api.js). Build it as a full-stack app or remove it\n- register.html references \"editor.js\" but the file editor.js does not exist: create it or fix the reference\n- script.js calls GET /api/services, but this project has no server (server/api.js): build it as a full-stack app or remove the call\n- index.html: JavaScript error: api is not defined\n\nWrite PLAN and SUMMARY in Arabic, the user's language.",
+   "reply_chars": 18709,
+   "reply_head": "NAME: elite-barber-salon-app\n\nPLAN:\n- إنشاء خادم وقاعدة بيانات متكاملة (`server/schema.sql`، `server/seed.sql`، `server/api.js`) لدعم تسجيل الحسابات، إدارة الخدمات، التحقق من المواعيد المتاحة ومنع التعارض، وحجوزات العملاء ولوحة المدير.\n- إزالة الإشارات إلى `editor.js` غير الموجود لتجنب أخطاء المتصفح.\n- تحديث `script.js` وملفات HTML للتكامل السلس مع واجهات الخادم ونظام المصادقة.\n\n=== FILE: server/schema.sql ===\nCREATE TABLE IF NOT EXISTS services (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  description TEXT,\n  price REAL NOT NULL,\n  duration INTEGER NOT NULL,\n  created_at D"
+  },
+  {
+   "phase": "edit",
+   "kind": "change",
+   "status": 200,
+   "s": 226.0,
+   "route": "4:413:0.3s 5:timeout:100.0s 11:413:0.1s 15:503:15.6s 26:timeout:100.0s 27:200:8.2s",
+   "problems": "",
+   "reply_chars": 14002,
+   "reply_head": "NAME: salon-closure-days\n\nPLAN:\n- إضافة جدول holidays في قاعدة البيانات لتخزين أيام الإجازة المغلقة من طرف المدير.\n- تحديث صفحة المدير لإضافة واجهة لاختيار يوم كامل وإغلاقه أو إلغاء إغلاقه.\n- تحديث خادم الـ API للتحقق من أيام الإجازة وإخفاء الأوقات المتاحة للعملاء في تلك الأيام.\n\n=== FILE: server/schema.sql ===\nCREATE TABLE IF NOT EXISTS services (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL,\n  description TEXT,\n  price REAL NOT NULL,\n  duration INTEGER NOT NULL,\n  created_at DATETIME DEFAULT CURRENT_TIMESTAMP\n);\n\nCREATE TABLE IF NOT EXISTS bookings (\n  id INTEGER PRIMARY KEY "
+  }
  ],
+ "open_seconds": 0.7,
+ "build_seconds": 507.6,
+ "files": {
+  "index.html": 5098,
+  "my-bookings.html": 2730,
+  "admin.html": 4213,
+  "login.html": 2760,
+  "register.html": 2979,
+  "style.css": 11845,
+  "script.js": 18073,
+  "server/schema.sql": 588,
+  "server/seed.sql": 365,
+  "server/api.js": 5628
+ },
+ "versions": 2,
+ "fullstack": true,
+ "health": "مفحوص · سليم",
+ "issues": [],
+ "server_pill": "الخادم يعمل",
+ "thread": [
+  "u: تطبيق حجز مواعيد لصالون حلاقة بخادم وقاعدة بيانات: حسابات للعملاء، قائمة خدمات بأسعار ومدة، اختيار يوم ووقت متاح فقط بدون تعارض مع حجز آخر، صفحة «حجوزاتي» مع إلغاء الحجز، ولوحة مدير تعرض حجوزات اليوم وتغيّر حالتها وتضيف خدمات.",
+  "a: تطبيق حجز كامل بخادم وقاعدة بيانات: حسابات، قائمة خدمات، حجز وقت متاح فقط بدون تعارض، صفحة «حجوزاتي» مع إلغاء، ولوحة مدير. قاعدة بيانات: جدول للخدمات (admin يضيفها) وجدول للحجوزات، مع حساب السعر من الخدمة على الخادم ومراقبة التعارض عبر فترات زمنية. العميل ينتقي الخدمة، اليوم (7 أيام)، ثم يرى الأوقات المتاحة فقط. المدير يرى حجوزات اليوم ويغيّر حالتها (مؤكد/مكتمل/ملغي) ويضيف عدداً أكبر من الخيارات ل",
+  "sys: الفحص لقى 12 خطأ، أصلحها بنفسي…",
+  "a: تم إنشاء خادم وقاعدة بيانات متكاملة (API) لإدارة الخدمات والمواعيد ومنع التعارض، وإزالة الملفات المفقودة وتصحيح الاتصال وتوافق الواجهات بنجاح. + server/schema.sql + server/seed.sql + server/api.js ✎ index.html ✎ admin.html ✎ login.html ✎ my-bookings.html ✎ register.html ✎ script.js النسخة الحالية مفيد غير مفيد",
+  "sys: أصلحت الملاحظات، والفحص الآن سليم"
+ ],
+ "preview_account": {
+  "id": 1,
+  "email": "owner-live@example.com",
+  "name": "Owner",
+  "role": "admin",
+  "created_at": "2026-12-14 08:49:22"
+ },
+ "routes": "GET/api/services\nPOST/api/admin/services (admin)\nDELETE/api/admin/services/:id (admin)\nGET/api/slots\nPOST/api/bookings (signed in)\nGET/api/my-bookings (signed in)\nPOST/api/bookings/:id/cancel (signed in)\nGET/api/admin/bookings (admin)\nPATCH/api/admin/bookings/:id (admin)\nPOST/api/auth/register\nPOST/api/auth/login\nPOST/api/auth/logout\nGET/api/auth/me (signed in)\nGET/api/health",
+ "tables": "_migrations (2)\nbookings (0)\nservices (4)\nsessions (1)\nusers (1)",
+ "zip_files": [
+  ".gitignore",
+  "README.md",
+  "admin.html",
+  "index.html",
+  "login.html",
+  "my-bookings.html",
+  "package.json",
+  "register.html",
+  "script.js",
+  "server.js",
+  "server/api.js",
+  "server/schema.sql",
+  "server/seed.sql",
+  "server/wonba-runtime.js",
+  "style.css",
+  "wonba-api.js"
+ ],
+ "node_check": {
+  "ok": true,
+  "passed": [
+   "GET /api/health -> 200",
+   "register -> 201",
+   "me -> 200",
+   "wrong password -> 401",
+   "GET /api/admin/bookings (signed out) -> 401",
+   "GET /api/admin/bookings (signed in) -> 200",
+   "GET /api/my-bookings (signed out) -> 401",
+   "GET /api/my-bookings (signed in) -> 200",
+   "GET /api/services (signed out) -> 200",
+   "GET /api/services (signed in) -> 200",
+   "GET /api/slots (signed out) -> 200",
+   "GET /api/slots (signed in) -> 200"
+  ],
+  "problems": []
+ },
+ "node_title": "صالون النخبة — حجز موعد",
+ "node_log_tail": [
+  "WONBA app running at http://127.0.0.1:40601/",
+  "[api] GET /api/health 200 0ms",
+  "[api] GET /api/health 200 0ms",
+  "[api] POST /api/auth/register 201 21ms",
+  "[api] GET /api/auth/me 200 0ms",
+  "[api] POST /api/auth/login 401 13ms - Wrong email or password",
+  "[api] GET /api/admin/bookings 401 0ms - Sign in first",
+  "[api] GET /api/admin/bookings 200 0ms",
+  "[api] GET /api/my-bookings 401 0ms - Sign in first",
+  "[api] GET /api/my-bookings 200 0ms",
+  "[api] GET /api/services 200 0ms",
+  "[api] GET /api/services 200 0ms",
+  "[api] GET /api/slots 200 1ms",
+  "[api] GET /api/slots 200 0ms",
+  "[api] GET /api/services 200 0ms"
+ ],
+ "edit": {
+  "ask": "أضف للمدير إمكانية إغلاق يوم كامل (إجازة) بحيث لا يظهر للعملاء أي وقت متاح فيه",
+  "seconds": 230.9,
+  "versions": 3,
+  "changed": [
+   "admin.html",
+   "script.js",
+   "server/api.js",
+   "server/schema.sql"
+  ],
+  "health": "مفحوص · سليم",
+  "issues": [],
+  "server_pill": "الخادم يعمل",
+  "thread_tail": [
+   "a: تم إنشاء خادم وقاعدة بيانات متكاملة (API) لإدارة الخدمات والمواعيد ومنع التعارض، وإزالة الملفات المفقودة وتصحيح الاتصال وتوافق الواجهات بنجاح. + server/schema.sql + server/seed.sql + server/api.js ✎ index.html ✎ admin.html ✎ login.html ✎ my-bookings.html ✎ register.html ✎ script.js ارجع لهذه النسخة مفيد غير مفيد",
+   "sys: أصلحت الملاحظات، والفحص الآن سليم",
+   "u: أضف للمدير إمكانية إغلاق يوم كامل (إجازة) بحيث لا يظهر للعملاء أي وقت متاح فيه",
+   "a: إضافة جدول holidays في قاعدة البيانات لتخزين أيام الإجازة المغلقة من طرف المدير. تحديث صفحة المدير لإضافة واجهة لاختيار يوم كامل وإغلاقه أو إلغاء إغلاقه. تحديث خادم الـ API للتحقق من أيام الإجازة وإخفاء الأوقات المتاحة للعملاء في تلك الأيام. تم إضافة ميزة إغلاق الأيام بالكامل (الإجازات) للمدير، مع تحديث خادم الـ API والواجهة لمنع ظهور أي أوقات متاحة في الأيام المغلقة. ✎ server/schema.sql ✎ server/"
+  ],
+  "routes": "GET/api/services\nPOST/api/admin/services (admin)\nDELETE/api/admin/services/:id (admin)\nGET/api/admin/holidays (admin)\nPOST/api/admin/holidays (admin)\nDELETE/api/admin/holidays/:id (admin)\nGET/api/slots\nPOST/api/bookings (signed in)\nGET/api/my-bookings (signed in)\nPOST/api/bookings/:id/cancel (signed in)\nGET/api/admin/bookings (admin)\nPATCH/api/admin/bookings/:id (admin)\nPOST/api/auth/register\nPOST/api/auth/login\nPOST/api/auth/logout\nGET/api/auth/me (signed in)\nGET/api/health",
+  "tables": "_migrations (2)\nbookings (0)\nholidays (0)\nservices (4)\nsessions (1)\nusers (1)"
+ },
  "page_errors": [],
- "minutes": 0.1
+ "minutes": 12.5,
+ "timing": {
+  "build": {
+   "total_s": 507.6,
+   "model_s": 501.2,
+   "studio_s": 6.4,
+   "requests": 3,
+   "kinds": [
+    "build",
+    "other",
+    "fix"
+   ],
+   "slow_failed_routes": [
+    "5:timeout:100.0s",
+    "26:timeout:100.0s",
+    "5:timeout:100.0s",
+    "25:timeout:100.0s"
+   ]
+  },
+  "edit": {
+   "total_s": 230.9,
+   "model_s": 226.0,
+   "studio_s": 4.9,
+   "requests": 1,
+   "kinds": [
+    "change"
+   ],
+   "slow_failed_routes": [
+    "5:timeout:100.0s",
+    "26:timeout:100.0s"
+   ]
+  }
+ }
 }
