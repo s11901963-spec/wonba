@@ -14,8 +14,10 @@ permissions:
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   deploy:
+    # after the server's deploy only when it went live (a failed one changed nothing here, and would cancel a deploy in progress)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url || steps.pages_again.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
       # the official action finds the Pages site; when Pages is not switched on yet it fails and nothing else runs
@@ -49,4 +51,12 @@ jobs:
         with: { path: site }
       - id: pages
         if: steps.pages_on.outcome == 'success'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # right after the upload GitHub sometimes does not list the artifact yet ("No artifacts named github-pages"):
+      # wait and publish again, so the site is not left on an older version
+      - if: steps.pages_on.outcome == 'success' && steps.pages.outcome == 'failure'
+        run: sleep 30
+      - id: pages_again
+        if: steps.pages_on.outcome == 'success' && steps.pages.outcome == 'failure'
         uses: actions/deploy-pages@v4
