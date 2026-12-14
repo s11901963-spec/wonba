@@ -103,6 +103,20 @@ def describe(dataset_id: str, fetch=fetch_json) -> dict:
     return rec
 
 
+def mark_gated_copies(cands: list[dict]) -> None:
+    """A re-upload of a gated dataset under another account is refused too: its publisher asks for an agreement
+    before use, and a copy must not be a way around that."""
+    gated = [c["id"] for c in cands if c.get("gated")]
+    for c in cands:
+        if c["decision"] != "accepted":
+            continue
+        name = c["id"].split("/")[-1].lower()
+        orig = next((g for g in gated if g != c["id"] and g.split("/")[-1].lower() in name), "")
+        if orig:
+            c["decision"] = "refused"
+            c["reason"] = f"a copy of the gated dataset {orig}: its publisher asks for an agreement before use"
+
+
 def search(weakness: str, limit: int = 12, fetch=fetch_json, pause: float = 0.3) -> dict:
     """Candidates for a weakness, most downloaded first, each with its license decision. Never downloads data."""
     queries = QUERIES.get(weakness)
@@ -131,6 +145,7 @@ def search(weakness: str, limit: int = 12, fetch=fetch_json, pause: float = 0.3)
         except Exception as e:  # noqa: BLE001
             errors.append(f"{i}: {type(e).__name__}: {str(e)[:120]}")
         time.sleep(pause)
+    mark_gated_copies(cands)
     counts = {k: sum(1 for c in cands if c["decision"] == k) for k in ("accepted", "non-commercial", "refused")}
     return {"weakness": weakness, "queries": queries, "searched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "candidates": cands, "counts": counts, "errors": errors}

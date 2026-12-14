@@ -52,6 +52,15 @@ class Licenses(unittest.TestCase):
         self.assertEqual(by["c/gated"]["decision"], "refused")
         self.assertEqual(res["candidates"][0]["id"], "b/nc")          # most downloaded first
 
+    def test_copies_of_gated_datasets_are_refused(self):
+        cands = [{"id": "Org/xlam-function-calling-60k", "gated": True, "decision": "refused"},
+                 {"id": "someone/xlam-function-calling-60k-parsed", "gated": False, "decision": "accepted"},
+                 {"id": "other/glaive-function-calling-v2", "gated": False, "decision": "accepted"}]
+        DS.mark_gated_copies(cands)
+        self.assertEqual(cands[1]["decision"], "refused")
+        self.assertIn("Org/xlam-function-calling-60k", cands[1]["reason"])
+        self.assertEqual(cands[2]["decision"], "accepted")
+
 
 class DataEngine(unittest.TestCase):
     def setUp(self):
