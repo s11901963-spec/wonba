@@ -78,7 +78,7 @@
     const link = (href, text, cls = "") => `<a href="${href}" class="${cls}${page === href ? " on" : ""}">${text}</a>`;
     const html = `
       <header class="site"><div class="wrap">
-        <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 7.5 18 12 9 16.5 18 21 6"/></svg>WONBA</a>
+        <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9.5" r="6"/><path d="M9.6 14.6V18h4.8v-3.4"/><path d="M10 21h4"/></svg>WONBA</a>
         <nav class="links" id="navLinks">
           ${link("app.html#chat/chat", "المساعد")}
           ${link("app.html#build/studio", "الاستوديو")}
