@@ -7,6 +7,8 @@ on:
     inputs:
       level: { description: "strong | medium | fast | max", default: "strong" }
       ask: { description: "the build request", default: "" }
+      edit: { description: "a change by words after the build (empty: the store's reviews; - for none)", default: "" }
+      tag: { description: "the folder for this run's pictures on the shots branch (fullstack/<tag>); runs with different tags may run together", default: "" }
 permissions:
   contents: write
 jobs:
@@ -22,15 +24,20 @@ jobs:
         with: { node-version: "22" }
       - run: pip install -q playwright && python -m playwright install --with-deps chromium > /dev/null
       - name: A full-stack app from one sentence, live
-        env: { LEVEL: "${{ inputs.level }}", ASK: "${{ inputs.ask }}", OUT: "out" }
+        env: { LEVEL: "${{ inputs.level }}", ASK: "${{ inputs.ask }}", EDIT: "${{ inputs.edit }}", OUT: "out" }
         run: python scripts/studio_fullstack_shot.py
       - name: Keep the pictures on the shots branch
         if: always()
+        env: { TAG: "${{ inputs.tag }}" }
         run: |
           ls out/* >/dev/null 2>&1 || exit 0
           mkdir -p /tmp/keep && cp out/* /tmp/keep/
           git config user.name "wonba-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch -q origin shots; then git checkout -q -B shots FETCH_HEAD; else git checkout -q --orphan shots && git rm -rfq . && git clean -fdq; fi
-          mkdir -p fullstack && rm -f fullstack/* && cp /tmp/keep/* fullstack/
-          git add fullstack && git commit -qm "Live full-stack pictures" && git push -q origin shots
+          D="fullstack${TAG:+/$TAG}"
+          mkdir -p "$D" && find "$D" -maxdepth 1 -type f -delete && cp /tmp/keep/* "$D"/
+          git add fullstack && git commit -qm "Live full-stack pictures${TAG:+ ($TAG)}"
+          # runs with other tags push to the same branch: their folders differ, so a rebase always goes through
+          for i in 1 2 3 4 5; do git push -q origin shots && exit 0; sleep $((i * 5)); git pull -q --rebase origin shots; done
+          exit 1

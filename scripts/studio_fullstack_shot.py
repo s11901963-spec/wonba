@@ -13,7 +13,8 @@ ASK = os.environ.get("ASK") or ("متجر عطور إلكتروني كامل ب�
                                 "سلة وإتمام طلب يُحفظ في الخادم ويخصم المخزون، صفحة «طلباتي»، ولوحة مدير لإضافة المنتجات وتعديل الأسعار والمخزون "
                                 "ومتابعة حالة الطلبات. الدفع الإلكتروني غير مربوط: الطلب يُحفظ بحالة «بانتظار الدفع».")
 LEVEL = os.environ.get("LEVEL") or "strong"
-EDIT = os.environ.get("EDIT") if os.environ.get("EDIT") is not None else "أضف تقييمات للمنتجات: العميل المسجّل يعطي نجوم من 1 إلى 5 وتعليقاً، ومتوسط النجوم يظهر على كل منتج"
+EDIT = (os.environ.get("EDIT") or "أضف تقييمات للمنتجات: العميل المسجّل يعطي نجوم من 1 إلى 5 وتعليقاً، ومتوسط النجوم يظهر على كل منتج").strip()
+EDIT = "" if EDIT == "-" else EDIT          # "-": no change after the build
 
 
 def main() -> int:
@@ -28,6 +29,7 @@ def main() -> int:
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
         starts = {}
+        phase = ["build"]                      # which part of the run a request to the model belongs to
         pg.on("request", lambda r: starts.__setitem__(r, time.time()) if "/api/chat" in r.url else None)
 
         def done(r):
@@ -42,7 +44,7 @@ def main() -> int:
                 text = ((r.json().get("choices") or [{}])[0].get("message") or {}).get("content", "")
             except Exception:  # noqa: BLE001
                 text = ""
-            report["requests"].append({"kind": kind, "status": r.status, "s": round(time.time() - starts.get(r.request, time.time()), 1),
+            report["requests"].append({"phase": phase[0], "kind": kind, "status": r.status, "s": round(time.time() - starts.get(r.request, time.time()), 1),
                                        "route": r.headers.get("x-wonba-route", ""), "problems": last.split("PROBLEMS:", 1)[1][:2500] if "PROBLEMS:" in last else "",
                                        "reply_chars": len(text), "reply_head": text[:600]})
         pg.on("response", done)
@@ -140,6 +142,7 @@ def main() -> int:
             # a change by words to the running app: a new table, new routes, new parts of the pages
             if EDIT:
                 t1 = time.time()
+                phase[0] = "edit"
                 pg.click("[data-view=prev]")
                 pg.fill("#prompt", EDIT)
                 pg.press("#prompt", "Enter")
@@ -162,6 +165,16 @@ def main() -> int:
                 print(json.dumps(report["edit"], ensure_ascii=False)[:3000], flush=True)
         report["page_errors"] = errors
         report["minutes"] = round((time.time() - t0) / 60, 1)
+        # where the time went: waiting for the model (each request, with the routes the server tried) and the rest
+        # (the studio's own check, applying the files, the preview)
+        for name, total in (("build", report.get("build_seconds")), ("edit", (report.get("edit") or {}).get("seconds"))):
+            qs = [q for q in report["requests"] if q["phase"] == name]
+            if total is None or not qs:
+                continue
+            model = round(sum(q["s"] for q in qs), 1)
+            slow = [part for q in qs for part in q["route"].split() if part.count(":") == 2 and float(part.split(":")[2].rstrip("s") or 0) >= 20 and part.split(":")[1] != "200"]
+            report.setdefault("timing", {})[name] = {"total_s": total, "model_s": model, "studio_s": round(total - model, 1), "requests": len(qs),
+                                                     "kinds": [q["kind"] for q in qs], "slow_failed_routes": slow}
         b.close()
     (OUT / "fs-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k not in ("requests", "thread")}, ensure_ascii=False)[:4000])
