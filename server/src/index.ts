@@ -459,6 +459,7 @@ async function searchChat(env: Env, tier: Tier, input: ChatInput, history: Reado
   const messages: Array<unknown> = [{ role: "system", content: SEARCH_SYSTEM }, ...history];
   const used: Array<string> = [];
   const found: Array<string> = [];            // what the searches and pages returned, for the final answer
+  const hitUrls: Array<string> = [];          // the results' addresses, best first
   const log: Array<{ step: string; detail: string; results: number; ms: number }> = [];
   let last: ChatOutcome | null = null;
   for (let round = 0; round < 4; round += 1) {
@@ -488,20 +489,32 @@ async function searchChat(env: Env, tier: Tier, input: ChatInput, history: Reado
         const s = await webSearch(args.data.query);
         return { c, result: s.results.length > 0 ? s as unknown : { results: [], note: "no results for these words: try different, shorter words" },
           entry: { step: "search", detail: `${args.data.query} (${s.engine})`, results: s.results.length, ms: Date.now() - t },
-          hits: s.results.map((h) => `${h.title} — ${h.url}\n${h.snippet}`), url: "" };
+          hits: s.results.map((h) => `${h.title} — ${h.url}\n${h.snippet}`), url: "", links: s.results.map((h) => h.url) };
       }
       if (args.success && c.function.name === "read_page" && args.data.url !== undefined) {
         const text = await readPage(args.data.url);
         return { c, result: text as unknown, entry: { step: "read", detail: args.data.url, results: text.length, ms: Date.now() - t },
-          hits: [`PAGE ${args.data.url}:\n${text.slice(0, 2500)}`], url: args.data.url };
+          hits: [`PAGE ${args.data.url}:\n${text.slice(0, 2500)}`], url: args.data.url, links: [] as string[] };
       }
-      return { c, result: "bad arguments" as unknown, entry: null, hits: [], url: "" };
+      return { c, result: "bad arguments" as unknown, entry: null, hits: [] as string[], url: "", links: [] as string[] };
     }));
     for (const d of done) {
       if (d.entry !== null) log.push(d.entry);
       if (d.url !== "") used.push(d.url);
       found.push(...d.hits);
+      for (const u of d.links) if (!hitUrls.includes(u)) hitUrls.push(u);
       messages.push({ role: "tool", tool_call_id: d.c.id, name: d.c.function.name, content: JSON.stringify(d.result).slice(0, 9000) });
+    }
+  }
+  // measured live: a model may only search and never open a page, and the snippets rarely hold the fact asked for
+  // (a phone number): the two best results are read now, together, so the answer comes from the pages themselves
+  if (used.length === 0 && hitUrls.length > 0) {
+    const t = Date.now();
+    const pages = await Promise.all(hitUrls.slice(0, 2).map(async (u) => ({ u, text: await readPage(u) })));
+    for (const p of pages) {
+      used.push(p.u);
+      found.push(`PAGE ${p.u}:\n${p.text.slice(0, 2500)}`);
+      log.push({ step: "read", detail: `${p.u} (before answering)`, results: p.text.length, ms: Date.now() - t });
     }
   }
   // enough searching: answer now from what was found (plain text in, plain text out: no more tool calls)
