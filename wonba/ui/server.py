@@ -370,6 +370,9 @@ def _chat(h, q, b):
     agent = h.mod("agent")
     app.audit.record("user_message", text=msg[:4000], via="ui")
     app.events.emit("user_message", text=msg)
+    mem = getattr(app, "memory", None)  # System 1 hook: record message + (re)arm the idle memory-analysis timer
+    if mem is not None:
+        mem.on_user_message(str(b.get("conversation_id") or "default"), msg, role="user")
     if msg.startswith("/"):
         def work():
             try:
@@ -380,6 +383,53 @@ def _chat(h, q, b):
         _bg(work)
         return {"ok": True, "mode": "direct"}
     return {"ok": True, "mode": "agent", "task_id": agent.submit(msg, level=str(b.get("level") or ""))}
+
+
+# ---------------------------------------------------------------------- memory interface (System 1.6 / System 6)
+@route("GET", r"/api/memory/items")
+def _mem_items(h, q, b):
+    mem = h.mod("memory")
+    return {"ok": True, "items": mem.list_items(project=(q.get("project") or [None])[0],
+                                                category=(q.get("category") or [None])[0]),
+           "auto_collect": mem.auto_collect_enabled()}
+
+
+@route("GET", r"/api/memory/items/(?P<id>[^/]+)/history")
+def _mem_item_history(h, q, b, id):
+    return {"ok": True, "history": h.mod("memory").item_history(id)}
+
+
+@route("POST", r"/api/memory/items/(?P<id>[^/]+)/correct")
+def _mem_correct(h, q, b, id):
+    ok = h.mod("memory").correct_item(id, str(b.get("content") or ""))
+    return {"ok": ok}
+
+
+@route("POST", r"/api/memory/items/(?P<id>[^/]+)/pin")
+def _mem_pin(h, q, b, id):
+    return {"ok": h.mod("memory").pin_item(id, bool(b.get("pinned", True)))}
+
+
+@route("POST", r"/api/memory/items/(?P<id>[^/]+)/delete")
+def _mem_delete(h, q, b, id):
+    return {"ok": h.mod("memory").delete_item(id, hard=bool(b.get("hard", True)))}
+
+
+@route("POST", r"/api/memory/toggle")
+def _mem_toggle(h, q, b):
+    mem = h.mod("memory")
+    mem.set_auto_collect(bool(b.get("enabled", True)))
+    return {"ok": True, "auto_collect": mem.auto_collect_enabled()}
+
+
+@route("POST", r"/api/memory/analyze")
+def _mem_analyze(h, q, b):
+    return h.mod("memory").analyze_now(str(b.get("conversation_id") or "default"))
+
+
+@route("GET", r"/api/memory/activity")
+def _mem_activity(h, q, b):
+    return {"ok": True, "activity": h.mod("memory").recent_activity(int(_int(q, "limit", 30)))}
 
 
 # ---------------------------------------------------------------------- first run: a working model in one click

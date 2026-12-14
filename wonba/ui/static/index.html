@@ -31,6 +31,7 @@
   <button data-tab="evo">🧬 التطور</button>
   <button data-tab="live">🖥️ مراقبة حية</button>
   <button data-tab="brain">🧠 العقل</button>
+  <button data-tab="memory">🗂️ الذاكرة</button>
   <button data-tab="terminal">الطرفية</button>
   <button data-tab="files">الملفات</button>
   <button data-tab="monitor">المتابعة</button>
@@ -102,6 +103,20 @@
         <div id="brain-hover" class="small"></div>
         <ul id="brain-activity" class="list small"></ul>
       </div>
+    </div>
+  </section>
+
+  <section id="tab-memory" class="tab">
+    <div class="mem-wrap card">
+      <div class="toolbar">
+        <h3>🗂️ ماذا يتذكر WONBA عني</h3><span class="spacer"></span>
+        <label class="small"><input type="checkbox" id="mem-toggle"> جمع الذاكرة تلقائياً</label>
+        <button id="mem-refresh">⟳ تحديث</button>
+      </div>
+      <p class="muted small">قائمة بكل ما تم حفظه، لماذا، ولأي مشروع، مع إمكانية التصحيح أو الحذف أو التثبيت.</p>
+      <ul id="mem-list" class="list small"></ul>
+      <div class="toolbar"><h3>النشاط في الخلفية</h3></div>
+      <ul id="mem-activity" class="list small"></ul>
     </div>
   </section>
 

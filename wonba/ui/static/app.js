@@ -33,7 +33,7 @@ function openTab(name) {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + name));
   const loaders = { brain: loadBrain, files: () => loadFiles(), monitor: () => { loadSessions(); loadTasks(); }, log: () => { loadCommands(); loadAudit(); },
     skills: loadSkills, undo: loadUndo, settings: loadSettings, terminal: () => { loadSessions(); fitActive(); },
-    code: codeLoad, work: workLoad, design: designLoad, genesis: genLoad, evo: evoLoad };
+    code: codeLoad, work: workLoad, design: designLoad, genesis: genLoad, evo: evoLoad, memory: loadMemory };
   if (loaders[name]) loaders[name]();
 }
 
@@ -1195,3 +1195,49 @@ $("#btn-keys").onclick = async () => {
   $("#wb-back").onclick = () => run(() => tool("browser_back"));
   $("#wb-close").onclick = async () => { try { await tool("browser_close"); st.textContent = "أُغلق المتصفح"; els.replaceChildren(); } catch (e) { st.textContent = "✗ " + e.message; } };
 })();
+
+/* ---------------- memory tab: System 1 interface + System 6 background activity panel ---------------- */
+const MEM_LABEL = {
+  user_profile: "الملف الشخصي", communication_preferences: "تفضيلات التواصل", technical_knowledge: "معرفة تقنية",
+  project_memory: "ذاكرة المشروع", long_term_goals: "أهداف طويلة المدى", tool_skill_preferences: "أدوات ومهارات",
+  previous_solutions: "حلول سابقة", temporary_working_context: "سياق عمل مؤقت",
+};
+async function loadMemory() {
+  const r = await api("GET", "/api/memory/items");
+  if (r.ok) {
+    $("#mem-toggle").checked = !!r.auto_collect;
+    renderMemItems(r.items || []);
+  }
+  const act = await api("GET", "/api/memory/activity");
+  if (act.ok) renderMemActivity(act.activity || []);
+}
+function renderMemItems(items) {
+  const ul = $("#mem-list"); ul.replaceChildren();
+  if (!items.length) { ul.append(el("li", "muted", "لا شيء محفوظ بعد.")); return; }
+  for (const it of items) {
+    const li = el("li");
+    const head = el("div", "small");
+    head.textContent = `${it.pinned ? "📌 " : ""}[${MEM_LABEL[it.category] || it.category}]` +
+      (it.project ? ` · ${it.project}` : "") + ` · ${it.status === "confirmed" ? "مؤكد" : "استنتاج"}` +
+      ` · ${it.persistence === "temporary" ? "مؤقت" : "طويل المدى"} · ${fmtTime(it.last_updated)}`;
+    const body = el("div", null, it.content); body.dir = "auto";
+    const row = el("div", "toolbar");
+    const pin = el("button", null, it.pinned ? "إلغاء التثبيت" : "تثبيت");
+    pin.onclick = async () => { await api("POST", `/api/memory/items/${it.id}/pin`, { pinned: !it.pinned }); loadMemory(); };
+    const del = el("button", null, "حذف");
+    del.onclick = async () => { if (confirm("حذف هذه الذكرى نهائياً؟")) { await api("POST", `/api/memory/items/${it.id}/delete`, {}); loadMemory(); } };
+    row.append(pin, del);
+    li.append(head, body, row);
+    ul.append(li);
+  }
+}
+function renderMemActivity(rows) {
+  const ul = $("#mem-activity"); ul.replaceChildren();
+  if (!rows.length) { ul.append(el("li", "muted", "لا نشاط حديث.")); return; }
+  for (const r of rows) {
+    const line = r.kind === "job" ? `${fmtTime(r.finished || r.created)} — ${r.type} (${r.status})${r.error ? " — " + r.error : ""}` : JSON.stringify(r);
+    ul.append(el("li", "small", line));
+  }
+}
+if ($("#mem-toggle")) $("#mem-toggle").onchange = async (e) => { await api("POST", "/api/memory/toggle", { enabled: e.target.checked }); };
+if ($("#mem-refresh")) $("#mem-refresh").onclick = loadMemory;

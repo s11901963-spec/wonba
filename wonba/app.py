@@ -26,6 +26,7 @@ MODULES = [
     ("github", "wonba.dev.github", "GitHub"),
     ("projects", "wonba.dev.projects", "ProjectManager"),
     ("twin", "wonba.twin.twin", "DigitalTwin"),
+    ("jobs", "wonba.core.jobs", "JobQueue"),
     ("memory", "wonba.memory.store", "MemoryStore"),
     ("skills", "wonba.skills.manager", "SkillManager"),
     ("agent", "wonba.agent.orchestrator", "Orchestrator"),
@@ -137,6 +138,9 @@ class App:
 
     def close(self):
         try:
+            jobs = getattr(self, "jobs", None)
+            if jobs is not None and hasattr(jobs, "stop"):
+                jobs.stop()                                     # stop the background job worker/idle threads
             if getattr(self, "models", None) is not None and hasattr(self.models, "close"):
                 self.models.close()                             # stop the built-in llama-server
             self.stop.trigger("shutdown") if getattr(self, "terminal", None) else None
