@@ -1,9 +1,14 @@
 # The Evolution lab with a real model on the live server: measure, find weaknesses, build candidates, compare them
-# on the same frozen test items, write honest reports. Nothing is deployed (that needs the user). Weekly and by hand.
+# on the same frozen test items, write honest reports. Nothing is deployed (that needs the user). Meant to run about
+# weekly; a weekly cron on this repository never actually fired (checked 14 December 2026: the workflow stayed
+# "active" with a valid "41 4 * * 1" schedule, but zero scheduled runs appeared in a full week, while the daily
+# levels-daily cron on the same repository fires every day). The fix: a daily cron, like the one that works, with a
+# step that skips the run (keeping the last real measurement) unless it has been at least 6 days, or the run was
+# started by hand.
 name: evolution-eval
 on:
   schedule:
-    - cron: "41 4 * * 1"
+    - cron: "38 4 * * *"
   workflow_dispatch:
     inputs:
       level: { description: "level to measure (max|strong|medium|light|fast)", default: "medium" }
@@ -24,22 +29,33 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Test account and earlier history
+      - name: Skip on the daily cron when a real measurement already ran this week (a manual run always goes ahead)
+        id: gate
+        run: |
+          mkdir -p shots && curl -fsS -o shots/evolution-history.json https://raw.githubusercontent.com/${{ github.repository }}/shots/evolution-history.json || echo '[]' > shots/evolution-history.json
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          LAST=$(jq -r '(.[-1].day // "") | split(" ")[0]' shots/evolution-history.json)
+          if [ -z "$LAST" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          DAYS=$(( ( $(date -u +%s) - $(date -u -d "$LAST" +%s) ) / 86400 ))
+          echo "last real measurement: $LAST ($DAYS days ago)"
+          if [ "$DAYS" -ge 6 ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+      - name: Test account
+        if: steps.gate.outputs.run == 'yes'
         run: |
           pip install -q -r requirements.txt
           URL=$(curl -fsS https://raw.githubusercontent.com/${{ github.repository }}/main/site/server.json | jq -r .api)
           EMAIL="evo-$(date +%s)-$RANDOM@example.com"; PASS="Evo-pass-$RANDOM-$RANDOM-x"
           curl -sS -m 30 -X POST "$URL/api/auth/signup" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" -o /dev/null -w 'signup HTTP %{http_code}\n'
           echo "WONBA_E2E_EMAIL=$EMAIL" >> "$GITHUB_ENV"; echo "WONBA_E2E_PASSWORD=$PASS" >> "$GITHUB_ENV"
-          mkdir -p shots && curl -fsS -o shots/evolution-history.json https://raw.githubusercontent.com/${{ github.repository }}/shots/evolution-history.json || true
       - name: Measure, find weaknesses, experiment
+        if: steps.gate.outputs.run == 'yes'
         timeout-minutes: 130
         run: python scripts/evolution_ci.py --level "${{ inputs.level || 'medium' }}" --limit "${{ inputs.limit || '0' }}" --candidates "${{ inputs.candidates || '3' }}" --out shots ${{ inputs.reuse == 'yes' && '--reuse-baseline' || '' }}
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.gate.outputs.run == 'yes'
         with: { name: evolution-lab, path: shots/, if-no-files-found: ignore }
       - name: Keep the results on the shots branch
-        if: always()
+        if: always() && steps.gate.outputs.run == 'yes'
         run: |
           ls shots/evolution-latest.json >/dev/null 2>&1 || exit 0
           mkdir -p /tmp/out && cp shots/evolution-latest.json shots/evolution-history.json shots/evolution-report.md /tmp/out/
