@@ -271,6 +271,39 @@
     var r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
   }
+  /* a form is sent the way a visitor would send it: its empty fields get plausible values first, so the page's own
+     submit handler runs (sign-in, a new item, an order) and its errors show up */
+  function today(days) { var d = new Date(Date.now() + (days || 0) * 864e5); return d.toISOString().slice(0, 10); }
+  function fillForm(f) {
+    [].forEach.call(f.elements || [], function (el) {
+      try {
+        if (el.disabled || el.readOnly || !visible(el)) return;
+        var t = String(el.type || "").toLowerCase(), v = null;
+        if (el.tagName === "SELECT") {
+          if (el.value) return;
+          var o = [].filter.call(el.options, function (x) { return x.value && !x.disabled; })[0];
+          if (o) { el.value = o.value; v = o.value; }
+        } else if (t === "checkbox") { if (el.required && !el.checked) { el.checked = true; v = true; } }
+        else if (t === "radio") { if (el.required && !f.querySelector('input[type=radio][name="' + el.name + '"]:checked')) { el.checked = true; v = true; } }
+        else if (/^(submit|button|reset|hidden|file|image|range|color)$/.test(t) || el.value) return;
+        else if (t === "email") v = "check@example.com";
+        else if (t === "password") v = "Check-pass-123";
+        else if (t === "number") {               // 1, or the nearest value the field allows
+          var lo = el.min !== "" ? +el.min : NaN, hi = el.max !== "" ? +el.max : NaN, n1 = isNaN(lo) ? 1 : Math.max(lo, 1);
+          v = String(!isNaN(hi) && n1 > hi ? (isNaN(lo) ? hi : Math.max(lo, hi)) : n1);
+        }
+        else if (t === "tel") v = "0500000000";
+        else if (t === "url") v = "https://example.com";
+        else if (t === "date") v = el.min || today(1);
+        else if (t === "time") v = el.min || "10:00";
+        else if (t === "datetime-local") v = (el.min || today(1) + "T10:00").slice(0, 16);
+        else if (t === "month") v = today(0).slice(0, 7);
+        else v = el.minLength > 6 ? "تجربة من فحص الاستوديو" : "تجربة";
+        if (v !== null && el.tagName !== "SELECT" && t !== "checkbox" && t !== "radio") el.value = v;
+        if (v !== null) { el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }
+      } catch (e) { /* a field the page guards */ }
+    });
+  }
   function pressButtons(done) {
     var list = [].slice.call(document.querySelectorAll("button, [role=button], input[type=button], input[type=submit], [onclick]"))
       .filter(visible).slice(0, 14), i = 0, n = 0;
@@ -278,7 +311,11 @@
       if (i >= list.length) { current = ""; done(n); return; }
       var b = list[i++];
       current = label(b);
-      try { b.click(); n++; } catch (e) { report(e.message, "click"); }
+      try {
+        var f = b.form, t = String(b.getAttribute("type") || (b.tagName === "BUTTON" ? "submit" : "")).toLowerCase();
+        if (f && t === "submit") fillForm(f);
+        b.click(); n++;
+      } catch (e) { report(e.message, "click"); }
       setTimeout(next, 120);
     })();
   }

@@ -526,7 +526,7 @@
   function runPage(files, page, cfg) {
     return new Promise((resolve) => {
       const f = document.createElement("iframe"), errs = [];
-      f.setAttribute("sandbox", "allow-scripts");
+      f.setAttribute("sandbox", "allow-scripts allow-forms");   // without allow-forms a form's submit handler never runs
       f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
       f.style.cssText = `position:fixed;left:-12000px;top:0;width:${cfg.width || 390}px;height:820px;border:0;pointer-events:none`;
       let done = false, loads = 0;

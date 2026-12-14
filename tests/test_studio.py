@@ -454,6 +454,27 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(errors, [])
             b.close()
 
+    def test_the_check_sends_forms_like_a_visitor(self):
+        # the check's frames had no allow-forms: the browser blocked every submit before the page's handler ran, so a
+        # broken sign-in or order form passed the check. Now the empty fields get plausible values and the form is sent.
+        page = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حجز</title></head><body>'
+                '<form id="f"><input type="email" id="mail" required><input type="password" id="pw" required minlength="8">'
+                '<input type="number" id="n" min="2" max="6" required><select id="s" required><option value="">اختر</option><option value="cut">قص</option></select>'
+                '<input type="date" id="d" required><textarea id="note" required></textarea><button>احجز</button></form><p id="out"></p>'
+                '<script>document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault();'
+                'const v = ["mail", "pw", "n", "s", "d", "note"].map((id) => document.getElementById(id).value);'
+                'document.getElementById("out").textContent = v.join("|");'
+                'if (v.every(Boolean) && +v[2] >= 2 && +v[2] <= 6) document.getElementById("summary").textContent = v[3]; });</script></body></html>')
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            pg = b.new_page()
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_function("() => document.body.dataset.ready === '1'", timeout=20000)
+            found = pg.evaluate("async (f) => (await WONBA_STUDIO.doctor(f)).map((i) => i.en)", {"index.html": page})
+            # the handler ran with every field filled within its limits, and its error (no #summary) was found on the click
+            self.assertTrue([x for x in found if 'when clicking "احجز"' in x and "null" in x], found)
+            b.close()
+
     def test_a_script_file_that_moves_the_page_stays_in_the_project(self):
         # found by the live check: admin.html loaded script.js, which sends a visitor who is not signed in to the sign-in
         # page; the move in a script FILE (not inside the page) left the sandboxed frame for the studio's own address, so
