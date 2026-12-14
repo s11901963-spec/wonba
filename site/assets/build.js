@@ -320,6 +320,20 @@
     if (P.files["index.html"] != null) want.add("index.html");
     return want.size >= paths.length ? null : order([...want]);
   }
+  /* NEED: a, b — the project's files it named, added to those it already has in full (a new file needs no NEED);
+     null when it named none of them or the list covers the whole project: then it gets everything */
+  function needMore(msgs, text) {
+    const line = (/^\s*NEED:\s*(.+)$/m.exec(text) || [])[1] || "";
+    const asked = line.split(/[,،\s]+/).map((x) => norm(x.replace(/[`"'*()[\]]/g, ""))).filter((p) => p && P.files[p] != null && !msgs.focus.includes(p));
+    const all = order([...new Set([...msgs.focus, ...asked])]);
+    return asked.length && all.length < Object.keys(P.files).length ? all : null;
+  }
+  /* the user's language for PLAN and SUMMARY: a change asked in Arabic is answered in Arabic, a fix in the project's */
+  const arabic = (t) => /[\u0600-\u06FF]/.test(String(t || ""));
+  function langLine(request) {
+    const u = /^Fix these problems/.test(request) ? [...P.thread].reverse().find((t) => t.r === "u") : null;   // a fix: the user's last words
+    return arabic(request) || (u && arabic(u.t)) ? "Write PLAN and SUMMARY in Arabic, the user's language." : "";
+  }
   function messagesFor(request, pick, extra, full, want) {
     const has = Object.keys(P.files).length > 0, h = recent();
     const focus = has && !full ? (want !== undefined ? want : focusFiles(request, pick)) : null;
@@ -329,11 +343,13 @@
     if (focus) {
       u += `CURRENT PROJECT FILES (${Object.keys(P.files).length}: ${focus.length} in full, the others as an outline):\n${dump(Object.fromEntries(focus.map((p) => [p, P.files[p]])))}`;
       for (const p of order(Object.keys(P.files)).filter((x) => !focus.includes(x))) u += `=== OUTLINE ONLY: ${p} ===\n${outline(p, P.files[p])}\n=== END ===\n`;
-      u += "If your change needs a file that is shown only as an outline, reply with exactly one line, NEED: file1, file2, and nothing else.\n\n";
+      u += "If your change must EDIT a file that is shown only as an outline, reply with exactly one line, NEED: file1, file2, and nothing else. A file you create is new: write it with a FILE block, no NEED.\n\n";
     }
     if (pick) u += `THE USER SELECTED THIS ELEMENT IN THE PREVIEW (page ${pick.page}): selector \`${pick.sel}\`\n${pick.html}\nApply the request to this element and only what it needs.\n\n`;
     u += (has ? "CHANGE REQUEST: " : "BUILD REQUEST: ") + request;
     if (extra) u += "\n\n" + extra;
+    const lang = langLine(request);
+    if (lang) u += "\n\n" + lang;
     const m = [{ role: "system", content: system() }, { role: "user", content: u }];
     m.focus = focus;
     return m;
@@ -654,9 +670,10 @@
       const first = !Object.keys(P.files).length;
       let reply = await callLevel(msgs);
       let res = parseReply(reply.text, reply.finish);
-      if (msgs.focus && !res.files.length && !res.edits.length && /^\s*NEED:/m.test(reply.text)) {
-        live.set("يحتاج ملفات أكثر، أرسلها كاملة…");
-        msgs = messagesFor(request, pick, null, true);
+      for (let round = 0; round < 2 && msgs.focus && !res.files.length && !res.edits.length && /^\s*NEED:/m.test(reply.text); round++) {
+        const more = round ? null : needMore(msgs, reply.text);       // the files it named; asked twice: everything
+        live.set(more ? "يقرأ ملفات طلبها: " + more.filter((p) => !msgs.focus.includes(p)).join("، ") : "يحتاج ملفات أكثر، أرسلها كاملة…");
+        msgs = messagesFor(request, pick, null, !more, more || undefined);
         reply = await callLevel(msgs);
         res = parseReply(reply.text, reply.finish);
       }
@@ -716,8 +733,9 @@
     let msgs = messagesFor(ask, null, probs, false, fixFocus(list));
     let r = await callLevel(msgs);
     let res = parseReply(r.text, r.finish);
-    if (msgs.focus && !res.files.length && !res.edits.length && /^\s*NEED:/m.test(r.text)) {     // it needs an outlined file: all of them
-      msgs = messagesFor(ask, null, probs, true);
+    for (let round = 0; round < 2 && msgs.focus && !res.files.length && !res.edits.length && /^\s*NEED:/m.test(r.text); round++) {
+      const more = round ? null : needMore(msgs, r.text);           // the outlined files it named; asked twice: all of them
+      msgs = messagesFor(ask, null, probs, !more, more || undefined);
       r = await callLevel(msgs);
       res = parseReply(r.text, r.finish);
     }
@@ -1267,5 +1285,5 @@
     if (q && qp.get("go") === "1") { $("#prompt").value = ""; build(q); }
   })();
 
-  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, fixFocus, messagesFor, apiCalls, get project() { return P; }, get server() { return live; } };
+  window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, fixFocus, messagesFor, needMore, apiCalls, get project() { return P; }, get server() { return live; } };
 })();

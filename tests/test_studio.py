@@ -277,14 +277,22 @@ class StudioTests(unittest.TestCase):
             self.assertIn("=== OUTLINE ONLY: script.js ===", last)
             self.assertNotIn("=== FILE: script.js ===", last)
             self.assertIn("=== FILE: style.css ===", last)
-            # the model needs an outlined page: it says NEED and gets everything
+            # a change asked in Arabic is planned and summed up in Arabic (a live change came back with an English plan)
+            self.assertIn("Write PLAN and SUMMARY in Arabic", last)
+            # the model needs an outlined page: it says NEED and gets that page, the rest stays an outline
             n = len(asked)
             pg.fill("#prompt", "غيّر وصف المقهى في الصفحة الثانية")
             pg.press("#prompt", "Enter")
             pg.wait_for_function("() => WONBA_STUDIO.project.versions.length === 4 && !document.querySelector('#go').disabled", timeout=30000)
             self.assertEqual(len(asked) - n, 2)
             self.assertIn("=== FILE: about.html ===", asked[-1])
+            self.assertIn("=== OUTLINE ONLY: script.js ===", asked[-1])
             self.assertIn("حي النخيل", pg.evaluate("() => WONBA_STUDIO.project.files['about.html']"))
+            # a NEED for a file that does not exist yet (a new migration) adds nothing; a NEED for every page is everything
+            more = pg.evaluate("""() => { const m = { focus: ['index.html', 'style.css'] };
+                return [WONBA_STUDIO.needMore(m, 'NEED: server/migrations/001_x.sql, about.html'), WONBA_STUDIO.needMore(m, 'NEED: server/migrations/001_x.sql'),
+                        WONBA_STUDIO.needMore(m, 'NEED: `about.html`, script.js')]; }""")
+            self.assertEqual(more, [["index.html", "about.html", "style.css"], None, None])
             b.close()
 
     def test_parser_and_edits(self):
