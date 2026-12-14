@@ -11,7 +11,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-TASKS = json.loads((ROOT / "scripts" / "studio_tasks.json").read_text(encoding="utf-8"))
+import studio_dataset as sd  # noqa: E402
+CORE_TASKS = json.loads((ROOT / "scripts" / "studio_tasks.json").read_text(encoding="utf-8"))
+# the 6 hand-written tasks ("core", always run) plus WebGen-Bench's frozen, hash-verified requests ("dev": used only to
+# find problems for the day's lessons; "test": held out, used with the core tasks to judge the day's candidate lessons).
+# The dataset is unreachable offline (tests, a sandboxed run): TASKS is then just the 6 core tasks.
+TASKS = CORE_TASKS + sd.build_tasks()
 PROBE = (SITE / "assets" / "studio-probe.js").read_text(encoding="utf-8")
 UA = "Mozilla/5.0 (X11; Linux x86_64) WONBA-studio-selftest/1.0"
 AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")

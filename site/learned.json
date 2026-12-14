@@ -1,5 +1,5 @@
 {
- "about": "What WONBA's website builder has learned from its daily self-tests. Written by the daily self-evolution run; a lesson is kept only when the measured score went up.",
+ "about": "What WONBA's website builder has learned from its daily self-tests: the 6 hand-written tasks plus held-out requests from WebGen-Bench (github.com/mnluzimu/WebGen-Bench, MIT licence, test split, pinned to one commit). Written by the daily self-evolution run; a lesson is kept only when the measured score went up by a clear margin on tasks it was not written from, and a sign test says the win is unlikely to be chance.",
  "updated": "2026-12-14",
  "lessons": [
   "Display a clear success message after valid form submission.",
@@ -280,5 +280,13 @@
    "note": "kept the old lessons (not better by 3 points with as many wins as losses)",
    "minutes": 19.9
   }
- ]
+ ],
+ "dataset": {
+  "name": "WebGen-Bench",
+  "source": "https://github.com/mnluzimu/WebGen-Bench",
+  "license": "MIT",
+  "revision": "c89e0743438e458d617cebaf7a682e0e66e41049",
+  "file": "data/test.jsonl",
+  "rows_total": 101
+ }
 }

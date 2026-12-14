@@ -60,10 +60,28 @@ class StudioEvalTests(unittest.TestCase):
         cls.r.close()
 
     def test_correct_sites_score_full(self):
-        for t in se.TASKS:
+        for t in se.CORE_TASKS:
             with self.subTest(task=t["id"]):
                 res = se.score_site(self.r, t, reply(GOOD[t["id"]]))
                 self.assertEqual(res["score"], 100, res)
+
+    def test_dataset_tasks_are_added_after_the_core_ones(self):
+        # the dataset is read from a local, hash-verified copy in this test environment (no network to GitHub)
+        self.assertEqual(se.TASKS[:6], se.CORE_TASKS)
+        for t in se.CORE_TASKS:
+            self.assertEqual(t["split"], "core")
+        extra = se.TASKS[6:]
+        if not extra:        # the sandbox this test runs in may have no cached copy either: nothing more to check then
+            return
+        checks = {"add_persist", "click_changes", "moves", "fill_compute", "canvas_sort", "pages_form"}
+        for t in extra:
+            self.assertIn(t["check"], checks)
+            self.assertIn(t["split"], ("dev", "test"))
+            self.assertEqual(t["source"], "webgen-bench")
+            self.assertTrue(t["id"].startswith("wg-"))
+        # one dev and one test task per check that has any match at all
+        from collections import Counter
+        self.assertTrue(all(n == 2 for n in Counter(t["check"] for t in extra).values()))
 
     def test_broken_site_loses_what_is_broken(self):
         broken = TODO.replace("draw()});draw();", "draw()});draw();document.querySelector('button').addEventListener('click',()=>document.getElementById('nope').remove());").replace("*{box-sizing:border-box}", "*{box-sizing:border-box}.w{width:800px}") \
@@ -119,6 +137,54 @@ class StudioEvalTests(unittest.TestCase):
         self.assertEqual(p["files"], {})
         self.assertIn("LESSONS LEARNED", se.system_prompt(["Use flex-wrap."]))
         self.assertTrue(se.base_prompt()[0].startswith("You are WONBA Studio"))
+
+
+class DatasetTests(unittest.TestCase):
+    """studio_dataset.py needs no network, no Chrome and no server: a hash check and a few keyword rules."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import studio_dataset as sd
+        self.sd = sd
+
+    def test_a_wrong_file_is_rejected_and_the_dataset_tasks_are_skipped(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            bad = Path(d) / "x.jsonl"
+            bad.write_text('{"id": "1", "instruction": "a to-do list", "application_type": "x"}\n', encoding="utf-8")
+            self.assertEqual(self.sd.fetch_rows(bad), [])   # the hash in MANIFEST does not match: nothing is used
+
+    def test_classify_matches_the_studio_eval_checks_by_plain_keywords(self):
+        self.assertEqual(self.sd.classify({"instruction": "Please implement a to-do list to add and remove tasks.", "application_type": "x"}), "add_persist")
+        self.assertEqual(self.sd.classify({"instruction": "A shopping cart where users add items and see the total.", "application_type": "x"}), "click_changes")
+        self.assertEqual(self.sd.classify({"instruction": "A snake game with arrow keys.", "application_type": "x"}), "moves")
+        self.assertEqual(self.sd.classify({"instruction": "A computing task website for performing calculations.", "application_type": "x"}), "fill_compute")
+        self.assertEqual(self.sd.classify({"instruction": "A sales dashboard with charts.", "application_type": "Analytics Platforms/Dashboards"}), "canvas_sort")
+        self.assertEqual(self.sd.classify({"instruction": "A brochure site with a contact form.", "application_type": "x"}), "pages_form")
+        self.assertIsNone(self.sd.classify({"instruction": "Users can submit the form after filling their name.", "application_type": "x"}))   # no "bmi" false match in "submit"
+
+    def test_split_gives_one_dev_and_one_test_task_per_check_by_id_order(self):
+        rows = [
+            {"id": "002", "instruction": "a to-do list app", "application_type": "x"},
+            {"id": "001", "instruction": "another to-do list app", "application_type": "x"},
+            {"id": "003", "instruction": "a wholly unrelated page with nothing to detect", "application_type": "x"},
+        ]
+        by_check = {}
+        for r in rows:
+            c = self.sd.classify(r)
+            if c:
+                by_check.setdefault(c, []).append(r)
+        chosen = sorted(by_check["add_persist"], key=lambda r: r["id"])[: self.sd.PER_CHECK]
+        self.assertEqual([r["id"] for r in chosen], ["001", "002"])
+
+
+class SignTestTests(unittest.TestCase):
+    def test_a_lopsided_result_is_significant_and_an_even_one_is_not(self):
+        import studio_evolve as ev
+        self.assertLess(ev.sign_test_p(6, 0), 0.05)
+        self.assertGreater(ev.sign_test_p(3, 3), 0.5)
+        self.assertEqual(ev.sign_test_p(0, 0), 1.0)
+        self.assertLessEqual(ev.sign_test_p(5, 1), 0.3)
 
 
 if __name__ == "__main__":

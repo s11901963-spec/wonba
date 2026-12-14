@@ -9,3 +9,4 @@ dist/
 # private requirement notes (not published)
 docs/specs/
 shots/
+.cache/
