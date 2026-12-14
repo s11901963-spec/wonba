@@ -48,15 +48,20 @@ jobs:
                   print(f"{v['id']}: artifact not available ({type(e).__name__})")
           PY
       - name: Monitor report
-        run: python scripts/train/monitor.py --registry registry.json --levels levels-history.json --runs runs.json --checkpoints checkpoints --out monitor.json
+        run: python scripts/train/monitor.py --registry registry.json --levels levels-history.json --runs runs.json --checkpoints checkpoints --out /tmp/monitor.json
       - name: Keep the report on the shots branch
+        # the working copies fetched above (registry.json, levels-history.json, runs.json, checkpoints/) are removed
+        # first: some of them live at the same path on the "shots" branch, and an untracked file at that path that
+        # differs from the branch's own copy (for example after another job updated it concurrently) makes the
+        # checkout below abort, which silently left no report on "shots" the first time this workflow ran
         run: |
+          rm -rf registry.json levels-history.json runs.json checkpoints
           git config user.name "wonba-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5; do
             git fetch -q origin +refs/heads/shots:refs/remotes/origin/shots || true
-            git checkout -q -B shots origin/shots 2>/dev/null || { git checkout -q --orphan shots && git rm -rfq . ; }
-            mkdir -p models && cp monitor.json models/monitor.json
+            git checkout -q -B shots origin/shots 2>&1 || { git branch -q -D shots 2>/dev/null || true; git checkout -q --orphan shots && git rm -rfq . ; }
+            mkdir -p models && cp /tmp/monitor.json models/monitor.json
             git add models/monitor.json && git commit -qm "Model monitoring report" && git push -q origin shots && break
-            sleep 5
+            sleep $((5 * i))
           done
           jq '{checked_at, ok, incidents: (.incidents | length)}' models/monitor.json
