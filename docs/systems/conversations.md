@@ -139,4 +139,36 @@ it is off by default; the choice is stored with the profile (`training_opt_in`) 
 
 ## 3. Functions other parts call
 
-Filled in below as each piece lands, with the commit that made it work.
+Built and pushed (web app + server):
+
+- `window.WONBA.getProfile()` (site/assets/profile.js): `{enabled, role, label, label_en, source, manual, roles,
+  evidence, instruction, training_opt_in, updated}`. `role` is `null` until a role qualifies (never from one message).
+- `window.WONBA.trainingAllowed()`: `true` only after the user turns on the explicit opt-in in Settings; `false` by
+  default.
+- `window.WONBA.conversations`: `currentId()`, `current()`, `get(id)`, `list()`, `projects()`, `newChat(opts)`,
+  `open(id)`, `rename(id, title)`, `remove(id)`, `setProject(id, project)`, `setMeta(id, {decisions, pending_tasks,
+  active_task, files})`, `contextNote()` (the text added to the model's system message for the active conversation and
+  profile), `onChange(fn)`. Each conversation object: `{id, title, project, created, updated, messages, summary,
+  summary_kind, decisions, tasks, files}`. Used by: the chat UI itself (site/wonba-app.js, via the thin wrappers
+  `chAdd`/`chNew`/`chOpen`); the skills agent can read `WONBA.conversations.current()` and
+  `WONBA.getProfile().role`/`.label_en` to shape what it suggests, and call `setMeta(id, {files: [...]})` after it
+  writes files in the active conversation.
+- `window.WONBA.monitor.conversations()`: `{checks: {persist, isolation, restore, sync, server}, failures: [...]}`
+  (site/assets/conversations.js `monitor`), for the System 4/5 integration dashboard to surface.
+- Server (signed-in users only, `Authorization: Bearer <session>`): `GET /api/conversations`, `GET
+  /api/conversations/<id>`, `POST /api/conversations/get {ids}`, `POST /api/conversations/sync {items}`, `POST
+  /api/conversations/delete {ids}` or `{all:true, confirm:"delete-all"}`, `GET /api/conversations/export`, `GET|POST
+  /api/profile`. Limits in `server/src/conversations.ts` `LIMITS`.
+
+Not yet built (document honestly so the coordinator can schedule it or accept the gap):
+
+- `wonba/memory/profile.py` and `wonba/memory/conversations.py` (desktop/Python side) are MISSING: only
+  `wonba/memory/profile_rules.json` exists (the shared rule data the web profile engine reads). The desktop engine's
+  `/api/chat` still starts a fresh task with no `conversation_id`; `wonba.memory.profile.get_profile()` does not exist
+  yet. Until it does, the profile and per-conversation memory apply to the web app and the server only, not to the
+  Python desktop agent loop.
+- Streaming for `POST /api/chat` on the server is still MISSING (one complete JSON answer only, for the reason given
+  above); the desktop engine already streams (`assistant_delta` events), and the web app now binds those deltas to the
+  conversation they were asked in.
+- A conversation is synced to the account only while the tab is open (debounced); there is no background sync, retry
+  queue persisted across restarts, or conflict UI beyond "the newer `updated` wins, the loser is refetched".
