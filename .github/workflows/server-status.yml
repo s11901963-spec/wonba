@@ -4,6 +4,10 @@
 name: server-status
 on:
   workflow_dispatch:
+    inputs:
+      search:
+        description: "Also ask one question that needs a web search, and show how long each step took (empty: skip)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -12,6 +16,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: The server and its database, directly and through the second address
+        run: |
+          URL=$(jq -r .api site/server.json)
+          echo "direct: $(curl -sS -m 20 "$URL/health?deep=1")"
+          echo "pages.dev: $(curl -sS -m 30 "https://wonba-ai.pages.dev/health?deep=1")"
       - name: Every level, one tiny question
         run: |
           URL=$(jq -r .api site/server.json)
@@ -31,3 +40,14 @@ jobs:
           URL=$(jq -r .api site/server.json)
           curl -sS -m 30 "$URL/api/stats" -H "x-owner-key: $OWNER_KEY" \
             | jq '{answers_today, busy_today, failed_today, backup_answers_today, backup_neurons_today, messages_today, new_accounts_today}'
+      - name: One question that needs a web search (only when asked)
+        if: inputs.search != ''
+        env:
+          Q: ${{ inputs.search }}
+        run: |
+          URL=$(jq -r .api site/server.json)
+          body=$(jq -nc --arg q "$Q" '{model:"wonba-medium", search:true, messages:[{role:"user", content:$q}]}')
+          out=$(curl -sS -m 200 -w '\n%{http_code} %{time_total}s' -X POST "$URL/api/chat" -H 'content-type: application/json' -d "$body")
+          echo "HTTP and time: $(echo "$out" | tail -1)"; json=$(echo "$out" | sed '$d')
+          echo "$json" | jq -c '[.search_log[]? | {step, detail: (.detail | .[0:80]), results, ms}]'
+          echo "$json" | jq -r '.choices[0].message.content // .error.message // "-"' | head -c 700; echo

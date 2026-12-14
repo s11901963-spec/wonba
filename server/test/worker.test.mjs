@@ -123,6 +123,16 @@ test("chat: bad requests are refused, a good one is answered and counted", async
   assert.equal(u.json.used, 1);
 });
 
+test("a web search: broken tool arguments from the model are answered, not a server error, and each step is timed", async () => {
+  const r = await call("POST", "/api/chat", { body: { model: "wonba-medium", search: true,
+    messages: [{ role: "user", content: "SEARCHTEST ابحث عن رقم هاتف" }] } });
+  assert.equal(r.status, 200, r.text);
+  assert.match(r.json.choices[0].message.content, /searched: the page was not an address/u);
+  const steps = r.json.search_log.map((e) => e.step);
+  assert.ok(steps.includes("model") && steps.includes("read"), JSON.stringify(r.json.search_log));
+  for (const e of r.json.search_log) assert.equal(typeof e.ms, "number");
+});
+
 test("the second address: the visitor's own address counts, and only with the shared key", async () => {
   const worker = "2a06:98c0:3600::103";                     // what Cloudflare shows for everything that comes through a Worker
   const visitor = "203.0.113.77";

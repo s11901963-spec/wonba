@@ -26,7 +26,7 @@ function clean(s: string): string {
     .replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&nbsp;/gu, " ").replace(/\s+/gu, " ").trim();
 }
 
-async function get(url: string, ms = 12_000): Promise<Response> {
+async function get(url: string, ms = 8_000): Promise<Response> {     // a slow engine or page is skipped, not waited for
   return fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "ar,en;q=0.8" }, signal: AbortSignal.timeout(ms), redirect: "follow" });
 }
 
@@ -99,7 +99,7 @@ export async function webSearch(query: string): Promise<{ engine: string; result
 export async function readPage(url: string): Promise<string> {
   if (!/^https?:\/\/[^\s/]+\.[^\s/]+/u.test(url)) return "invalid address";
   try {
-    const r = await get(url, 15_000);
+    const r = await get(url, 9_000);
     const type = r.headers.get("content-type") ?? "";
     if (!type.includes("html") && !type.includes("text")) return `not a text page (${type})`;
     const html = (await r.text()).slice(0, 600_000);

@@ -450,14 +450,22 @@ const toolCallShape = z.object({ id: z.string(), function: z.object({ name: z.st
 const replyShape = z.object({ choices: z.array(z.object({ message: z.object({ content: z.string().nullable().optional(),
   tool_calls: z.array(toolCallShape).optional() }).loose() })) });
 
+// Searching may take this long before the answer is written from what was found (each page read and search also has
+// its own time limit): measured live, a search question took 65-101 s when every step ran one after another.
+const SEARCH_BUDGET_MS = 45_000;
+
 async function searchChat(env: Env, tier: Tier, input: ChatInput, history: ReadonlyArray<{ role: string; content: string }>): Promise<ChatOutcome | null> {
+  const started = Date.now();
   const messages: Array<unknown> = [{ role: "system", content: SEARCH_SYSTEM }, ...history];
   const used: Array<string> = [];
   const found: Array<string> = [];            // what the searches and pages returned, for the final answer
-  const log: Array<{ step: string; detail: string; results: number }> = [];
+  const log: Array<{ step: string; detail: string; results: number; ms: number }> = [];
   let last: ChatOutcome | null = null;
   for (let round = 0; round < 4; round += 1) {
+    if (Date.now() - started > SEARCH_BUDGET_MS) break;      // enough time spent: answer from what was found
+    const t0 = Date.now();
     last = await routeChat(env, tier, { ...input, messages, tools: SEARCH_TOOLS, search: false, effort: "low" });
+    log.push({ step: "model", detail: `round ${String(round + 1)}`, results: 0, ms: Date.now() - t0 });
     if (last === null || !last.ok) return last;
     const r = replyShape.safeParse(last.body);
     const msg = r.success ? r.data.choices[0]?.message : undefined;
@@ -466,22 +474,34 @@ async function searchChat(env: Env, tier: Tier, input: ChatInput, history: Reado
       return withSources(last, msg?.content ?? "", used, log);
     }
     messages.push(msg);
-    for (const c of calls.slice(0, 4)) {
-      const args = z.object({ query: z.string().optional(), url: z.string().optional() }).safeParse(JSON.parse(c.function.arguments ?? "{}"));
-      let result: unknown = "bad arguments";
+    // the round's searches and page reads run together, then their results go back in the order they were asked
+    const done = await Promise.all(calls.slice(0, 4).map(async (c) => {
+      const t = Date.now();
+      let raw: unknown = null;
+      try {
+        raw = JSON.parse(c.function.arguments ?? "{}");
+      } catch {
+        raw = null;                              // a model that wrote broken arguments gets "bad arguments" back
+      }
+      const args = z.object({ query: z.string().optional(), url: z.string().optional() }).safeParse(raw);
       if (args.success && c.function.name === "web_search" && args.data.query !== undefined) {
         const s = await webSearch(args.data.query);
-        log.push({ step: "search", detail: `${args.data.query} (${s.engine})`, results: s.results.length });
-        result = s.results.length > 0 ? s : { results: [], note: "no results for these words: try different, shorter words" };
-        for (const h of s.results) found.push(`${h.title} — ${h.url}\n${h.snippet}`);
-      } else if (args.success && c.function.name === "read_page" && args.data.url !== undefined) {
-        used.push(args.data.url);
-        const text = await readPage(args.data.url);
-        log.push({ step: "read", detail: args.data.url, results: text.length });
-        result = text;
-        found.push(`PAGE ${args.data.url}:\n${text.slice(0, 2500)}`);
+        return { c, result: s.results.length > 0 ? s as unknown : { results: [], note: "no results for these words: try different, shorter words" },
+          entry: { step: "search", detail: `${args.data.query} (${s.engine})`, results: s.results.length, ms: Date.now() - t },
+          hits: s.results.map((h) => `${h.title} — ${h.url}\n${h.snippet}`), url: "" };
       }
-      messages.push({ role: "tool", tool_call_id: c.id, name: c.function.name, content: JSON.stringify(result).slice(0, 9000) });
+      if (args.success && c.function.name === "read_page" && args.data.url !== undefined) {
+        const text = await readPage(args.data.url);
+        return { c, result: text as unknown, entry: { step: "read", detail: args.data.url, results: text.length, ms: Date.now() - t },
+          hits: [`PAGE ${args.data.url}:\n${text.slice(0, 2500)}`], url: args.data.url };
+      }
+      return { c, result: "bad arguments" as unknown, entry: null, hits: [], url: "" };
+    }));
+    for (const d of done) {
+      if (d.entry !== null) log.push(d.entry);
+      if (d.url !== "") used.push(d.url);
+      found.push(...d.hits);
+      messages.push({ role: "tool", tool_call_id: d.c.id, name: d.c.function.name, content: JSON.stringify(d.result).slice(0, 9000) });
     }
   }
   // enough searching: answer now from what was found (plain text in, plain text out: no more tool calls)
