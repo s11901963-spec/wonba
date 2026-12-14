@@ -327,8 +327,8 @@ modeChip(); brain(); $("#banner").textContent = ""; say(`متصل بمحرك WON
 }
 function onEngine(ev) {
 switch (ev.type) {
-case "assistant_delta": { let b = engDeltas.get(ev.task_id); if (!b) { b = say(""); engDeltas.set(ev.task_id, b); } b.textContent = ev.text; break; }
-case "assistant_message": { const b = engDeltas.get(ev.task_id); if (b) { b.innerHTML = mdToHtml(ev.text); engDeltas.delete(ev.task_id); } else say(ev.text); if (ev.final !== false) chAdd("a", ev.text); break; }
+case "assistant_delta": { const ec = CV.taskConv(ev.task_id); if (ec && !CV.isCur(ec)) break; let b = engDeltas.get(ev.task_id); if (!b) { b = say(""); engDeltas.set(ev.task_id, b); } b.textContent = ev.text; break; }
+case "assistant_message": { const ec = CV.taskConv(ev.task_id), b = engDeltas.get(ev.task_id); if (b) { b.innerHTML = mdToHtml(ev.text); engDeltas.delete(ev.task_id); } else if (!ec || CV.isCur(ec)) say(ev.text); if (ev.final !== false) chAdd("a", ev.text, ec); break; }
 case "chat_image": enginePicture(ev); break;
 case "tool_start": engCards.set(ev.call_id, addMsg(el("div", "m t", `${ev.tool}: ${ev.summary || ""}`))); try { nbFire(ev.tool, true); } catch {} break;
 case "tool_end": { window.WV && WV.note(ev.preview || ""); const c = engCards.get(ev.call_id); if (c) { c.classList.add(ev.ok ? "ok" : "bad"); c.textContent = `${ev.tool} (${ev.status}، ${ev.duration} ث)${ev.error ? " — " + ev.error : ""}`; } break; }
@@ -419,7 +419,7 @@ async function accountUI() { const s = await authSession(); S.user = s?.user?.em
 if (!b) { b = el("button"); b.id = "acctBtn"; $("#tabs").prepend(b); const home = el("button", "", "فتح"); home.id = "homeBtn"; home.title = "الصفحة الرئيسية"; home.onclick = () => { location.href = "index.html"; }; $("#tabs").prepend(home); }
 b.textContent = s ? "حسابي" : "الدخول أو إنشاء حساب"; b.title = S.user; b.onclick = () => { location.href = s ? "account.html" : "login.html?next=app.html"; }; }
 async function serverJSON(body, tries = 0) { const tok = (await authSession())?.access_token || ""; const own = lsGet("wonba.ownerKey");
-const r = await fetch(SRV.url, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(own ? { "x-owner-key": own } : {}) }, body: JSON.stringify(body) });
+const r = await fetch(SRV.url, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(own ? { "x-owner-key": own } : {}) }, body: JSON.stringify(body), signal: S.abort?.signal });
 const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { const msg = JSON.stringify(j);
 if (r.status === 429 && !tok && /اليومي/.test(msg)) signupCard();
 else if (tries < 2 && ((r.status === 429 && !/اليومي|الحد/.test(msg)) || r.status === 502 || r.status === 503 || r.status === 504)) {
@@ -514,7 +514,7 @@ async function chatOnce(text, p, bubble) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
 if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «العقل ← النماذج» (يُحفظ على جهازك فقط)`);
 checkLimit(p); bubble.textContent = depthOf(text) === "deep" ? "… يفكر بعمق" : "… يكتب";
-const messages = [{ role: "system", content: chatSys(text) }, ...S.hist.slice(-12), { role: "user", content: text }];
+const messages = [{ role: "system", content: chatSys(text) + CV.note() }, ...S.hist.slice(-12), { role: "user", content: text }];
 const r = p.kind === "server" ? await serverJSON({ model: p.model, messages }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.5 }, key);
 meter(p, r.usage); for (const st of r.search_log || []) audit("tool", (st.step === "read" ? "read_page " : "web_search ") + String(st.detail || "").slice(0, 300));
 const fin = r.choices?.[0]?.finish_reason, said = stripThink(r.choices?.[0]?.message?.content);
@@ -527,7 +527,7 @@ const key = await getKey(p), base = p.base.replace(/\/$/, "");
 if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «العقل ← النماذج» (يُحفظ على جهازك فقط)`);
 const toolSpec = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
 const textTools = "\nTo use a tool reply with ONLY one JSON object: {\"tool\": \"<name>\", \"arguments\": {...}}. Tools:\n" + TOOLS.map(t => `- ${t.name}: ${t.description} args ${JSON.stringify(t.inputSchema.properties)}`).join("\n");
-const messages = [{ role: "system", content: sys() + (window.WV ? "\n" + window.WV.GUIDE_SHORT + (window.WV.plan(text).hint ? " " + window.WV.plan(text).hint : "") : "") + (await skillsFor(text)) + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
+const messages = [{ role: "system", content: sys() + (window.WV ? "\n" + window.WV.GUIDE_SHORT + (window.WV.plan(text).hint ? " " + window.WV.plan(text).hint : "") : "") + (await skillsFor(text)) + CV.note() + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
 const maxSteps = deepWork(text) ? 150 : 40;
 for (let step = 0; step < maxSteps; step++) {
 if (S.halt) throw new Error("أُوقف بالإيقاف الطارئ"); checkLimit(p); bubble.textContent = `… يفكر (${p.kind === "server" ? tierName(tierOf(p)) : plabel(p.kind) + " · " + p.model}) — خطوة ${step + 1}`;
@@ -955,18 +955,18 @@ async function handle(text) {
 if (!text.trim()) return; document.body.classList.add("started"); window.WV && WV.note(text);
 const SITE_TOOLS = /قالب|قوالب|\bpdf\b|بي دي اف|صورة|صوره|ارسم|رسمة|شعار|لوجو|بوستر|غلاف|حوّله لموقع|انشر/iu;
 if (S.eng && curProv() && (!isTask(text) || SITE_TOOLS.test(text))) { S.engLocal = true; } else S.engLocal = false;
-if (S.eng && !S.engLocal) { say(text, "u"); chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "" }).catch(e => say(e.message, "t bad")); return; }
-if (S.busy) return; S.busy = true; $("#send").disabled = true; say(text, "u"); chAdd("u", text); audit("user", text);
+if (S.eng && !S.engLocal) { say(text, "u"); const ecid = chAdd("u", text); audit("user", text); if (S.engStopped) await eng("/api/resume", {}).catch(() => {}); eng("/api/chat", { message: text, level: String(S.prov.def || "").startsWith("tier:") ? S.prov.def.slice(5) : "", conversation_id: ecid, history: CV.history(ecid) }).then(r => CV.bindTask(r?.task_id, ecid)).catch(e => say(e.message, "t bad")); return; }
+if (S.busy) return; S.busy = true; $("#send").disabled = true; say(text, "u"); const cid = chAdd("u", text); let bubble = null; audit("user", text);
 try {
 const p = parse(text); let prov = curProv(); S.halt = false;
-if (p && (p.slash || !prov)) { const r = await offline(p); if (r != null) { say(r); chAdd("a", String(r)); S.hist.push({ role: "user", content: text }, { role: "assistant", content: String(r).slice(0, 2000) }); return; } }
-if (!prov) { const t = p ? tr("notUnderstood") : tr("noModel") + help(); say(t); chAdd("a", t); return; }
+if (p && (p.slash || !prov)) { const r = await offline(p); if (r != null) { say(r); chAdd("a", String(r), cid); return; } }
+if (!prov) { const t = p ? tr("notUnderstood") : tr("noModel") + help(); say(t); chAdd("a", t, cid, { err: true }); return; }
 const task = isTask(text); if (task) await ensureSkills(text); S.made = new Set();
-const bubble = say("…"); S.abort = new AbortController();
-const out = task ? await runProvider(text, prov, bubble) : await chatOnce(text, prov, bubble); bubble.innerHTML = mdToHtml(out); if (task) replies(bubble); chAdd("a", out); S.lastMode = task ? "task" : "chat"; if (S.made.size) filesCard([...S.made]); S.made = null;
-S.hist.push({ role: "user", content: text }, { role: "assistant", content: out.slice(0, 3000) }); audit("assistant", `[${prov.kind}:${prov.model}] ` + out.slice(0, 400));
+bubble = say("…"); S.abort = new AbortController();
+const out = task ? await runProvider(text, prov, bubble) : await chatOnce(text, prov, bubble); bubble.innerHTML = mdToHtml(out); if (task) replies(bubble); chAdd("a", out, cid); S.lastMode = task ? "task" : "chat"; if (S.made.size) { filesCard([...S.made]); CV.meta(cid, { files: [...S.made] }); } S.made = null;
+audit("assistant", `[${prov.kind}:${prov.model}] ` + out.slice(0, 400));
 } catch (e) {
-say((e?.message || e), "t bad"); chAdd("a", (e?.message || e));
+const stopped = S.halt || e?.name === "AbortError", why = stopped ? "أوقفت الرد بطلبك." : (e?.message || e); if (bubble && /^…/.test(bubble.textContent)) bubble.remove(); say(why, "t bad"); chAdd("a", why, cid, { err: true, stopped });
 } finally { S.busy = false; $("#send").disabled = false; S.abort = null; persist(); if (!$("#chat").classList.contains("sel")) setTimeout(() => show("chat"), 1200); }
 }
 $("#composer").onsubmit = e => { e.preventDefault(); const v = $("#inp").value; $("#inp").value = ""; handle(v); };
@@ -1154,53 +1154,16 @@ if (TB) return fitAll(); const r = mkTerm($("#termB")); if (!r) { $("#termB").te
 pt.onData(d => TB.write(d)); pt.onExit(x => { TB.write(`\r\n[انتهت الطرفية: ${x.exitCode}]\r\n`); S.ptys.delete(pt); TB = null; }); pt.onError(e => TB?.write("\r\n" + e.message + "\r\n"));
 TB.onData(d => pt.write(d)); TB.onResize(({ cols, rows }) => pt.resize(cols, rows).catch(() => {})); audit("shell_open", "pty " + S.ws); };
 window.addEventListener("resize", () => { if (wide() && !document.querySelector("main>section.sel:not(#chat)")) show("term"); fitAll(); });
-/* ---------------- conversations: every chat is kept in this browser and can be reopened, like a chat assistant's history ---------------- */
-const CH = { list: [], cur: "" }, CH_KEY = "wonba-chats", CH_MAX = 100, CH_MSGS = 400;
-const chId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const chTitle = t => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length > 52 ? s.slice(0, 52) + "…" : (s || "محادثة"); };
-const chCur = () => CH.list.find(c => c.id === CH.cur);
-function chSave() {
-for (let i = 0; i < 6; i++) { try { localStorage.setItem(CH_KEY, JSON.stringify({ cur: CH.cur, list: CH.list.slice(0, CH_MAX) })); return; }
-catch { CH.list = CH.list.slice(0, Math.max(3, Math.floor(CH.list.length * 0.7))); } }   // the browser's storage is full: keep the newest
-}
-function chLoad() {
-try { const j = JSON.parse(localStorage.getItem(CH_KEY) || "null"); if (j && Array.isArray(j.list)) { CH.list = j.list; CH.cur = j.cur || ""; } } catch {}
-if (!CH.list.length && S.hist.length) {                 // the one chat kept before the history existed becomes its first entry
-const id = chId(); CH.list.push({ id, title: chTitle(S.hist.find(m => m.role === "user")?.content), at: Date.now(),
-msgs: S.hist.map(m => ({ r: m.role === "user" ? "u" : "a", t: String(m.content || "") })) }); CH.cur = id; chSave(); }
-}
-function chAdd(role, text) {
-if (!String(text || "").trim()) return;
-let c = chCur();
-if (!c) { c = { id: chId(), title: role === "u" ? chTitle(text) : "محادثة", at: Date.now(), msgs: [] }; CH.cur = c.id; }
-c.msgs.push({ r: role, t: String(text).slice(0, 30000) }); c.msgs = c.msgs.slice(-CH_MSGS); c.at = Date.now();
-if (c.title === "محادثة" && role === "u") c.title = chTitle(text);
-CH.list = [c, ...CH.list.filter(x => x.id !== c.id)]; chSave(); if ($("#chats").classList.contains("sel")) chRender();
-}
-function chClear() { [...$("#msgs").children].forEach(n => { if (n.id !== "hero") n.remove(); }); }
-function chNew() { CH.cur = ""; chSave(); S.hist = []; persist(); chClear(); document.body.classList.remove("started"); show("chat"); $("#inp").focus(); }
-function chOpen(id, quiet) {
-const c = CH.list.find(x => x.id === id); if (!c) return; CH.cur = id; chSave(); chClear();
-if (c.msgs.length) document.body.classList.add("started");
-for (const m of c.msgs) say(m.t, m.r === "u" ? "u" : "");
-S.hist = c.msgs.slice(-24).map(m => ({ role: m.r === "u" ? "user" : "assistant", content: m.t.slice(0, 3000) })); persist();
-if (!quiet) show("chat");
-}
-function chWhen(at) { const d = new Date(at), now = new Date(); const same = d.toDateString() === now.toDateString();
-try { return same ? "اليوم " + d.toLocaleTimeString("ar", { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("ar", { day: "numeric", month: "long", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" }); }
-catch { return d.toLocaleString(); } }
-function chRender() {
-const q = ($("#chQ").value || "").trim().toLowerCase(), box = $("#chList");
-const rows = CH.list.filter(c => !q || c.title.toLowerCase().includes(q) || c.msgs.some(m => m.t.toLowerCase().includes(q)));
-box.replaceChildren(...rows.map(c => { const r = el("div", "ch" + (c.id === CH.cur ? " cur" : "")), tt = el("div", "tt");
-const b = el("b", "", c.title); b.dir = "auto"; tt.append(b, el("small", "", `${chWhen(c.at)} · ${c.msgs.length} رسالة`));
-const del = el("button", "del", "حذف"); del.title = "حذف المحادثة";
-del.onclick = e => { e.stopPropagation(); if (del.dataset.sure) { CH.list = CH.list.filter(x => x.id !== c.id); if (CH.cur === c.id) { CH.cur = ""; chClear(); S.hist = []; persist(); document.body.classList.remove("started"); } chSave(); chRender(); }
-else { del.dataset.sure = "1"; del.textContent = "متأكد؟ اضغط مرة أخرى"; del.classList.add("no"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = "حذف"; del.classList.remove("no"); } }, 3500); } };
-r.append(tt, del); r.onclick = () => chOpen(c.id); return r; }));
-$("#chEmpty").hidden = CH.list.length > 0;
-}
-$("#chNew").onclick = chNew; $("#chQ").oninput = chRender;
+/* ---------------- conversations: kept by assets/conversations.js (own id and context each, projects, rename, edit, regenerate, the account copy) ---------------- */
+const CV = window.WonbaConv;
+async function convAsk(messages) {        // a summary through the usual path: the server's light level or a model on this computer, never a paid key
+const p = curProv(); if (!p) return null;
+if (p.kind === "server") { const r = await serverJSON({ model: "wonba-light", messages, max_tokens: 900, search: false }); return stripThink(r.choices?.[0]?.message?.content) || null; }
+if (PRESETS[p.kind]?.local && S.full) { const r = await httpJSON(p.base.replace(/\/$/, "") + "/chat/completions", { model: p.model, messages, temperature: 0.2 }, ""); return stripThink(r.choices?.[0]?.message?.content) || null; }
+return null; }
+CV.attach({ say, show, persist, handle: t => handle(t), busy: () => S.busy, stop: () => { S.abort?.abort(); S.halt = true; }, ask: convAsk, audit,
+hist: v => v === undefined ? S.hist : (S.hist = v), desk: () => S.full ? { fs: S.desk.fs, dir: S.ws + "/.wonba" } : null });
+const chAdd = (r, t, cid, x) => CV.add(r, t, cid, x), chNew = () => CV.newChat(), chOpen = (id, q) => CV.open(id, q), chLoad = () => CV.load(), chCur = () => CV.cur(), chRender = () => CV.render(), chClear = () => CV.clearView();
 /* ---------------- the brain: this site's real tools, skills and levels as a rotating 3D network that lights up when a tool runs ---------------- */
 const NB = { nodes: [], byId: new Map(), links: [], rotY: 0, rotX: -0.25, zoom: 1, drag: null, pulses: [], mouse: null, hover: null, built: false };
 const NB_GROUP = { files: ["الملفات", "#60a5fa"], exec: ["الأوامر والنظام", "#22d3ee"], web: ["المواقع والمعاينة", "#fbbf24"], skills: ["المهارات", "#f97316"],
@@ -1232,7 +1195,7 @@ d.nodes.filter(n => n.group === g && n.kind !== "group").forEach((k, j) => { con
 put(k, gx * 1.35 + Math.cos(a) * s, gy * 1.25 + yy + Math.sin(a) * s * 0.35, gz * 1.35 + Math.sin(a) * s); }); });
 NB.links = d.links.map(([a, b]) => [NB.byId.get(a), NB.byId.get(b)]).filter(l => l[0] && l[1]);
 const tools = NB.nodes.filter(n => n.kind === "tool"), acts = tools.reduce((s, n) => s + (n.uses || 0), 0);
-$("#nbStats").innerHTML = `<b>${tools.length}</b> أداة حقيقية · <b>${d.order.length}</b> مجموعة · <b>${NB.nodes.filter(n => n.kind === "skill").length}</b> مهارة<br><b>${CH.list.length}</b> محادثة محفوظة · <b>${acts}</b> إجراء نُفّذ فعلاً في هذا المتصفح`;
+$("#nbStats").innerHTML = `<b>${tools.length}</b> أداة حقيقية · <b>${d.order.length}</b> مجموعة · <b>${NB.nodes.filter(n => n.kind === "skill").length}</b> مهارة<br><b>${window.WONBA.conversations.list().length}</b> محادثة محفوظة · <b>${acts}</b> إجراء نُفّذ فعلاً في هذا المتصفح`;
 NB.built = true;
 }
 function nbProject(n, w, h) { const cy = Math.cos(NB.rotY), sy = Math.sin(NB.rotY), cx = Math.cos(NB.rotX), sx = Math.sin(NB.rotX);
@@ -1296,7 +1259,7 @@ composerLayout();
 const r = mkTerm($("#termA")); if (r) [TA, fitA] = r; applyLang(); if (wide()) show("term");
 try { const s = JSON.parse(localStorage.getItem("wonba-vfs") || "null"); if (s) { S.vfs = s.f || {}; S.vdirs = new Set(s.d || ["."]); } S.hist = JSON.parse(localStorage.getItem("wonba-hist") || "[]"); } catch {}
 modeChip(); loadProv(); loadSkills();
-hero(); chLoad(); if (chCur()?.msgs.length) chOpen(CH.cur, true);
+hero(); chLoad(); if (chCur()?.msgs.length) chOpen(CV.id(), true);
 applyLook({}); loadLook(); ownerChip(); accountUI();
 if (lsGet("wonba.ownerKey")) lookApi({ action: "check" }).then(() => { S.ownerOk = true; ownerChip(); }).catch(() => {});
 for (const [id, t, f] of [["lookBtn", "ابدأ", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["ownerBtn", "تفعيل", ownerUI]]) { const b = el("button", "", t); b.id = id; b.onclick = f; $("#tabs").append(b); }
