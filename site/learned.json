@@ -2,16 +2,18 @@
  "about": "What WONBA's website builder has learned from its daily self-tests: the 6 hand-written tasks plus held-out requests from WebGen-Bench (github.com/mnluzimu/WebGen-Bench, MIT licence, test split, pinned to one commit). Written by the daily self-evolution run; a lesson is kept only when the measured score went up by a clear margin on tasks it was not written from, and a sign test says the win is unlikely to be chance.",
  "updated": "2026-12-14",
  "lessons": [
-  "Display a clear success message after valid form submission.",
-  "Maintain viewport meta tag and use fluid layouts with max-width:100% for responsiveness.",
-  "Add touch-action CSS and ensure click targets are at least 48px for touch devices.",
-  "Wrap async operations in try/catch and show user-friendly error messages.",
-  "Use strict mode, avoid globals, and follow consistent style to prevent syntax errors.",
-  "Keep all user-facing text complete; avoid cutting off strings or HTML fragments.",
+  "Display a clear success message after a valid form submission.",
+  "Keep the viewport meta tag and use fluid layouts with max‑width:100% for responsiveness.",
+  "Add touch‑action CSS and make all clickable targets at least 48 px tall/wide for touch devices.",
+  "Wrap every async operation in try/catch and show a user‑friendly error message on failure.",
+  "Enable strict mode, avoid implicit globals, and follow a consistent coding style to prevent syntax errors.",
+  "Ensure all user‑facing text is complete; never truncate strings or HTML fragments.",
   "Attach error handlers to interactive elements to catch runtime errors.",
-  "Validate inputs before processing to prevent invalid state errors.",
+  "Validate inputs before processing to avoid invalid state errors.",
   "Include fallback content for browsers that may fail to load scripts.",
-  "Render calculation results immediately and handle empty states."
+  "Render calculation results immediately and handle empty states gracefully.",
+  "Always create an index.html file as the root page of the site.",
+  "Declare every variable before use, import needed modules, and never rely on implicit globals."
  ],
  "history": [
   {
@@ -279,6 +281,69 @@
    "score": 95.4,
    "note": "kept the old lessons (not better by 3 points with as many wins as losses)",
    "minutes": 19.9
+  },
+  {
+   "date": "2026-12-14",
+   "base": 72.4,
+   "cand": 78.8,
+   "adopted": true,
+   "lessons": 12,
+   "wins": 7,
+   "losses": 1,
+   "p": 0.035,
+   "tasks": {
+    "todo": [
+     100.0,
+     100
+    ],
+    "cafe": [
+     50.0,
+     100
+    ],
+    "snake": [
+     100.0,
+     100
+    ],
+    "loan": [
+     100.0,
+     100
+    ],
+    "agency": [
+     50.0,
+     70
+    ],
+    "dashboard": [
+     52.5,
+     100
+    ],
+    "wg-000080": [
+     86.0,
+     0
+    ],
+    "wg-000002": [
+     43.0,
+     51
+    ],
+    "wg-000026": [
+     68.0,
+     70
+    ],
+    "wg-000078": [
+     76.0,
+     76
+    ],
+    "wg-000013": [
+     66.0,
+     96
+    ],
+    "wg-000015": [
+     77.0,
+     82
+    ]
+   },
+   "score": 78.8,
+   "note": "the new lessons scored higher by a real margin (sign test p=0.035): adopted",
+   "minutes": 54.5
   }
  ],
  "dataset": {
