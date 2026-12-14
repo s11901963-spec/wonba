@@ -25,6 +25,7 @@ body.studio-page .topbar{display:none}
 .starters{display:flex;flex-wrap:wrap;gap:8px}
 .starters button{background:transparent;border:1px solid var(--line2);color:var(--ink2);border-radius:var(--r-ctl);padding:4px 12px;min-height:32px;font:inherit;font-size:13px;cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
 .starters button:hover{background:var(--card);color:var(--ink)}
+.welcome .learned{margin:16px 0 0;font-size:13px;color:var(--mute)}
 .msg{border-radius:var(--r-card);padding:8px 12px;font-size:14px;line-height:1.8;word-break:break-word}
 .msg.u{background:var(--raised);border:1px solid var(--line);align-self:flex-start;max-width:92%;white-space:pre-wrap}
 .msg.a{background:var(--card);border:1px solid var(--line)}
@@ -52,7 +53,7 @@ body.studio-page .topbar{display:none}
 .chip-pick button{background:transparent;border:0;color:var(--ink);cursor:pointer}
 .addr{display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);direction:ltr}
 .addr #pageName{font-family:var(--mono)}
-.health{margin-inline-start:auto;direction:rtl;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:var(--r-tag);padding:1px 8px;font:12px/18px var(--mono);cursor:pointer;background:transparent;color:var(--ink2)}
+.health{margin-inline-start:auto;direction:rtl;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:var(--r-tag);padding:1px 8px;font:12px/18px var(--font);letter-spacing:0;font-variant-numeric:tabular-nums;cursor:pointer;background:transparent;color:var(--ink2)}
 .health::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
 .health.warn::before{background:var(--warn)}.health.bad{color:var(--ink)}.health.bad::before{background:var(--bad)}
 .view{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -113,7 +114,7 @@ body.studio-page .topbar{display:none}
 }
 
 /* the app's server (full-stack projects) */
-.srvpill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:var(--r-tag);padding:1px 8px;font:12px/18px var(--mono);cursor:pointer;background:transparent;color:var(--ink2)}
+.srvpill{direction:rtl;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:var(--r-tag);padding:1px 8px;font:12px/18px var(--font);letter-spacing:0;font-variant-numeric:tabular-nums;cursor:pointer;background:transparent;color:var(--ink2)}
 .srvpill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mute)}
 .srvpill.run::before{background:var(--ok)}.srvpill.bad{color:var(--ink)}.srvpill.bad::before{background:var(--bad)}.srvpill.wait::before{background:var(--warn)}
 .srv{padding:12px 14px;overflow:auto;height:100%;box-sizing:border-box;font-size:13px}

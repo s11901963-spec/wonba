@@ -830,7 +830,7 @@
   $("#pickBtn").onclick = () => {
     if (!Object.keys(P.files).length) { toast("ابنِ موقعاً أولاً"); return; }
     showView("prev"); if (mobile()) showPane("stage");
-    setPicking(!picking); if (picking) toast("أشّر على أي جزء في الصفحة واضغطه (Esc للإلغاء)");
+    setPicking(!picking); if (picking) toast(matchMedia("(hover: none)").matches ? "المس أي جزء في الصفحة لتختاره، أو اضغط زر الاختيار مرة ثانية للإلغاء" : "أشّر على أي جزء في الصفحة واضغطه (Esc للإلغاء)");
   };
   $("#reload").onclick = () => renderPreview();
   $("#devs").onclick = (e) => {
@@ -1236,8 +1236,9 @@
   /* ---------------- what WONBA has learned from its daily self-tests ---------------- */
   function showLearning(j) {
     const last = j.history[j.history.length - 1] || {};
-    const d = el("p", "sub");
-    d.append(`يتحسّن كل يوم: ${j.lessons ? j.lessons.length : 0} درساً من اختباراته الذاتية، وآخر درجة ${last.score != null ? last.score : "—"} من 100 · `);
+    const d = el("p", "sub learned"), n = j.lessons ? j.lessons.length : 0;
+    const lessons = n === 1 ? "درس واحد" : n === 2 ? "درسان" : n >= 3 && n <= 10 ? `${n} دروس` : `${n} درساً`;
+    d.append(`يتحسّن كل يوم: ${lessons} من اختباراته الذاتية، وآخر درجة ${last.score != null ? last.score : "—"} من 100 · `);
     const a = el("a", "", "سجل التطور"); a.href = "evolution.html"; d.append(a);
     $("#welcome").append(d);
   }
@@ -1254,6 +1255,7 @@
     commit(files, "build", "من المحادثة", "");
     P.thread.push({ r: "s", t: "فتحت الموقع اللي انكتب في المحادثة. الاستوديو يفحصه الآن؛ بعدها اطلب أي تعديل أو انشره." });
     renderAll(); showView("prev"); save(true); refreshHealth();
+    if (mobile()) showPane("stage");          // on a phone the site itself first, as after a build
     return true;
   }
   addEventListener("storage", (e) => { if (e.key === "wonba.studio.import" && e.newValue) importFromChat(); });

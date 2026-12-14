@@ -301,7 +301,7 @@
     if (box) return box;
     box = document.createElement("div");
     box.className = "__wonba_pick";
-    box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #7c3aed;background:#7c3aed22;border-radius:4px;transition:all .06s;display:none";
+    box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #e2a856;background:rgba(226,168,86,.14);border-radius:4px;transition:all .06s;display:none";
     document.documentElement.appendChild(box);
     return box;
   }
