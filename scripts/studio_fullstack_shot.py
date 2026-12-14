@@ -57,6 +57,12 @@ def main() -> int:
             pg.screenshot(path=str(OUT / "fs-0-not-loaded.png"))
             print("NOT LOADED", pg.url, "errors:", errors, "console:", console[:20], flush=True)
             raise
+        try:                                   # the studio has opened (its checker and server engine loaded)
+            pg.wait_for_function("() => document.body.dataset.ready === '1'", timeout=60000)
+        except Exception:  # noqa: BLE001
+            print("the studio gave no ready mark within 60 s; going on (a request made earlier waits for it)", flush=True)
+        report["open_seconds"] = round(time.time() - t0, 1)
+        tb = time.time()
         pg.select_option("#level", LEVEL)
         pg.fill("#prompt", ASK)
         pg.press("#prompt", "Enter")
@@ -65,7 +71,7 @@ def main() -> int:
         pg.wait_for_timeout(3000)
         p = pg.evaluate("() => { const p = WONBA_STUDIO.project; return { files: Object.fromEntries(Object.entries(p.files)), versions: p.versions.length, name: p.name } }")
         files = p["files"]
-        report["build_seconds"] = round(time.time() - t0, 1)
+        report["build_seconds"] = round(time.time() - tb, 1)
         report["files"] = {k: len(v) for k, v in files.items()}
         report["versions"] = p["versions"]
         report["fullstack"] = fs.is_fullstack(files)

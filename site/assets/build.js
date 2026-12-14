@@ -651,6 +651,7 @@
 
   /* ---------------- building ---------------- */
   let busy = false, ctrl = null, picked = null;
+  let started = false, afterStart = null;      // a request made while the studio is still opening waits for it
   function setBusy(on) {
     busy = on;
     $("#go").disabled = on; $("#stop").hidden = !on; $("#busy").hidden = !on; $("#enhance").disabled = on;
@@ -659,6 +660,11 @@
   async function build(request) {
     request = String(request || "").trim();
     if (!request || busy) return;
+    if (!started) {                            // the last project and the checker are still loading: run it right after
+      afterStart = request;
+      $("#go").disabled = true; $("#busy").hidden = false; $("#busyText").textContent = "يجهّز الاستوديو…";
+      return;
+    }
     const pick = picked; clearPick();
     const level = $("#level").value; P.level = level; lvNow = level;
     let msgs = messagesFor(request, pick);
@@ -1283,8 +1289,10 @@
     if (DB.memoryOnly) toast("التخزين في هذا المتصفح مقفل: المشروع ما راح ينحفظ بعد إغلاق الصفحة.", 5000);
     const qp = new URLSearchParams(location.search), q = qp.get("q");
     if (q) { if (opened && Object.keys(P.files).length) await newProject(); $("#prompt").value = q; }   // a build asked for elsewhere: a new project
-    setBusy(false);
+    started = true; setBusy(false);
+    document.body.dataset.ready = "1";
     if (q && qp.get("go") === "1") { $("#prompt").value = ""; build(q); }
+    else if (afterStart) { const r = afterStart; afterStart = null; build(r); }   // asked before the studio had opened
   })();
 
   window.WONBA_STUDIO = { parseReply, apply, replaceOnce, staticCheck, doctor, pageHtml, norm, focusFiles, fixFocus, messagesFor, needMore, apiCalls, get project() { return P; }, get server() { return live; } };

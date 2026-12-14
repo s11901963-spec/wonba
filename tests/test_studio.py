@@ -410,6 +410,50 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(errors, [])
             b.close()
 
+    def test_a_request_made_while_the_studio_opens_waits_for_it(self):
+        # found by the live check: the request was sent before the studio had opened (its checker still loading); the
+        # opening then switched the build button back on in the middle of the build, and could open the last project
+        # over the new one
+        held, asked = [], []
+        page = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<title>سنا</title></head><body><h1>مقهى سنا</h1><p>قهوة مختصة في الحي.</p></body></html>')
+        clean = f"NAME: cafe-sana\nPLAN:\n- صفحة المقهى\n=== FILE: index.html ===\n{page}\n=== END ===\nSUMMARY: بنيت صفحة المقهى."
+
+        def answer(route):
+            asked.append(json.loads(route.request.post_data or "{}")["messages"][-1]["content"])
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(completion(clean)))
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1300, "height": 850})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", answer)
+            ctx.route("**/assets/studio-probe.js", lambda r: held.append(r))       # the checker arrives late
+            pg = ctx.new_page()
+            errors = []
+            pg.on("pageerror", lambda e: errors.append(str(e)))
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_selector("#starters button")
+            pg.wait_for_function("() => true")
+            self.assertTrue(held)
+            pg.fill("#prompt", "موقع لمقهى سنا")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_timeout(600)
+            self.assertTrue(pg.evaluate("() => document.querySelector('#go').disabled"))
+            self.assertEqual(asked, [])                                                # it waits for the studio
+            self.assertEqual(pg.inner_text("#busyText"), "يجهّز الاستوديو…")
+            held[0].continue_()
+            pg.wait_for_function("() => document.body.dataset.ready === '1'", timeout=20000)
+            seen = pg.evaluate("""() => new Promise((done) => { const out = []; const t = setInterval(() => {
+                out.push(document.querySelector('#go').disabled ? 1 : 0);
+                if (WONBA_STUDIO.project.versions.length && out.length > 3 && !document.querySelector('#go').disabled) { clearInterval(t); done(out); } }, 25); })""")
+            self.assertEqual(asked[0].count("BUILD REQUEST"), 1)
+            self.assertIn("موقع لمقهى سنا", asked[0])
+            first_free = seen.index(0)                                                  # the button stays off until the build is done
+            self.assertTrue(all(x == 1 for x in seen[:first_free]) and all(x == 0 for x in seen[first_free:]), seen)
+            self.assertEqual(pg.evaluate("() => WONBA_STUDIO.project.name"), "cafe-sana")
+            self.assertEqual(errors, [])
+            b.close()
+
     def test_a_script_file_that_moves_the_page_stays_in_the_project(self):
         # found by the live check: admin.html loaded script.js, which sends a visitor who is not signed in to the sign-in
         # page; the move in a script FILE (not inside the page) left the sandboxed frame for the studio's own address, so
