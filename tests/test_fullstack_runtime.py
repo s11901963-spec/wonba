@@ -108,3 +108,21 @@ class ShopOnNodeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(fs.node_exe() is None, "Node.js 22.5+ is not installed")
+class ServerCodeShapesTests(unittest.TestCase):
+    def test_a_server_file_that_defines_its_own_api_still_starts(self):
+        # a live build wrote `const api = (routes) => { module.exports = routes; }` at the top of server/api.js: the server
+        # did not start (Identifier 'api' has already been declared) until a fix by the model; now it runs as written
+        for code in ('const api = (routes) => { module.exports = routes; };\napi({ "GET /api/ping": async () => ({ pong: 1 }) });',
+                     '"use strict";\napi({ "GET /api/ping": async () => pong() });\nfunction pong() { return { pong: 1 }; }'):
+            d = Path(tempfile.mkdtemp(prefix="wonba-shape-"))
+            fs.write_project({"index.html": "<!doctype html><title>x</title><p>x</p>", "server/api.js": code}, d, "shape")
+            app = fs.start(d)
+            try:
+                status, body = fs.call(app.url, "GET", "/api/ping")
+                self.assertEqual((status, body), (200, {"pong": 1}), app.log[-5:])
+            finally:
+                app.stop()
+                shutil.rmtree(d, ignore_errors=True)

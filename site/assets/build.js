@@ -55,7 +55,7 @@
     "",
     "FULL-STACK APPS. Build one only when the request needs it: sign-in or accounts, data kept on a server and shared between users or seen by the owner (orders, bookings, posts, messages, stock), an admin dashboard, or roles. Otherwise build a static site.",
     "- Files: the pages, style.css and script.js as for a static site, plus server/schema.sql (SQLite CREATE TABLE statements), server/seed.sql (optional: a few rows that are clearly samples) and server/api.js. Nothing else under server/ except server/migrations/NNN_name.sql later.",
-    "- server/api.js calls api({ ... }) once with its routes: \"GET /api/products\": async ({ db, query }) => db.all(\"SELECT * FROM products WHERE name LIKE ?\", [\"%\" + (query.q || \"\") + \"%\"]). Signed in only: \"POST /api/orders\": { auth: true, handler: async ({ db, user, body, validate, error, reply }) => { ... } }. Admins only: { role: \"admin\", handler }. Paths may have :params (params.id). A handler returns a JSON value; reply(201, value) for another status; throw error(404, \"Not found\") or error(400, \"a clear message\") for an error the user should see.",
+    "- server/api.js is not a module: api, the database and the helpers are given, so never define api, module.exports or require yourself. It calls api({ ... }) once with its routes: \"GET /api/products\": async ({ db, query }) => db.all(\"SELECT * FROM products WHERE name LIKE ?\", [\"%\" + (query.q || \"\") + \"%\"]). Signed in only: \"POST /api/orders\": { auth: true, handler: async ({ db, user, body, validate, error, reply }) => { ... } }. Admins only: { role: \"admin\", handler }. Paths may have :params (params.id). A handler returns a JSON value; reply(201, value) for another status; throw error(404, \"Not found\") or error(400, \"a clear message\") for an error the user should see.",
     "- The database: await db.all(sql, [values]) gives rows, db.get(sql, [values]) one row or null, db.run(sql, [values]) gives { changes, lastId }, db.tx(async (db) => { ... }) for writes that belong together. Always ? placeholders, never values pasted into SQL. validate(body, { name: \"string|required|max:80\", price: \"number|required|min:0\", qty: \"int|required|min:1\", email: \"email|required\", items: \"array|required|max:50\", status: \"string|in:pending,paid,shipped\" }) returns the clean values and answers 400 by itself when they are wrong.",
     "- No require, no import, no npm packages and no other server framework: the WONBA runtime gives everything above, the same in the studio and on a real Node.js server.",
     "- Accounts are built in: never create a users table, sessions or password code. users(id, email, name, role, created_at) exists; reference users(id) from your tables. POST /api/auth/register {email, password (8 characters or more), name}, POST /api/auth/login {email, password}, POST /api/auth/logout, GET /api/auth/me. The first account is the admin (role \"admin\"), later ones are \"customer\".",
@@ -481,7 +481,7 @@
     }
     return out;
   }
-  const mapStack = (err) => String(err || "").split("\n").slice(0, 4).join("\n").replace(/<anonymous>:(\d+):(\d+)/g, (m, l, c) => `server/api.js:${Number(l) - 2}:${c}`);
+  const mapStack = (err) => String(err || "").split("\n").slice(0, 4).join("\n").replace(/<anonymous>:(\d+):(\d+)/g, (m, l, c) => `server/api.js:${Number(l) - 3}:${c}`);   // the function's own 2 lines and the block's
   async function apiCheck(srv, out) {
     const call = async (method, url, body, token) => {
       const headers = { accept: "application/json" };
@@ -745,6 +745,7 @@
       r = await callLevel(msgs);
       res = parseReply(r.text, r.finish);
     }
+    res.deletes = [];          // a fix changes files and never removes one (a live fix dropped server/api.js and broke the app)
     const a = apply(P.files, res);
     if (!a.changed.length) { note("ما قدرت أصلحها تلقائياً هذه المرة.", true); return false; }
     const v = commit(a.next, "fix", auto ? "إصلاح تلقائي" : "إصلاح", list.map((i) => i.ar).join("؛ "));

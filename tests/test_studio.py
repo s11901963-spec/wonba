@@ -454,6 +454,26 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(errors, [])
             b.close()
 
+    def test_an_automatic_fix_never_removes_a_file(self):
+        # a live fix came back with server/api.js removed and broke the app it was fixing
+        fix = FIX.replace("SUMMARY:", "=== DELETE: about.html ===\nSUMMARY:")
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+            ctx = b.new_context(viewport={"width": 1300, "height": 850})
+            ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.abort())
+            ctx.route("http://127.0.0.1:8787/api/chat", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
+                completion(fix if "PROBLEMS:" in json.loads(r.request.post_data or "{}")["messages"][-1]["content"] else BUILD))))
+            pg = ctx.new_page()
+            pg.goto(self.url, wait_until="domcontentloaded")
+            pg.wait_for_function("() => document.body.dataset.ready === '1'", timeout=20000)
+            pg.fill("#prompt", "موقع مقهى")
+            pg.press("#prompt", "Enter")
+            pg.wait_for_function("() => WONBA_STUDIO.project.versions.length >= 2 && !document.querySelector('#go').disabled", timeout=60000)
+            files = pg.evaluate("() => WONBA_STUDIO.project.files")
+            self.assertIn("about.html", files)                                           # the fix's DELETE was not applied
+            self.assertIn("max-width:100%", files["style.css"])                           # its edits were
+            b.close()
+
     def test_the_check_sends_forms_like_a_visitor(self):
         # the check's frames had no allow-forms: the browser blocked every submit before the page's handler ran, so a
         # broken sign-in or order form passed the check. Now the empty fields get plausible values and the form is sent.

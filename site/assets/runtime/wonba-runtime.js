@@ -123,8 +123,9 @@
     let routes = null;
     const module = { exports: {} };
     const api = (r) => { routes = r; };
-    // the app's server code, with api() and CommonJS both allowed; no imports
-    new Function("api", "module", "exports", "require", String(code || ""))(api, module, module.exports, () => { throw new Error("server/api.js cannot require modules: use the helpers it is given"); });
+    // the app's server code, with api() and CommonJS both allowed; no imports. Inside a block, so code that defines its
+    // own api (const api = (routes) => { module.exports = routes; }) runs too instead of failing to start
+    new Function("api", "module", "exports", "require", "{\n" + String(code || "") + "\n}")(api, module, module.exports, () => { throw new Error("server/api.js cannot require modules: use the helpers it is given"); });
     return routes || (Object.keys(module.exports || {}).length ? module.exports : {});
   }
 
