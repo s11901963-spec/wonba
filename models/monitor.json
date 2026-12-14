@@ -1,0 +1,76 @@
+{
+ "checked_at": "2026-12-14T18:05:33Z",
+ "availability": {
+  "day": "2026-12-13",
+  "levels": {
+   "max": {
+    "fully_right": 53.3,
+    "right_action": 60.0,
+    "valid": 86.7,
+    "errors": 0,
+    "avg_seconds": 7.6,
+    "working": true
+   },
+   "strong": {
+    "fully_right": 53.3,
+    "right_action": 60.0,
+    "valid": 93.3,
+    "errors": 0,
+    "avg_seconds": 16.0,
+    "working": true
+   },
+   "medium": {
+    "fully_right": 53.3,
+    "right_action": 66.7,
+    "valid": 100.0,
+    "errors": 0,
+    "avg_seconds": 3.4,
+    "working": true
+   },
+   "light": {
+    "fully_right": 60.0,
+    "right_action": 60.0,
+    "valid": 93.3,
+    "errors": 0,
+    "avg_seconds": 3.9,
+    "working": true
+   },
+   "fast": {
+    "fully_right": 46.7,
+    "right_action": 46.7,
+    "valid": 93.3,
+    "errors": 0,
+    "avg_seconds": 4.3,
+    "working": true
+   }
+  },
+  "down": [],
+  "ok": true
+ },
+ "training_failures": [],
+ "evaluation_regressions": [
+  {
+   "kind": "evaluation-regression",
+   "version": "qwen3.5-0.8b-tool-choice-v1",
+   "evidence": "regression on reasoning: 90.0 -> 70.0 (1 better, 5 worse); regression on coding: 69.4 -> 58.3 (0 better, 2 worse)",
+   "action": "rejected: never approved or deployed"
+  }
+ ],
+ "checkpoint_integrity": [
+  {
+   "version": "qwen3.5-0.8b-tool-choice-v1",
+   "checked": true,
+   "ok": true,
+   "mismatched": []
+  }
+ ],
+ "incidents": [
+  {
+   "kind": "evaluation-regression",
+   "version": "qwen3.5-0.8b-tool-choice-v1",
+   "evidence": "regression on reasoning: 90.0 -> 70.0 (1 better, 5 worse); regression on coding: 69.4 -> 58.3 (0 better, 2 worse)",
+   "action": "rejected: never approved or deployed"
+  }
+ ],
+ "ok": false
+}
