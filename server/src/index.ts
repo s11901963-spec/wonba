@@ -9,6 +9,7 @@ import { Db, Store } from "./store";
 import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
 import { handleConversations } from "./conversations";
 import type { Stmt } from "./store";
+import { modelsLab } from "./models-lab";
 
 interface Raw {
   STORE: DurableObjectNamespace<Store>;
@@ -1037,6 +1038,11 @@ export default {
       if (path === "/api/ping" && req.method === "POST") return await handlePing(req, env);
       if (path === "/api/stats") return await handleStats(req, env);
       if (path === "/api/models/check" && req.method === "POST") return await handleModelsCheck(req, env);
+      if (path === "/api/models/lab" && req.method === "GET") { // owner-only model development dashboard (models-lab.ts)
+        const out = await modelsLab({ owner: async () => { const c = await identify(req, env); return c.kind === "owner" || (c.kind === "user" && (await ownerAccount(env, c.email))); },
+          rows: async () => (await allModels(env)).map((m) => ({ tier: m.tier, kind: m.kind, base_url: m.base_url, model: m.model, enabled: m.enabled, priority: m.priority })), db: env.DB });
+        return reply(req, env, out.status, out.body);
+      }
       if (path === "/api/levels") {
         // what a customer may pick: the level, whether it is served now and what it costs; never the model
         const live = (await allModels(env)).filter((m) => m.enabled === 1);

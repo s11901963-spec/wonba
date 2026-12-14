@@ -282,3 +282,24 @@ test("Bing's redirect links become the real addresses (read and shown as they ar
   assert.equal(bingTarget("https://www.bing.com/ck/a?!&&p=1&u=a1bm90IGEgdXJs&ntb=1").startsWith("https://www.bing.com/"), true, "not an address inside: kept");
 });
 
+
+test("model development data (/api/models/lab): owner only, real level rows with their facts, no made-up records", async () => {
+  assert.equal((await call("GET", "/api/models/lab")).status, 403, "a visitor is refused");
+  assert.equal((await call("GET", "/api/models/lab", { headers: { "x-owner-key": "wrong" } })).status, 403, "a wrong owner key is refused");
+  const r = await call("GET", "/api/models/lab", { headers: { "x-owner-key": OWNER } });
+  assert.equal(r.status, 200);
+  const levels = await call("GET", "/api/owner/models", { headers: { "x-owner-key": OWNER } });
+  const models = (levels.json.models ?? []).map((m) => m.model).filter(Boolean);
+  for (const m of models) assert.ok(r.json.inventory.some((x) => x.id === m), `level model ${m} is in the inventory`);
+  const backup = r.json.inventory.filter((x) => x.level === "backup");
+  assert.ok(backup.length >= 1, "the free backup models are listed");
+  for (const x of r.json.inventory) {
+    if (x.open_weight === false) assert.equal(x.trainable_here, false, `${x.id}: an API-only model is never trainable`);
+  }
+  for (const k of ["weight_training", "adapter_training", "memory_improvement", "skill_acquisition", "prompt_optimization"]) {
+    assert.ok(Array.isArray(r.json.kinds[k]), `kind ${k} is listed separately`);
+  }
+  assert.equal(typeof r.json.registry_source.ok, "boolean");
+  if (!r.json.registry_source.ok) assert.equal(r.json.registry, null, "an unreadable registry is reported, not filled in");
+  assert.ok(Array.isArray(r.json.inference.today));
+});

@@ -241,3 +241,33 @@ class ToolCalls(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Inventory(unittest.TestCase):
+    def test_facts_are_the_same_on_the_server(self):
+        root = Path(__file__).resolve().parents[1]
+        ts = (root / "server" / "src" / "model-facts.ts").read_text(encoding="utf-8")
+        body = ts.split("export const FAMILIES: ReadonlyArray<Family> = ", 1)[1].rsplit(";", 1)[0]
+        py = json.loads((root / "wonba" / "evolution" / "model_facts.json").read_text(encoding="utf-8"))["families"]
+        self.assertEqual(json.loads(body), py)
+
+    def test_inventory_never_calls_an_api_model_trainable(self):
+        from wonba.evolution import inventory as INV
+        rows = [{"tier": "medium", "kind": "gemini", "base_url": "", "model": "gemini-flash-latest", "enabled": 1, "priority": 5},
+                {"tier": "strong", "kind": "openai", "base_url": "https://api.orcarouter.ai/v1", "model": "kimi/kimi-k3.1-pro", "enabled": 1}]
+        inv = INV.inventory(None, rows, {"bases": {"Qwen/Qwen3.5-0.8B@abc": {"model": "Qwen/Qwen3.5-0.8B", "license": "apache-2.0"}},
+                                         "versions": [{"id": "qwen3.5-0.8b-tool-choice-v1", "base": "Qwen/Qwen3.5-0.8B@abc", "task": "tool-choice",
+                                                       "version": 1, "status": "rejected"}]})
+        by = {m["id"]: m for m in inv["models"]}
+        self.assertFalse(by["gemini-flash-latest"]["trainable_here"])
+        self.assertIs(by["gemini-flash-latest"]["open_weight"], False)
+        self.assertFalse(by["kimi/kimi-k3.1-pro"]["trainable_here"])
+        self.assertTrue(by["kimi/kimi-k3.1-pro"]["open_weight"])
+        self.assertIn("@cf/google/gemma-4-26b-a4b-it", by)
+        self.assertEqual(by["Qwen3.5-2B"]["license"], "Apache-2.0")
+        self.assertTrue(by["Qwen3.5-2B"]["trainable_here"])
+        self.assertFalse(by["Qwen3.6-35B-A3B"]["trainable_here"])
+        self.assertEqual(by["qwen3.5-0.8b-tool-choice-v1"]["status"], "rejected")
+        for m in inv["models"]:
+            if m.get("open_weight") is False:
+                self.assertFalse(m["trainable_here"], m["id"])

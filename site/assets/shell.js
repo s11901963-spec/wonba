@@ -11,7 +11,7 @@
     { id: "chat", icon: "chat", name: "المحادثة", parts: [["chat", "المحادثة", "chat"], ["chats", "المحادثات السابقة", "history"], ["tpls", "القوالب و PDF", "file"]] },
     { id: "build", icon: "code", name: "البناء", parts: [["studio", "الاستوديو", "layout"], ["files", "الملفات", "folder"], ["prev", "المعاينة", "eye"]] },
     { id: "control", icon: "monitor", name: "التحكم", parts: [["screen", "الشاشة", "monitor"], ["browser", "المتصفح", "globe"], ["term", "الطرفية", "terminal"]] },
-    { id: "mind", icon: "cpu", name: "العقل", parts: [["models", "النماذج", "cpu"], ["skills", "المهارات", "book"], ["evo", "سجل التطور", "trend"], ["mind", "خريطة العقل", "share"], ["log", "السجل", "list"]] },
+    { id: "mind", icon: "cpu", name: "العقل", parts: [["models", "النماذج", "cpu"], ["skills", "المهارات", "book"], ["evo", "سجل التطور", "trend"], ["nmlab", "تطوير النماذج", "database"], ["mind", "خريطة العقل", "share"], ["log", "السجل", "list"]] },
     { id: "me", icon: "user", name: "حسابي", parts: [["acct", "الحساب", "user"], ["dl", "التحميل", "download"], ["settings", "الإعدادات", "sliders"]] },
   ];
   const icon = (n) => (window.WI ? WI(n) : "");
@@ -20,6 +20,7 @@
   const FRAMES = {
     studio: () => "build.html?embed=1" + (studioQ ? "&q=" + encodeURIComponent(studioQ) : ""),
     evo: () => "evolution.html?embed=1",
+    nmlab: () => "models-lab.html?embed=1",
     dl: () => "download.html?embed=1",
     acct: () => (signedIn() ? "account.html?embed=1" : "login.html?embed=1"),
     signup: () => "signup.html?embed=1",
@@ -143,7 +144,7 @@
   window.WonbaShell = { go, get route() { return cur; } };
 
   /* links to the site's pages and parts open here */
-  const PAGES = { "build.html": "build/studio", "evolution.html": "mind/evo", "download.html": "me/dl", "account.html": "me/acct", "login.html": "me/acct", "signup.html": "me/signup" };
+  const PAGES = { "build.html": "build/studio", "evolution.html": "mind/evo", "models-lab.html": "mind/nmlab", "download.html": "me/dl", "account.html": "me/acct", "login.html": "me/acct", "signup.html": "me/signup" };
   document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest("a[href]");
     if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
