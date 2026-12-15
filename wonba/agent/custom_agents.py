@@ -49,9 +49,9 @@ class CustomAgents:
         clean = sorted({str(t) for t in (tools or [])})
         unknown = [t for t in clean if t not in valid]
         if unknown:
-            return [], f"unknown tool(s), not registered on this system: {unknown}"
+            return [], f"أداة غير معروفة، غير مسجّلة على هذا الجهاز: {unknown}"
         if not clean:
-            return [], "choose at least one tool"
+            return [], "اختر أداة واحدة على الأقل"
         return clean, ""
 
     # ------------------------------------------------------------------ CRUD
@@ -60,11 +60,11 @@ class CustomAgents:
         name = (name or "").strip()
         instructions = (instructions or "").strip()
         if not name:
-            return {"ok": False, "error": "name is required"}
+            return {"ok": False, "error": "الاسم مطلوب"}
         if not instructions:
-            return {"ok": False, "error": "instructions are required"}
+            return {"ok": False, "error": "التعليمات مطلوبة"}
         if budget_level not in BUDGET_LEVELS:
-            return {"ok": False, "error": f"budget_level must be one of {BUDGET_LEVELS}"}
+            return {"ok": False, "error": f"الميزانية الزمنية يجب أن تكون واحدة من: {BUDGET_LEVELS}"}
         clean, err = self._check_tools(tools)
         if err:
             return {"ok": False, "error": err}
@@ -95,12 +95,12 @@ class CustomAgents:
     def update(self, aid: str, **fields) -> dict:
         a = self.get(aid)
         if not a:
-            return {"ok": False, "error": "unknown agent"}
+            return {"ok": False, "error": "وكيل غير معروف"}
         name = str(fields.get("name", a["name"])).strip() or a["name"]
         instructions = str(fields.get("instructions", a["instructions"])).strip() or a["instructions"]
         budget_level = fields.get("budget_level", a["budget_level"])
         if budget_level not in BUDGET_LEVELS:
-            return {"ok": False, "error": f"budget_level must be one of {BUDGET_LEVELS}"}
+            return {"ok": False, "error": f"الميزانية الزمنية يجب أن تكون واحدة من: {BUDGET_LEVELS}"}
         hours = fields.get("hours", a["hours"])
         clean, err = self._check_tools(fields.get("tools", a["tools"]))
         if err:
@@ -114,7 +114,7 @@ class CustomAgents:
 
     def delete(self, aid: str) -> dict:
         if not self.get(aid):
-            return {"ok": False, "error": "unknown agent"}
+            return {"ok": False, "error": "وكيل غير معروف"}
         self.app.db.execute("DELETE FROM custom_agents WHERE id=?", (aid,))
         self.app.audit.record("custom_agent_delete", id=aid)
         return {"ok": True}
@@ -123,13 +123,13 @@ class CustomAgents:
     def run(self, aid: str, message: str, task_id: str | None = None) -> dict:
         agent = self.get(aid)
         if not agent:
-            return {"ok": False, "error": "unknown agent"}
+            return {"ok": False, "error": "وكيل غير معروف"}
         valid = self._valid_tool_names()
         # re-checked at run time, never trusted from storage alone: a tool that no longer exists is dropped, never
         # treated as "allow everything".
         allowed = sorted(set(agent["tools"]) & valid)
         if not allowed:
-            return {"ok": False, "error": "this agent has no usable tools on this system anymore"}
+            return {"ok": False, "error": "لا توجد لهذا الوكيل أداة صالحة على هذا الجهاز بعد الآن"}
         res = self.app.agent.run_custom(agent, allowed, (message or "").strip() or agent["name"], task_id=task_id)
         return {"ok": res.get("status") not in ("failed",), **res}
 
@@ -154,5 +154,5 @@ class CustomAgents:
     def _t_run(self, a, ctx):
         agent = self.find_by_name(a.get("name") or "")
         if not agent:
-            return {"ok": False, "error": f"no custom agent named '{a.get('name')}'"}
+            return {"ok": False, "error": f"لا يوجد وكيل مخصص باسم '{a.get('name')}'"}
         return self.run(agent["id"], a.get("message") or "")

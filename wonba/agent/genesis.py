@@ -101,7 +101,7 @@ class Genesis:
     def preview(self, goal: str, level: str = "") -> dict:
         goal = (goal or "").strip()
         if not goal:
-            return {"ok": False, "error": "write the goal"}
+            return {"ok": False, "error": "اكتب الهدف"}
         llm = self._llm(level or "strong")
         plan = None
         if llm is not None and not self.app.offline:
@@ -114,7 +114,7 @@ class Genesis:
             tasks, src = self.app.pm.plan(goal)
             return {"ok": True, "source": src, "outcome": goal, "assumptions": [], "risks": [],
                     "tasks": [{"title": t["title"], "detail": t["detail"], "done_when": "", "minutes": 0, "depends_on": t["deps"]}
-                              for t in tasks], "note": "no model plan: split by the words of the request"}
+                              for t in tasks], "note": "بلا خطة من نموذج: تقسيم حسب كلمات الطلب"}
         tasks = []
         for t in plan["tasks"][:12]:
             if isinstance(t, dict) and str(t.get("title", "")).strip():
@@ -130,9 +130,9 @@ class Genesis:
     def start(self, goal: str, tasks: list, budget_min: float = 60, autonomy: str = "supervised", outcome: str = "",
               run: bool = True) -> dict:
         if autonomy not in AUTONOMY:
-            return {"ok": False, "error": f"autonomy must be one of {', '.join(AUTONOMY)}"}
+            return {"ok": False, "error": f"الاستقلالية يجب أن تكون واحدة من: {', '.join(AUTONOMY)}"}
         if not tasks:
-            return {"ok": False, "error": "the plan has no tasks"}
+            return {"ok": False, "error": "الخطة بلا مهام"}
         plan = [{"title": t["title"], "detail": (t.get("detail") or t["title"]) +
                  (f"\n\nDONE WHEN (prove it with a real check before finishing): {t['done_when']}" if t.get("done_when") else ""),
                  "deps": t.get("depends_on") or []} for t in tasks if str(t.get("title", "")).strip()]
@@ -152,12 +152,12 @@ class Genesis:
         with self._lock:
             th = self._threads.get(pid)
             if th is not None and th.is_alive():
-                return {"ok": False, "error": "already running"}
+                return {"ok": False, "error": "يعمل بالفعل"}
             m = self._meta(pid)
             if not m:
-                return {"ok": False, "error": "unknown goal"}
+                return {"ok": False, "error": "هدف غير معروف"}
             if self.app.stop.stopped:
-                return {"ok": False, "error": "emergency stop is active: resume first"}
+                return {"ok": False, "error": "الإيقاف الطارئ مفعّل: استأنف أولاً"}
             self.app.pm.resume(pid, run=False)          # interrupted tasks continue from their last stage
             self._meta(pid, state="running")
             th = threading.Thread(target=self._loop, args=(pid, one), daemon=True, name=f"genesis-{pid}")
@@ -168,13 +168,13 @@ class Genesis:
     def pause(self, pid: str) -> dict:
         m = self._meta(pid)
         if m.get("state") != "running":
-            return {"ok": False, "error": "not running"}
+            return {"ok": False, "error": "لا يعمل حالياً"}
         self._meta(pid, state="pausing")                # stops after the current task (never in the middle of one)
         return {"ok": True, "state": "pausing"}
 
     def stop(self, pid: str) -> dict:
         self._meta(pid, state="stopping")
-        return {"ok": True, "state": "stopping", "note": "stops after the current task; the emergency stop ends it now"}
+        return {"ok": True, "state": "stopping", "note": "يتوقف بعد المهمة الحالية؛ الإيقاف الطارئ ينهيه فوراً"}
 
     def _loop(self, pid: str, one: bool):
         pm = self.app.pm
@@ -204,7 +204,7 @@ class Genesis:
                           (f": {r['last_error'][:200]}" if r.get("last_error") else ""))
                 if r["status"] != "DONE" and m.get("autonomy") == "supervised":
                     self._meta(pid, state="needs_you", used_s=used0 + time.time() - t0,
-                               reason=f"task failed: {r['title']}: {r.get('last_error', '')[:300]}")
+                               reason=f"فشلت مهمة: {r['title']}: {r.get('last_error', '')[:300]}")
                     return
                 if one:
                     self._meta(pid, state="paused", used_s=used0 + time.time() - t0)
@@ -221,7 +221,7 @@ class Genesis:
     def get(self, pid: str) -> dict:
         m = self._meta(pid)
         if not m:
-            return {"ok": False, "error": "unknown goal"}
+            return {"ok": False, "error": "هدف غير معروف"}
         s = self.app.pm.summary(pid)
         running = m.get("state") == "running"
         used = float(m.get("used_s") or 0)
@@ -246,14 +246,14 @@ class Genesis:
         rep = self.app.pm.report(pid)
         llm = self._llm(level or "strong")
         if llm is None:
-            return {"ok": False, "error": "no model connected"}
+            return {"ok": False, "error": "لا يوجد نموذج متصل"}
         results = "\n".join(f"- {t['title']}: {t['status']}" + (f" (evidence: {'; '.join(map(str, t['evidence'][:2]))})" if t["evidence"] else "")
                             for t in rep["tasks"])
         res = llm.chat([{"role": "user", "content": IMPROVE_PROMPT.format(goal=rep["goal"], results=results)}],
                        temperature=0.3, max_tokens=1500)
         ideas = _json(res.content)
         if not isinstance(ideas, list):
-            return {"ok": False, "error": "the model did not answer with a list"}
+            return {"ok": False, "error": "لم يرد النموذج بقائمة"}
         return {"ok": True, "ideas": [{k: str(i.get(k, ""))[:600] for k in ("title", "detail", "done_when", "why")}
                                       for i in ideas if isinstance(i, dict) and i.get("title")][:5]}
 

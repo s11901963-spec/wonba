@@ -20,8 +20,8 @@ STAGES = ["UNDERSTAND", "ANALYZE", "PLAN", "SEARCH_TOOLS", "SEARCH_SKILLS", "PRE
           "OBSERVE", "TEST", "FIX", "VERIFY", "SAVE", "REPORT"]
 RETRY_STAGES = ("EXECUTE", "OBSERVE", "TEST", "FIX", "VERIFY")
 # orchestrator statuses that retrying cannot fix (need a human, a model or an approval)
-NO_RETRY = {"denied": "approval denied", "blocked": "blocked by policy", "stopped": "stopped",
-            "needs_model": "needs a language model for this request"}
+NO_RETRY = {"denied": "رُفضت الموافقة", "blocked": "ممنوعة حسب السياسة", "stopped": "مُتوقفة",
+            "needs_model": "يحتاج نموذج لغة لهذا الطلب"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS pm_projects(id TEXT PRIMARY KEY, name TEXT, goal TEXT, status TEXT, priority INTEGER DEFAULT 50,
@@ -303,7 +303,7 @@ class ProjectEngine:
     def run_next(self, project_id: str) -> dict:
         self._project(project_id)
         if self.app.stop.stopped:
-            return {"ran": False, "reason": "emergency stop is active"}
+            return {"ran": False, "reason": "الإيقاف الطارئ مفعّل"}
         t = self.next_task(project_id)
         if not t:
             return {"ran": False, "reason": self._idle_reason(project_id)}
@@ -312,18 +312,21 @@ class ProjectEngine:
         return {"ran": True, "task_id": t["id"], "title": t["title"], "status": res["status"],
                 "last_error": res["last_error"]}
 
+    _STATUS_AR = {"active": "نشط", "done": "مكتمل", "failed": "فشل", "blocked": "ممنوع"}
+
     def _idle_reason(self, pid) -> str:
         st = self._derive_status(pid)
         if st == "done":
-            return "all tasks are done"
+            return "اكتملت كل المهام"
         ts = self.tasks(pid)
         bad = [t for t in ts if t["status"] in ("FAILED", "BLOCKED")]
         if bad:
-            return "no runnable task; %s: %s" % (st, "; ".join(f"{t['title'][:40]} [{t['status']}]" for t in bad))
+            return "لا توجد مهمة قابلة للتشغيل؛ %s: %s" % (self._STATUS_AR.get(st, st),
+                   "، ".join(f"{t['title'][:40]} [{t['status']}]" for t in bad))
         stale = [t for t in ts if t["status"] in ("INTERRUPTED", "STUCK")]
         if stale:
-            return "tasks need resume: " + ", ".join(t["id"] for t in stale)
-        return "no runnable task (waiting on dependencies)"
+            return "مهام تحتاج استئنافاً: " + "، ".join(t["id"] for t in stale)
+        return "لا توجد مهمة قابلة للتشغيل (بانتظار مهام تسبقها)"
 
     def run_project(self, project_id: str) -> dict:
         self._project(project_id)
@@ -425,7 +428,7 @@ class ProjectEngine:
         ar = is_arabic(t["detail"])
         words = len(t["detail"].split())
         t["result"]["understanding"] = {"language": "ar" if ar else "en", "words": words, "goal": t["detail"]}
-        return "done", f"request read ({'Arabic' if ar else 'English'}, {words} words)", t["result"]["understanding"]
+        return "done", f"قُرئ الطلب ({'عربي' if ar else 'إنجليزي'}، {words} كلمة)", t["result"]["understanding"]
 
     def _s_analyze(self, t):
         info = {"model_available": False, "route": "orchestrator"}
@@ -447,10 +450,10 @@ class ProjectEngine:
         if info["route"] == "orchestrator" and not info["model_available"]:
             info["route"] = "needs_model"
         t["result"]["analysis"] = info
-        return "done", f"execution route: {info['route']}", info
+        return "done", f"مسار التنفيذ: {info['route']}", info
 
     def _s_plan(self, t):
-        return "skipped", "task is already atomic; the project plan was fixed when the project was created", {}
+        return "skipped", "المهمة ذرّية أصلاً؛ خطة المشروع ثُبّتت عند إنشائه", {}
 
     def _s_search_tools(self, t):
         from . import intents
@@ -466,13 +469,13 @@ class ProjectEngine:
         names = [n for _, n in scored[:8]]
         t["result"]["tools"] = names
         if not names:
-            return "skipped", "no registered tool matches the task wording", {}
-        return "done", "relevant tools: " + ", ".join(names), {"tools": names}
+            return "skipped", "لا توجد أداة مسجّلة تطابق صياغة المهمة", {}
+        return "done", "أدوات مناسبة: " + "، ".join(names), {"tools": names}
 
     def _s_search_skills(self, t):
         sk = getattr(self.app, "skills", None)
         if sk is None:
-            return "skipped", "skills module is not available", {}
+            return "skipped", "وحدة المهارات غير متاحة", {}
         found, created = [], []
         try:
             if getattr(sk, "triggered", None):
@@ -480,25 +483,25 @@ class ProjectEngine:
             if getattr(sk, "ensure_for", None):
                 created = list(sk.ensure_for(t["detail"], t["id"]) or [])
         except Exception as e:  # noqa: BLE001
-            return "skipped", f"skill discovery failed: {type(e).__name__}: {e}", {}
+            return "skipped", f"تعذّر اكتشاف المهارات: {type(e).__name__}: {e}", {}
         t["result"]["skills"] = {"matched": found, "created": created}
         if not found and not created:
-            return "skipped", "no skill matches this task", {}
-        return "done", f"skills matched={found} created={created}", t["result"]["skills"]
+            return "skipped", "لا توجد مهارة تطابق هذه المهمة", {}
+        return "done", f"مهارات مطابقة={found} ومُنشأة={created}", t["result"]["skills"]
 
     def _s_prepare_environment(self, t):
         p = self._project(t["project_id"])
         folder = Path(p["workspace"])
         folder.mkdir(parents=True, exist_ok=True)
         ev = {"workspace": str(folder), "exists": folder.is_dir(), "offline": bool(self.app.offline)}
-        return "done", f"workspace ready: {folder}", ev
+        return "done", f"مساحة العمل جاهزة: {folder}", ev
 
     def _s_execute(self, t):
         agent = getattr(self.app, "agent", None)
         t["attempts"] += 1
         if agent is None:
-            self._fail(t, "orchestrator (app.agent) is not available", "EXECUTE")
-            return "failed", "orchestrator not available", {}
+            self._fail(t, "المنسّق (app.agent) غير متاح", "EXECUTE")
+            return "failed", "المنسّق غير متاح", {}
         goal = t["detail"]
         prev = t["result"].get("history") or []
         if prev and prev[-1].get("error") and agent._llm_ready() and not goal.startswith("/"):
@@ -512,7 +515,7 @@ class ProjectEngine:
               "steps": rep.get("steps", [])}
         t["result"]["exec"] = ex
         return "done" if ex["status"] in ("completed", "unverified") else "failed", \
-            f"orchestrator status={ex['status']} verified={ex['verified']}", \
+            f"حالة المنسّق={ex['status']} تحقّق={ex['verified']}", \
             {k: ex[k] for k in ("orchestrator_task_id", "status", "verified", "counts")}
 
     def _s_observe(self, t):
@@ -520,54 +523,54 @@ class ProjectEngine:
         obs = {"status": ex.get("status"), "steps": len(ex.get("steps", [])), "evidence": ex.get("evidence", []),
                "modifications": ex.get("modifications", []), "message": (ex.get("message") or "")[:400]}
         t["result"]["observation"] = obs
-        return "done", f"observed {obs['steps']} step(s), {len(obs['evidence'])} evidence item(s)", obs
+        return "done", f"لوحظت {obs['steps']} خطوة، و{len(obs['evidence'])} دليل", obs
 
     def _s_test(self, t):
         ex = t["result"].get("exec", {})
         passed = ex.get("status") == "completed" and bool(ex.get("verified"))
         reason = "" if passed else self._why_failed(ex)
         t["result"]["test"] = {"passed": passed, "reason": reason}
-        return ("done" if passed else "failed"), ("verification gate passed" if passed else reason), \
+        return ("done" if passed else "failed"), ("اجتاز بوابة التحقق" if passed else reason), \
             {"passed": passed, "evidence": ex.get("evidence", []), "reason": reason}
 
     @staticmethod
     def _why_failed(ex) -> str:
-        st = ex.get("status") or "no result"
+        st = ex.get("status") or "بلا نتيجة"
         msg = (ex.get("message") or "").strip().splitlines()
-        return f"orchestrator status '{st}'" + (f": {msg[0][:300]}" if msg else "")
+        return f"حالة المنسّق '{st}'" + (f": {msg[0][:300]}" if msg else "")
 
     def _s_fix(self, t):
         res = t["result"]
         test = res.get("test", {})
         if test.get("passed"):
-            return "skipped", "tests passed; nothing to fix", {}
+            return "skipped", "الاختبارات ناجحة؛ لا حاجة للإصلاح", {}
         ex = res.get("exec", {})
         st = ex.get("status")
         res.setdefault("history", []).append({"attempt": t["attempts"], "status": st, "error": test.get("reason", "")})
         if st in NO_RETRY:
-            self._fail(t, f"{test.get('reason')} ({NO_RETRY[st]}); retry will not help",
+            self._fail(t, f"{test.get('reason')} ({NO_RETRY[st]})؛ إعادة المحاولة لن تفيد",
                        "FIX", status="BLOCKED" if st != "failed" else "FAILED")
-            return "failed", f"not retryable: {NO_RETRY[st]}", {"status": st}
+            return "failed", f"غير قابلة لإعادة المحاولة: {NO_RETRY[st]}", {"status": st}
         if t["attempts"] >= self.max_attempts:
-            self._fail(t, f"{test.get('reason')} (gave up after {t['attempts']} attempt(s))", "FIX")
-            return "failed", f"attempts exhausted ({t['attempts']}/{self.max_attempts})", {"attempts": t["attempts"]}
+            self._fail(t, f"{test.get('reason')} (تم التخلي بعد {t['attempts']} محاولة)", "FIX")
+            return "failed", f"استُنفدت المحاولات ({t['attempts']}/{self.max_attempts})", {"attempts": t["attempts"]}
         for s in RETRY_STAGES:                         # loop back: EXECUTE..VERIFY run again
             if s != "FIX" and s in res["done_stages"]:
                 res["done_stages"].remove(s)
         res["stages"].pop("EXECUTE", None)
         res["_retry"] = True
         self._save_task(t, last_error=test.get("reason", ""))
-        return "done", f"retrying (attempt {t['attempts'] + 1}/{self.max_attempts}): {test.get('reason')}", \
+        return "done", f"إعادة محاولة ({t['attempts'] + 1}/{self.max_attempts}): {test.get('reason')}", \
             {"attempt": t["attempts"], "reason": test.get("reason")}
 
     def _s_verify(self, t):
         res = t["result"]
         ok = bool(res.get("test", {}).get("passed")) and res.get("exec", {}).get("status") == "completed"
         if not ok:
-            self._fail(t, res.get("test", {}).get("reason") or "verification failed", "VERIFY")
-            return "failed", "verification failed", {}
+            self._fail(t, res.get("test", {}).get("reason") or "تعذّر التحقق", "VERIFY")
+            return "failed", "تعذّر التحقق", {}
         res["verified"] = True
-        return "done", "verified by the orchestrator's gate (status completed, evidence after last change)", \
+        return "done", "تحقّقت بوابة المنسّق (الحالة مكتملة، والدليل بعد آخر تعديل)", \
             {"evidence": res.get("exec", {}).get("evidence", [])}
 
     def _s_save(self, t):
@@ -585,11 +588,11 @@ class ProjectEngine:
                 ev["memory_id"] = mem.remember(f"[{p['name']}] {t['title']}: done", "project", "pm", p["name"])
             except Exception as e:  # noqa: BLE001
                 ev["memory_error"] = str(e)[:200]
-        return "done", f"result saved to {path}", ev
+        return "done", f"حُفظت النتيجة في {path}", ev
 
     def _s_report(self, t):
         # the task is not DONE yet; the project report is regenerated from events right after
-        return "done", "task recorded for the project report", {"task": t["id"]}
+        return "done", "سُجّلت المهمة لتقرير المشروع", {"task": t["id"]}
 
     # ------------------------------------------------------------------ report
     def report(self, project_id: str) -> dict:
