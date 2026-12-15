@@ -630,11 +630,19 @@ async function testModel(env: Env, m: StoredModel): Promise<Record<string, unkno
 
 /* ---------------- handlers ---------------- */
 
+// AI usage costs the owner real money (a paid provider key behind callModel/models.ts), so every caller must be a
+// known account first — an anonymous visitor (kind "anon", keyed only by IP) never reaches the model-calling code
+// below. This is the one gate asked for in docs/systems/require-signin-for-ai.md: it closes the anonymous-abuse
+// hole, but a signed-in account's own per-day call-count limit (limit_user) is not a real-dollar budget cap — see
+// that doc's honest caveat before assuming this protects total spend from a single abusive account.
+const SIGNIN_REQUIRED_MSG = "لازم تسجّل الدخول أو تنشئ حساباً مجانياً أولاً قبل استخدام الذكاء الاصطناعي. سجّل الدخول أو أنشئ حساباً من نفس الصفحة.";
+
 async function handleChat(req: Request, env: Env): Promise<Response> {
   if (tooFast(`chat:${ipOf(req, env)}`, 60)) return fail(req, env, 429, "تم تجاوز حد الطلبات (60 طلباً في الدقيقة). حاول بعد قليل.");
   const parsed = chatBody.safeParse(await body(req));
   if (!parsed.success) return fail(req, env, 400, "طلب غير صالح.");
   const caller = await identify(req, env);
+  if (caller.kind === "anon") return fail(req, env, 401, SIGNIN_REQUIRED_MSG);
   const name = parsed.data.model ?? "";
   const tier = tierFromName(name) ?? "medium";
   const all = await limits(env);

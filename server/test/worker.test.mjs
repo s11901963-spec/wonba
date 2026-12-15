@@ -82,6 +82,15 @@ async function call(method, path, { body, ip = nextIp(), headers = {}, raw } = {
   return { status: res.status, json, text, headers: res.headers };
 }
 const chat = (opts = {}) => call("POST", "/api/chat", { body: { model: "wonba-fast", messages: [{ role: "user", content: "hi" }] }, ...opts });
+// a signed-in account for chat tests: /api/chat now requires one (see docs/systems/require-signin-for-ai.md), so
+// every chat test below needs its own account's Bearer token instead of answering anonymously
+let chatAccountSeq = 0;
+async function freshAuth() {
+  chatAccountSeq += 1;
+  const su = await call("POST", "/api/auth/signup", { body: { email: `chat-test-${String(chatAccountSeq)}@example.com`, password: "correct-horse-chat" } });
+  assert.equal(su.status, 200, su.text);
+  return { authorization: `Bearer ${su.json.token}` };
+}
 
 test("health, and the deep check that reads the database", async () => {
   const h = await call("GET", "/health");
@@ -110,21 +119,33 @@ test("CORS: only the site's own origins", async () => {
   assert.equal(other.headers.get("access-control-allow-origin"), null);
 });
 
-test("chat: bad requests are refused, a good one is answered and counted", async () => {
+test("chat requires sign-in: an anonymous visitor is refused with a clear message, not a silent answer or a 500", async () => {
   const ip = nextIp();
-  assert.equal((await call("POST", "/api/chat", { raw: "{not json", ip })).status, 400);
-  assert.equal((await call("POST", "/api/chat", { body: { model: "wonba-fast", messages: [] }, ip })).status, 400);
   const r = await chat({ ip });
+  assert.equal(r.status, 401, r.text);
+  assert.match(r.json.error.message, /سجّل الدخول|حساب/u);
+  // the daily-limit path (limit_anon) is no longer reachable through /api/chat for an anonymous visitor: confirm
+  // nothing was ever charged against it
+  assert.equal((await call("GET", "/api/usage", { ip })).json.used, 0);
+});
+
+test("chat: bad requests are refused, a good one is answered and counted (signed-in account)", async () => {
+  const ip = nextIp();
+  const auth = await freshAuth();
+  assert.equal((await call("POST", "/api/chat", { raw: "{not json", ip, headers: auth })).status, 400);
+  assert.equal((await call("POST", "/api/chat", { body: { model: "wonba-fast", messages: [] }, ip, headers: auth })).status, 400);
+  const r = await chat({ ip, headers: auth });
   assert.equal(r.status, 200, r.text);
   assert.match(r.json.choices[0].message.content, /backup/u);
   assert.equal(r.json.model, "wonba-fast");
-  const u = await call("GET", "/api/usage", { ip });
-  assert.equal(u.json.kind, "anon");
+  const u = await call("GET", "/api/usage", { ip, headers: auth });
+  assert.equal(u.json.kind, "user");
   assert.equal(u.json.used, 1);
 });
 
 test("a web search: broken tool arguments from the model are answered, not a server error, and each step is timed", async () => {
-  const r = await call("POST", "/api/chat", { body: { model: "wonba-medium", search: true,
+  const auth = await freshAuth();
+  const r = await call("POST", "/api/chat", { headers: auth, body: { model: "wonba-medium", search: true,
     messages: [{ role: "user", content: "SEARCHTEST ابحث عن رقم هاتف" }] } });
   assert.equal(r.status, 200, r.text);
   assert.match(r.json.choices[0].message.content, /searched: the page was not an address/u);
@@ -134,19 +155,24 @@ test("a web search: broken tool arguments from the model are answered, not a ser
 });
 
 test("the second address: the visitor's own address counts, and only with the shared key", async () => {
+  // this used to prove ipOf()/the proxy header through /api/chat's anonymous usage counter, but an anonymous
+  // caller can no longer reach /api/chat at all (see the sign-in-required test above) — /api/pages is still
+  // anonymous-reachable and still counts its daily limit by the very same caller.subject = "ip:" + ipOf(req, env),
+  // so it proves exactly the same ipOf()/proxy-trust logic
   const worker = "2a06:98c0:3600::103";                     // what Cloudflare shows for everything that comes through a Worker
-  const visitor = "203.0.113.77";
+  const visitor = "203.0.113.200";
   const viaProxy = { "x-wonba-proxy": PROXY, "x-wonba-client-ip": visitor };
   assert.equal((await call("GET", "/health?deep=1", { ip: worker, headers: viaProxy })).json.via_proxy, true);
-  assert.equal((await chat({ ip: worker, headers: viaProxy })).status, 200);
-  assert.equal((await call("GET", "/api/usage", { ip: visitor })).json.used, 1, "counted for the visitor");
-  assert.equal((await call("GET", "/api/usage", { ip: worker })).json.used, 0, "not for the shared address");
+  const page = (ip, headers) => call("POST", "/api/pages", { body: { html: "<p>x</p>" }, ip, headers });
+  for (let i = 0; i < 10; i += 1) assert.equal((await page(worker, viaProxy)).status, 200, `page ${String(i)} via proxy`);
+  assert.equal((await page(worker, viaProxy)).status, 429, "11th for that visitor, through the proxy: refused");
+  assert.equal((await page(visitor, {})).status, 429, "the same visitor address directly: shares the same, now-used-up count");
+  assert.equal((await page(worker, {})).status, 200, "the shared worker address on its own: its own, still-unused count");
   // without the key (or with a wrong one) the header is not believed
   const forged = { "x-wonba-proxy": "wrong-key-wrong-key-wrong", "x-wonba-client-ip": "203.0.113.88" };
   assert.equal((await call("GET", "/health?deep=1", { ip: "192.0.2.10", headers: forged })).json.via_proxy, false);
-  assert.equal((await chat({ ip: "192.0.2.10", headers: forged })).status, 200);
-  assert.equal((await call("GET", "/api/usage", { ip: "203.0.113.88" })).json.used, 0);
-  assert.equal((await call("GET", "/api/usage", { ip: "192.0.2.10" })).json.used, 1);
+  assert.equal((await page("192.0.2.10", forged)).status, 200, "forged header not believed: counted for 192.0.2.10 itself");
+  assert.equal((await page("203.0.113.88", {})).status, 200, "the forged client-ip never actually got a count");
 });
 
 test("accounts: sign up, sign in, me, sign out", async () => {
@@ -253,17 +279,29 @@ test("owner routes: refused without the key, open with it, keys never returned",
   for (const m of r.json.models) assert.ok(!("api_key" in m) && !("key_enc" in m));
 });
 
-test("the daily limit for visitors: refused with a clear message once used up (and nothing is charged for a refusal)", async () => {
-  const set = await call("POST", "/api/owner/models", { headers: { "x-owner-key": OWNER }, body: { action: "limits", limit_anon: 2, limit_user: 600 } });
+test("the daily limit for a signed-in account: refused with a clear message once used up (and nothing is charged for a refusal)", async () => {
+  // an anonymous visitor can no longer reach /api/chat at all (see the sign-in-required test above), so the
+  // visitor-facing daily cap this used to exercise is now limit_user, not limit_anon
+  const set = await call("POST", "/api/owner/models", { headers: { "x-owner-key": OWNER }, body: { action: "limits", limit_anon: 40, limit_user: 2 } });
   assert.equal(set.status, 200, set.text);
   const ip = "198.18.2.2";
-  assert.equal((await chat({ ip })).status, 200);
-  assert.equal((await chat({ ip })).status, 200);
-  const r = await chat({ ip });
+  const auth = await freshAuth();
+  assert.equal((await chat({ ip, headers: auth })).status, 200);
+  assert.equal((await chat({ ip, headers: auth })).status, 200);
+  const r = await chat({ ip, headers: auth });
   assert.equal(r.status, 429);
   assert.match(r.json.error.message, /للحد اليومي/u);
-  assert.equal((await call("GET", "/api/usage", { ip })).json.used, 2);
+  assert.equal((await call("GET", "/api/usage", { ip, headers: auth })).json.used, 2);
   await call("POST", "/api/owner/models", { headers: { "x-owner-key": OWNER }, body: { action: "limits", limit_anon: 40, limit_user: 600 } });
+});
+
+test("/api/usage for an anonymous caller still reports sanely (limit_anon is read, just no longer spendable through /api/chat)", async () => {
+  const ip = nextIp();
+  const u = await call("GET", "/api/usage", { ip });
+  assert.equal(u.status, 200);
+  assert.equal(u.json.kind, "anon");
+  assert.equal(u.json.used, 0);
+  assert.equal(typeof u.json.limit_anon, "number");
 });
 
 test("Bing's redirect links become the real addresses (read and shown as they are)", async (t) => {

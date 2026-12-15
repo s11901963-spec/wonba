@@ -625,16 +625,18 @@ server: { label: "نموذج الخادم", base: "", server: true },
 const SRV = window.WONBA_SERVER_AI || null;
 /* accounts: the chat shares the site's sign-in (a WONBA server session kept in this browser) */
 async function authSession() { const t = lsGet("wonba.session"); return t ? { access_token: t, user: { email: lsGet("wonba.email") } } : null; }
-function signupCard() { if ($("#signupCard")) return; const c = el("div", "m ap"), a = el("a", "yes", "إنشاء حساب مجاني"), b = el("a", "", "تسجيل الدخول"); c.id = "signupCard";
+function signupCard(title = "وصلت للحد اليومي المجاني للزوار", body = "أنشئ حساباً مجانياً أو سجّل دخولك لتحصل على رسائل أكثر كل يوم.") {
+if ($("#signupCard")) return; const c = el("div", "m ap"), a = el("a", "yes", "إنشاء حساب مجاني"), b = el("a", "", "تسجيل الدخول"); c.id = "signupCard";
 a.href = "signup.html?next=app.html"; b.href = "login.html?next=app.html"; for (const x of [a, b]) x.style.cssText = "display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;text-decoration:none";
-const r = el("div", "row"); r.append(a, b); c.append(el("strong", "", "وصلت للحد اليومي المجاني للزوار"), el("div", "", "أنشئ حساباً مجانياً أو سجّل دخولك لتحصل على رسائل أكثر كل يوم."), r); addMsg(c); }
+const r = el("div", "row"); r.append(a, b); c.append(el("strong", "", title), el("div", "", body), r); addMsg(c); }
 async function accountUI() { const s = await authSession(); S.user = s?.user?.email || ""; let b = $("#acctBtn");
 if (!b) { b = el("button"); b.id = "acctBtn"; $("#tabs").prepend(b); const home = el("button", "", "فتح"); home.id = "homeBtn"; home.title = "الصفحة الرئيسية"; home.onclick = () => { location.href = "index.html"; }; $("#tabs").prepend(home); }
 b.textContent = s ? "حسابي" : "الدخول أو إنشاء حساب"; b.title = S.user; b.onclick = () => { location.href = s ? "account.html" : "login.html?next=app.html"; }; }
 async function serverJSON(body, tries = 0) { const tok = (await authSession())?.access_token || ""; const own = lsGet("wonba.ownerKey");
 const r = await fetch(SRV.url, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}), ...(own ? { "x-owner-key": own } : {}) }, body: JSON.stringify(body), signal: S.abort?.signal });
 const j = await r.json().catch(() => ({})); if (!r.ok || j.error) { const msg = JSON.stringify(j);
-if (r.status === 429 && !tok && /اليومي/.test(msg)) signupCard();
+if (r.status === 401 && !tok) signupCard("سجّل الدخول قبل استخدام الذكاء الاصطناعي", "لازم حساب مجاني أولاً — أنشئه أو سجّل دخولك لتبدأ المحادثة.");
+else if (r.status === 429 && !tok && /اليومي/.test(msg)) signupCard();
 else if (tries < 2 && ((r.status === 429 && !/اليومي|الحد/.test(msg)) || r.status === 502 || r.status === 503 || r.status === 504)) {
   await new Promise(res => setTimeout(res, 3000 * (tries + 1))); return serverJSON(body, tries + 1); }   // a busy moment: quietly try again
 throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status)); } return j; }
