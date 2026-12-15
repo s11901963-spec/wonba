@@ -113,12 +113,33 @@ own secret), `approved=True` would need to be reconsidered together with a real 
 
 ## 4. The real GitHub Actions run
 
-Filled in honestly after pushing, by actually dispatching the workflow and reading back its real status — see the
-final handback message of this task for whichever of these happened:
-- a real run number/URL and what it reported, or
-- a plain statement that no run was triggered in this session (for example because branch protection on `main`
-  does not allow `workflow_dispatch` from a non-default branch without a prior merge, or because the session ended
-  first) — in which case the owner should run it once manually to get the first real evidence.
+After pushing, the workflow was actually dispatched for real (`gh api
+repos/s11901963-spec/wonba/actions/workflows/skill-acquire.yml/dispatches`, `ref=main`, with a real request text)
+and its result read back, not assumed:
+
+- **Run:** <https://github.com/s11901963-spec/wonba/actions/runs/49467759936> — `completed`, `success`, every step
+  green (checkout, `pip install`, the pipeline script, the commit to `shots`).
+- **Real outcome, read from `https://raw.githubusercontent.com/s11901963-spec/wonba/shots/skills/requests/manual-verify-1.json`:**
+  for the request *"أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات"*, the engine matched the `payments` capability,
+  searched GitHub for real, found `Atik203/Scholar-Flow` → `.agents/skills/stripe-billing` (a real public
+  repository, commit `78acd03`), vetted it (`risk: "medium"`, `verdict: "needs review"` — no identifiable license,
+  so flagged, but not HIGH risk, so not refused), downloaded, integrated (derived triggers, wrote `NOTICE.md`), ran
+  all three checks (`format`, `context`, `functional` — the functional check honestly labelled `"model":
+  "stand-in"`, since this bare Actions runner has no model provider configured), and registered it `active`. The
+  full step-by-step record (identify → inspect → evaluate → acquire → integrate → test → register → monitor) is in
+  that JSON file, unedited.
+- This confirms the sandbox-only network restriction noted in section 3 does not apply on the real Actions runner:
+  the same code that got a real `403` in this coding sandbox reached GitHub cleanly here and acquired a real skill.
+- The same push also triggered this repository's own existing `deploy-server` and `deploy-site` workflows (they
+  run on every push to `main` touching `server/**` / the site), which deployed the new Worker routes and the new
+  `wonba-app.js` to the real, live `wonba-api` Worker and GitHub Pages site —
+  <https://github.com/s11901963-spec/wonba/actions/runs/49467737467> (deploy-server, success, its own `npm test`
+  ran as a gate before deploying) and
+  <https://github.com/s11901963-spec/wonba/actions/runs/49468066149> (deploy-site, success). `GH_DISPATCH_TOKEN`
+  is not among this repository's configured secrets, so the live `/api/skills/request` answers `503` right now
+  (as designed) until the owner adds it — this was not re-checked against the live production URL from this
+  session (its host is outside this coding sandbox's allowed network list), only against the identical code
+  running under `wrangler dev` locally (section 3).
 
 ## 5. What the project owner must still do before this works in production
 
