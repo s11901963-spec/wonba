@@ -373,3 +373,21 @@ test("custom agents (website): signed-in only, CRUD scoped to one account, tool 
   assert.equal((await call("POST", `/api/custom_agents/${id}/delete`, { body: {}, headers: auth })).status, 200);
   assert.equal((await call("GET", `/api/custom_agents/${id}`, { headers: auth })).status, 404);
 });
+
+test("real skill list (/api/skills/list): the actual wonba/skills/builtin folders on GitHub, not a simulated list", async () => {
+  // this route makes a real, live call to api.github.com (no secret needed, unlike skill-acquisition): it is skipped
+  // here, not faked, when that is not reachable from this test run (e.g. this sandbox's outbound network rules, or a
+  // transient GitHub rate limit) rather than asserting a false pass or a false failure either way
+  const r = await call("GET", "/api/skills/list");
+  if (r.status !== 200) {
+    assert.ok(r.json?.error?.message, "an unreachable GitHub is reported plainly, not silently empty");
+    console.log(`  (skipped: GitHub was not reachable from this test run: ${r.status})`);
+    return;
+  }
+  assert.ok(Array.isArray(r.json.skills), "skills is a real array");
+  assert.ok(r.json.skills.length > 5, "the repository really has more than a handful of builtin skills");
+  assert.ok(r.json.skills.includes("frontend-design"), "a skill folder known to exist is in the list");
+  // a second call within the cache window answers from the cache (no new GitHub request), still the same data
+  const again = await call("GET", "/api/skills/list");
+  assert.deepEqual(again.json.skills, r.json.skills);
+});

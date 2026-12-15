@@ -11,7 +11,7 @@ import { handleConversations } from "./conversations";
 import { handleCustomAgents } from "./custom_agents";
 import type { Stmt } from "./store";
 import { modelsLab } from "./models-lab";
-import { requestSkill, skillStatus } from "./skills";
+import { requestSkill, skillStatus, builtinSkills } from "./skills";
 
 interface Raw {
   STORE: DurableObjectNamespace<Store>;
@@ -1058,6 +1058,7 @@ export default {
       }
       if (path === "/api/skills/request" && req.method === "POST") { const out = await requestSkill(await body(req), env); return reply(req, env, out.status, out.body); }
       if (path === "/api/skills/status" && req.method === "GET") { const out = await skillStatus(url.searchParams.get("id") || ""); return reply(req, env, out.status, out.body); }
+      if (path === "/api/skills/list" && req.method === "GET") { const out = await builtinSkills(); return reply(req, env, out.status, out.body); }
       if (path === "/api/pages" && req.method === "POST") return await publishPage(req, env);
       if (url.pathname.startsWith("/p/")) return await servePage(env, url.pathname.slice(3));
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);

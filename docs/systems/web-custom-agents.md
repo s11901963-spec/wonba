@@ -123,8 +123,26 @@ Mirrors `conversations.ts`'s shape (same `Db`/`Stmt`, same per-`user_id` scoping
   `T[name]` is never called. This is additive: calling `runProvider` the old way (no fourth argument) behaves
   exactly as before, so the ordinary chat/task path is untouched.
 
+## 3b. Smaller, secondary addition: a real skills list on the website (`/skills`)
+
+Separate from Custom Agents, and smaller: the website only ever had the text commands `/skill <description>` and
+`/skillstatus <id>` (`site/wonba-app.js`, `skillRequest`/`skillStatusCheck`), which ask the real skill-acquisition
+bridge to *add* a skill — there was no way to see what WONBA can already do. `server/src/skills.ts` gets one more
+function, `builtinSkills()`: a plain `GET https://api.github.com/repos/<repo>/contents/wonba/skills/builtin?ref=main`
+(the GitHub Contents API, a Worker can call it directly, no git/subprocess needed), returning the real directory
+names only (filtered to `type === "dir"`), cached 5 minutes in module memory. Routed as `GET /api/skills/list`. The
+client gets a `/skills` command (and a `HELP_AR` line) that prints that real list. This is read-only and does not
+touch the skill-acquisition engine or the GitHub Actions bridge at all.
+
 ## 4. What was actually verified vs. not (filled in after the code — do not claim more than this)
 
 See the final hand-back message for the concrete list (local code read-through vs. anything actually executed,
-e.g. `node --test` in `server/`). The live Cloudflare Worker and the live GitHub Pages site are unreachable from
-this sandbox (network denied) and are not claimed to work merely because the code reads correctly.
+e.g. `node --test` in `server/`, which runs a real `wrangler dev` + its Durable Object SQLite, and `pytest` against
+a real headless Chrome for `site/assets/shell.js`). The live Cloudflare Worker and the live GitHub Pages site are
+unreachable from this sandbox (network denied) and are not claimed to work merely because the code reads correctly.
+`GET /api/skills/list`'s one live dependency, `api.github.com`, was itself not reachable from inside the local
+`wrangler dev`/workerd process in this sandbox during this work (`raw.githubusercontent.com`, used by the older
+`/api/skills/status`, was reachable from the same process) — the new server test reports this plainly
+(`(skipped: GitHub was not reachable from this test run: 502)`) instead of asserting a result either way; the code
+path itself (request shape, caching, filtering to `type === "dir"`) was exercised against the real GitHub API
+directly from a plain `curl` in this sandbox (200, real directory listing), just not through `wrangler dev`.

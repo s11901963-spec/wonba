@@ -289,7 +289,7 @@ if ((m = t.match(new RegExp(`(?:${A}فتح|open)\\s+["']?([^"']+)["']?`, "i"))))
 if (/معلومات (?:الجهاز|النظام)|system info/i.test(t)) return { act: "info" };
 return null;
 }
-const HELP_AR = "أوامر تعمل بدون نموذج وبدون إنترنت:\n/run <أمر> — تشغيل أمر حقيقي\n/ls [مجلد] · /cat <ملف> · /write <ملف> <نص> · /mkdir <مجلد> · /rm <ملف>\n/open <ملف أو رابط> · /site <اسم> · /check <مجلد> · /info · /undo · /stop\n/skill <وصف الحاجة> — يطلب من محرك المهارات الحقيقي (GitHub Actions) إضافة مهارة جديدة؛ النتيجة تأخذ دقائق لا ثوانٍ\n/skillstatus <المعرّف> — يتابع نتيجة طلب سابق\nأو اكتب بالعربي: «أنشئ ملف a.txt فيه مرحبا»، «أنشئ موقع باسم shop»، «اعرض الملفات»، «شغل الأمر dir».";
+const HELP_AR = "أوامر تعمل بدون نموذج وبدون إنترنت:\n/run <أمر> — تشغيل أمر حقيقي\n/ls [مجلد] · /cat <ملف> · /write <ملف> <نص> · /mkdir <مجلد> · /rm <ملف>\n/open <ملف أو رابط> · /site <اسم> · /check <مجلد> · /info · /undo · /stop\n/skill <وصف الحاجة> — يطلب من محرك المهارات الحقيقي (GitHub Actions) إضافة مهارة جديدة؛ النتيجة تأخذ دقائق لا ثوانٍ\n/skillstatus <المعرّف> — يتابع نتيجة طلب سابق\n/skills — يعرض قائمة المهارات الحقيقية المضمّنة في WONBA الآن\nأو اكتب بالعربي: «أنشئ ملف a.txt فيه مرحبا»، «أنشئ موقع باسم shop»، «اعرض الملفات»، «شغل الأمر dir».";
 // طلب مهارة من الموقع: يرسل الوصف لخادم الـWorker (server/src/skills.ts) الذي يُطلق تشغيلاً حقيقياً على GitHub
 // Actions (.github/workflows/skill-acquire.yml). لا تثبيت فوري ولا نتيجة مختلقة: الحالة الحقيقية فقط.
 async function skillRequest(desc) {
@@ -302,6 +302,19 @@ async function skillRequest(desc) {
     if (!r.ok || j.error) return (j.error && j.error.message) || `تعذّر إرسال الطلب (HTTP ${r.status}).`;
     return `${j.note || "تم إرسال الطلب."}\nللمتابعة لاحقاً: /skillstatus ${j.request_id}`;
   } catch { return "تعذّر الاتصال بالخادم لإرسال طلب المهارة."; }
+}
+// قائمة المهارات الحقيقية المضمّنة في WONBA الآن (wonba/skills/builtin على GitHub)، وليست محاكاة.
+async function builtinSkillsList() {
+  const api = (window.WONBA_API || "").replace(/\/+$/, "");
+  if (!api) return "الخادم غير متصل.";
+  try {
+    const r = await fetch(api + "/api/skills/list");
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) return (j.error && j.error.message) || `تعذّر قراءة قائمة المهارات (HTTP ${r.status}).`;
+    const names = j.skills || [];
+    if (!names.length) return "ما قدرت أقرأ أي مهارة الآن.";
+    return `مهارات WONBA المضمّنة الآن (${names.length}، من ${j.source === "cached" ? "آخر قراءة حديثة" : "GitHub مباشرة"}):\n` + names.map(n => "- " + n).join("\n");
+  } catch { return "تعذّر الاتصال بالخادم لقراءة قائمة المهارات."; }
 }
 async function skillStatusCheck(id) {
   const api = (window.WONBA_API || "").replace(/\/+$/, "");
@@ -335,6 +348,7 @@ if (s === "undo") return undoLast();
 if (s === "stop") { stopAll("أمر /stop"); return "تم الإيقاف"; }
 if (s === "skill") return await skillRequest(a);
 if (s === "skillstatus") return await skillStatusCheck(a);
+if (s === "skills") return await builtinSkillsList();
 if (s === "site" || p.act === "site") { const name = p.name || a || "my-site"; const r = await T.create_website({ name, description: p.desc || "" }); const c = await T.check_website({ folder: name });
 await T.preview_html({ path: name + "/index.html" }); return `أُنشئ الموقع في ${r.folder}\nالفحص: ${c.ok ? "كل الملفات موجودة" : c.problems.join("، ")}\nيظهر أعلاه داخل المحادثة.`; }
 return null;

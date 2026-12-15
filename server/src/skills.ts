@@ -46,6 +46,42 @@ export async function requestSkill(raw: unknown, env: Env, fetchImpl: typeof fet
   } };
 }
 
+// The real, currently-shipping skill folders (wonba/skills/builtin/<name>/, see docs/systems/skills.md), read live
+// from GitHub's Contents API for `main` — never a simulated or hand-written list. This is a plain HTTPS GET, which
+// the Worker can do directly (unlike running the skill-acquisition engine itself, see requestSkill above).
+const BUILTIN_PATH = "wonba/skills/builtin";
+let builtinCache: { at: number; names: string[] } | null = null;
+const BUILTIN_TTL_MS = 300_000;
+
+export async function builtinSkills(fetchImpl: typeof fetch = fetch): Promise<{ status: number; body: unknown }> {
+  if (builtinCache !== null && Date.now() - builtinCache.at < BUILTIN_TTL_MS) {
+    return { status: 200, body: { ok: true, skills: builtinCache.names, source: "cached" } };
+  }
+  let r: Response;
+  try {
+    r = await fetchImpl(`https://api.github.com/repos/${SKILLS_REPO}/contents/${BUILTIN_PATH}?ref=main`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "wonba-skills-bridge" },
+    });
+  } catch {
+    return { status: 502, body: { error: { message: "تعذّر الوصول إلى GitHub لقراءة قائمة المهارات الحقيقية." } } };
+  }
+  if (!r.ok) {
+    return { status: 502, body: { error: { message: "تعذّر قراءة قائمة المهارات من GitHub.", status: r.status } } };
+  }
+  let entries: unknown;
+  try {
+    entries = await r.json();
+  } catch {
+    return { status: 502, body: { error: { message: "رد غير صالح من GitHub." } } };
+  }
+  const names = Array.isArray(entries)
+    ? entries.filter((e): e is { type: string; name: string } => typeof e === "object" && e !== null && (e as { type?: unknown }).type === "dir")
+        .map((e) => e.name).sort()
+    : [];
+  builtinCache = { at: Date.now(), names };
+  return { status: 200, body: { ok: true, skills: names, source: "github:main" } };
+}
+
 export async function skillStatus(id: string, fetchImpl: typeof fetch = fetch): Promise<{ status: number; body: unknown }> {
   if (!ID_RX.test(id || "")) return { status: 400, body: { error: { message: "معرّف طلب غير صالح." } } };
   const url = `https://raw.githubusercontent.com/${SKILLS_REPO}/shots/skills/requests/${id}.json`;
