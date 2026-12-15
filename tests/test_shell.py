@@ -44,7 +44,7 @@ class ShellTests(unittest.TestCase):
             pg.wait_for_selector(".rail .row")
             self.assertEqual([x.strip() for x in pg.locator(".rail .sec-name").all_inner_texts()], ["المحادثة", "البناء", "التحكم", "العقل", "حسابي"])
             self.assertTrue(pg.url.endswith("#chat/chat"))
-            self.assertEqual(pg.locator(".rail .row").count(), 18)  # +1: "تطوير النماذج" (models-lab) added under "العقل"
+            self.assertEqual(pg.locator(".rail .row").count(), 19)  # +1: "الوكلاء المخصصة" (custom agents) added under "العقل"
             self.assertEqual(pg.locator(".rail .row.on").inner_text().strip(), "المحادثة")
             self.assertEqual(pg.locator(".rail .row.on svg.wi").count(), 1)                 # line icons, no emoji
             self.assertTrue(pg.locator("#chat").is_visible())

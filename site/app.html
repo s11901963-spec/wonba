@@ -99,7 +99,7 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <div id="banner"></div>
 <nav id="tabs"><button id="langBtn" title="Language / اللغة">English</button><button id="themeBtn" title="المظهر">التبديل إلى الفاتح</button>
 <button data-t="chats">المحادثات</button><button data-t="mind">العقل</button><button data-t="tpls">القوالب</button><button data-t="chat" data-i18n="tabChat" class="sel">المحادثة</button><button data-t="screen">الشاشة</button><button data-t="term" data-i18n="tabTerm">الطرفية</button>
-<button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="log" data-i18n="tabLog">السجل</button>
+<button data-t="files" data-i18n="tabFiles">الملفات</button><button data-t="prev" data-i18n="tabPrev">المعاينة</button><button data-t="models" data-i18n="tabModels">النماذج</button><button data-t="skills" data-i18n="tabSkills">المهارات</button><button data-t="agents">الوكلاء المخصصة</button><button data-t="log" data-i18n="tabLog">السجل</button>
 </nav>
 <main>
 <style>
@@ -190,6 +190,37 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <label><span data-i18n="skInstrL">التعليمات</span><textarea id="skInstr" required></textarea></label>
 <div class="row"><button class="yes" data-i18n="skSave">حفظ المهارة</button><button type="button" id="skCancel" data-i18n="skCancel">إلغاء</button></div>
 </form>
+</section>
+<style>
+#agents .hint{font-size:14px;color:var(--mute);margin:4px 0 12px}
+#caList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-width:820px}
+#caList li{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 14px}
+#caForm{display:grid;gap:12px;margin-top:18px;max-width:820px}
+#caForm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#caForm input,#caForm textarea{min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+#caForm textarea{min-height:120px}
+#caTools{display:grid;gap:6px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.ca-chk{display:flex;align-items:flex-start;gap:6px;font-size:13px}
+#caRunBox{max-width:820px;margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
+#caRunBox textarea{width:100%;min-height:70px;margin:8px 0;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+</style>
+<section id="agents">
+<div class="bar"><strong>الوكلاء المخصصة</strong></div>
+<p class="hint">أنشئ وكيلاً باسم وتعليمات، واختر الأدوات التي يُسمح له باستخدامها من القائمة الحقيقية أدناه فقط؛ أي أداة أخرى تُرفض حتى لو حاول النموذج استخدامها.</p>
+<p id="caSignin" class="hint" hidden>سجّل الدخول (من «حسابي») لإنشاء وكلاء مخصصة واستخدامها — تُحفظ على حسابك.</p>
+<ul id="caList"></ul>
+<form id="caForm" onsubmit="return false">
+<label><span>الاسم</span><input id="caName" maxlength="80"></label>
+<label><span>التعليمات</span><textarea id="caInstr" maxlength="4000"></textarea></label>
+<label><span>الأدوات المسموحة</span><div id="caTools"></div></label>
+<div class="row"><button id="caSave" type="button" class="yes">إنشاء الوكيل</button><button id="caCancelEdit" type="button" hidden>إلغاء التعديل</button></div>
+<p id="caOut" class="hint"></p>
+</form>
+<div id="caRunBox" hidden>
+<strong id="caRunTitle"></strong>
+<textarea id="caRunMsg" placeholder="اكتب الرسالة ثم شغّل الوكيل"></textarea>
+<div class="row"><button id="caRunGo" class="yes" type="button">تشغيل</button><button id="caRunCancel" type="button">إغلاق</button></div>
+</div>
 </section>
 <style>.lg{width:100%;border-collapse:collapse;font-size:14px}.lg td,.lg th{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}.lg td:last-child{overflow-wrap:anywhere}</style>
 <section id="chats">

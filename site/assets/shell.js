@@ -11,7 +11,7 @@
     { id: "chat", icon: "chat", name: "المحادثة", parts: [["chat", "المحادثة", "chat"], ["chats", "المحادثات السابقة", "history"], ["tpls", "القوالب و PDF", "file"]] },
     { id: "build", icon: "code", name: "البناء", parts: [["studio", "الاستوديو", "layout"], ["files", "الملفات", "folder"], ["prev", "المعاينة", "eye"]] },
     { id: "control", icon: "monitor", name: "التحكم", parts: [["screen", "الشاشة", "monitor"], ["browser", "المتصفح", "globe"], ["term", "الطرفية", "terminal"]] },
-    { id: "mind", icon: "cpu", name: "العقل", parts: [["models", "النماذج", "cpu"], ["skills", "المهارات", "book"], ["evo", "سجل التطور", "trend"], ["nmlab", "تطوير النماذج", "database"], ["mind", "خريطة العقل", "share"], ["log", "السجل", "list"]] },
+    { id: "mind", icon: "cpu", name: "العقل", parts: [["models", "النماذج", "cpu"], ["skills", "المهارات", "book"], ["agents", "الوكلاء المخصصة", "share"], ["evo", "سجل التطور", "trend"], ["nmlab", "تطوير النماذج", "database"], ["mind", "خريطة العقل", "share"], ["log", "السجل", "list"]] },
     { id: "me", icon: "user", name: "حسابي", parts: [["acct", "الحساب", "user"], ["dl", "التحميل", "download"], ["settings", "الإعدادات", "sliders"]] },
   ];
   const icon = (n) => (window.WI ? WI(n) : "");

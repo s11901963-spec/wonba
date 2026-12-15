@@ -107,6 +107,12 @@ Mirrors `conversations.ts`'s shape (same `Db`/`Stmt`, same per-`user_id` scoping
   helpers the chat tab already has, `mdToHtml`/`addMsg`-style).
 - Signed-in only (`authSession()`/`lsGet("wonba.session")`, same gate `conversations.js` already uses): an
   anonymous visitor sees a short note instead of the form, same tone as `conversations.ts`'s own 401 message.
+- The site also has a second, independent navigation shell (`site/assets/shell.js`, five groups on a rail,
+  `tests/test_shell.py`) that is not derived from `app.html`'s own `<nav>` — it has its own hardcoded `GROUPS` list
+  mapping a route (`mind/agents`) to a section id (`#agents`) via `show(part)`. The new tab is added there too, as
+  a part of the `"mind"` group (`العقل`, next to `skills`), and `tests/test_shell.py`'s rail-row count (a real,
+  counted assertion, not a guess) is updated from 18 to 19 with the same "+1: ..." comment style the previous entry
+  already used.
 - `caRun(agent, text)`: resolves the current provider (`curProv()`), then calls a **new parameter** on
   `runProvider` — `runProvider(text, p, bubble, { systemPrefix, allowedTools })` — instead of duplicating the whole
   tool loop. `systemPrefix` replaces the normal `sys()` system prompt with the agent's instructions (plus a short,

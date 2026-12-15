@@ -323,3 +323,53 @@ test("skill-acquisition bridge (/api/skills/request, /api/skills/status): real r
   assert.equal(unknown.status, 200, unknown.text);
   assert.equal(unknown.json.status, "pending");
 });
+
+test("custom agents (website): signed-in only, CRUD scoped to one account, tool names are opaque labels not a server-checked catalogue", async () => {
+  // not signed in: a clear refusal, never a silent empty list
+  const anon = await call("GET", "/api/custom_agents");
+  assert.equal(anon.status, 401);
+
+  const email = "agents-owner@example.com";
+  const su = await call("POST", "/api/auth/signup", { body: { email, password: "correct-horse-1" } });
+  assert.equal(su.status, 200, su.text);
+  const auth = { authorization: `Bearer ${su.json.token}` };
+
+  const empty = await call("GET", "/api/custom_agents", { headers: auth });
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.json.agents, []);
+
+  // invalid: no instructions, or a tool name with an uppercase letter (not the lowercase shape the client ever sends)
+  assert.equal((await call("POST", "/api/custom_agents", { body: { name: "a", instructions: "" }, headers: auth })).status, 400);
+  assert.equal((await call("POST", "/api/custom_agents", { body: { name: "a", instructions: "x", tools: ["Read_File"] }, headers: auth })).status, 400);
+
+  const created = await call("POST", "/api/custom_agents", {
+    body: { name: "كاتب الملفات", instructions: "اكتب ملاحظات فقط، ولا تشغّل أي أمر.", tools: ["write_file", "list_files"] },
+    headers: auth,
+  });
+  assert.equal(created.status, 200, created.text);
+  const id = created.json.agent.id;
+  assert.deepEqual(created.json.agent.tools, ["write_file", "list_files"]);
+
+  const list = await call("GET", "/api/custom_agents", { headers: auth });
+  assert.equal(list.json.agents.length, 1);
+  assert.equal(list.json.agents[0].id, id);
+
+  const got = await call("GET", `/api/custom_agents/${id}`, { headers: auth });
+  assert.equal(got.status, 200);
+  assert.equal(got.json.agent.name, "كاتب الملفات");
+
+  const updated = await call("POST", `/api/custom_agents/${id}/update`, { body: { tools: ["write_file"] }, headers: auth });
+  assert.equal(updated.status, 200);
+  assert.deepEqual(updated.json.agent.tools, ["write_file"]);
+  assert.equal(updated.json.agent.name, "كاتب الملفات", "a field left out of the update keeps its old value");
+
+  // a second account never sees or can touch the first account's agent
+  const su2 = await call("POST", "/api/auth/signup", { body: { email: "other-agents@example.com", password: "correct-horse-2" } });
+  const auth2 = { authorization: `Bearer ${su2.json.token}` };
+  assert.equal((await call("GET", "/api/custom_agents", { headers: auth2 })).json.agents.length, 0);
+  assert.equal((await call("GET", `/api/custom_agents/${id}`, { headers: auth2 })).status, 404);
+  assert.equal((await call("POST", `/api/custom_agents/${id}/delete`, { body: {}, headers: auth2 })).status, 404);
+
+  assert.equal((await call("POST", `/api/custom_agents/${id}/delete`, { body: {}, headers: auth })).status, 200);
+  assert.equal((await call("GET", `/api/custom_agents/${id}`, { headers: auth })).status, 404);
+});

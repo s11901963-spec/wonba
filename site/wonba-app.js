@@ -69,7 +69,7 @@ $("#langBtn").onclick = () => { LANG = LANG === "en" ? "ar" : "en"; try { localS
 /* ---------------- tabs ---------------- */
 const wide = () => false;
 const show = t => { if (t === "chat" && wide()) { $("#inp")?.focus(); return; } document.querySelectorAll("nav button").forEach(b => b.classList.toggle("sel", b.dataset.t === t));
-document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); if (t === "chats") chRender(); if (t === "mind") nbOpen(); if (t === "tpls") tpRender(); };
+document.querySelectorAll("main>section").forEach(s => s.classList.toggle("sel", s.id === t)); if (t === "term") fitAll(); if (t === "files") listDir(); if (t === "skills") renderSkills(); if (t === "chats") chRender(); if (t === "mind") nbOpen(); if (t === "tpls") tpRender(); if (t === "agents") caLoad(); };
 $("#tabs").onclick = e => { const t = e.target.closest("button")?.dataset.t; if (t) { show(t); document.body.classList.remove("menu"); } };
 document.addEventListener("click", e => { if (!e.target.closest("nav")) document.body.classList.remove("menu"); });
 document.querySelectorAll("main>section:not(#chat)").forEach(sec => { const b = el("button", "back", "رجوع إلى المحادثة"); b.onclick = () => show("chat"); sec.prepend(b); });
@@ -553,12 +553,18 @@ if (/\[\[TASK\]\]/.test(said || "")) { S.lastMode = "task"; await ensureSkills(t
 return said || (fin === "length" ? "الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
 : fin === "content_filter" ? "رفض النموذج هذا الطلب." : "لم يصل رد من النموذج. جرّب مرة أخرى أو اختر مستوى آخر.");
 }
-async function runProvider(text, p, bubble) {
+// opts.allowedTools (optional): an array/Set of tool names — when given, ONLY these tools are offered to the model
+// AND (the real gate, checked again here whatever the model tries) any tool_call outside this set is refused before
+// T[name] is ever invoked. opts.agentBlock (optional): extra system-prompt text appended after WONBA's own base
+// rules (never replacing them) — used to run a Custom Agent's own instructions. See docs/systems/web-custom-agents.md.
+async function runProvider(text, p, bubble, opts = {}) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
 if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «العقل ← النماذج» (يُحفظ على جهازك فقط)`);
-const toolSpec = TOOLS.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
-const textTools = "\nTo use a tool reply with ONLY one JSON object: {\"tool\": \"<name>\", \"arguments\": {...}}. Tools:\n" + TOOLS.map(t => `- ${t.name}: ${t.description} args ${JSON.stringify(t.inputSchema.properties)}`).join("\n");
-const messages = [{ role: "system", content: sys() + (window.WV ? "\n" + window.WV.GUIDE_SHORT + (window.WV.plan(text).hint ? " " + window.WV.plan(text).hint : "") : "") + (await skillsFor(text)) + CV.note() + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
+const allowed = opts.allowedTools ? new Set(opts.allowedTools) : null;
+const toolList = allowed ? TOOLS.filter(t => allowed.has(t.name)) : TOOLS;
+const toolSpec = toolList.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
+const textTools = "\nTo use a tool reply with ONLY one JSON object: {\"tool\": \"<name>\", \"arguments\": {...}}. Tools:\n" + toolList.map(t => `- ${t.name}: ${t.description} args ${JSON.stringify(t.inputSchema.properties)}`).join("\n");
+const messages = [{ role: "system", content: sys() + (opts.agentBlock || "") + (window.WV ? "\n" + window.WV.GUIDE_SHORT + (window.WV.plan(text).hint ? " " + window.WV.plan(text).hint : "") : "") + (await skillsFor(text)) + CV.note() + (p.noTools ? textTools : "") }, ...S.hist.slice(-12), { role: "user", content: text }];
 const maxSteps = deepWork(text) ? 150 : 40;
 for (let step = 0; step < maxSteps; step++) {
 if (S.halt) throw new Error("أُوقف بالإيقاف الطارئ"); checkLimit(p); bubble.textContent = `… يفكر (${p.kind === "server" ? tierName(tierOf(p)) : plabel(p.kind) + " · " + p.model}) — خطوة ${step + 1}`;
@@ -572,7 +578,10 @@ return stripThink(msg.content) || (fin === "length" ? "الجواب أطول م�
 messages.push(msg.tool_calls?.length ? { role: "assistant", content: msg.content || "", tool_calls: msg.tool_calls } : { role: "assistant", content: msg.content || "" });
 for (const c of calls) { const name = c.function?.name || c.name; let args = c.function?.arguments ?? c.arguments ?? {};
 if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { args = {}; } }
-let out; try { if (!T[name]) throw new Error("أداة غير معروفة " + name); out = { ok: true, result: await T[name](args) }; } catch (e) { out = { ok: false, error: e.message }; }
+let out; try {
+if (allowed && !allowed.has(name)) throw new Error(`أداة "${name}" غير مسموحة لهذا الوكيل المخصص`);
+if (!T[name]) throw new Error("أداة غير معروفة " + name);
+out = { ok: true, result: await T[name](args) }; } catch (e) { out = { ok: false, error: e.message }; }
 const body = JSON.stringify(out).slice(0, 6000); window.WV && WV.note(body);
 messages.push(msg.tool_calls?.length ? { role: "tool", tool_call_id: c.id, content: body } : { role: "user", content: `Result of ${name}: ${body}` }); }
 }
@@ -1299,6 +1308,94 @@ let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catc
 const cb = el("button", ""); cb.id = "linkBtn"; cb.innerHTML = (window.WI ? WI("link") : "") + '<span class="lbl">ربط بجهازي</span>'; cb.title = "شغّل تطبيق WONBA على ويندوز أو لينكس ثم اربطه هنا"; cb.onclick = connectUI; $("header").insertBefore(cb, $("#stop"));
 if (saved) connectEngine(saved).catch(() => {});
 }
+/* ---------------- Custom Agents: a stored name + instructions + an allow-list of the real tools above ----------------
+   Server (server/src/custom_agents.ts) only stores the definition, per signed-in account. The one real place a tool
+   call ever becomes an action is the loop inside runProvider() above: this is where opts.allowedTools is enforced,
+   even if the model tries a tool outside the list. See docs/systems/web-custom-agents.md. */
+const CA = { agents: [], editing: null };
+async function caApi(method, path, body) {
+const api = (window.WONBA_API || "").replace(/\/+$/, ""); if (!api) throw new Error("الخادم غير متصل");
+const tok = (await authSession().catch(() => null))?.access_token || "";
+if (!tok) throw new Error("سجّل الدخول أولاً (من «حسابي») لإنشاء وكلاء مخصصة واستخدامها");
+const r = await fetch(api + path, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: body ? JSON.stringify(body) : undefined });
+const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error?.message || ("HTTP " + r.status)); return j;
+}
+function caToolCatalog() { return TOOLS.map(t => ({ name: t.name, description: t.description })); }
+function caRenderTools(selected) {
+const sel = new Set(selected || []), box = $("#caTools"); box.replaceChildren();
+for (const t of caToolCatalog()) {
+const l = el("label", "ca-chk"); l.dir = "ltr";
+const c = el("input"); c.type = "checkbox"; c.value = t.name; c.checked = sel.has(t.name);
+l.append(c, " " + t.name, el("span", "muted", " — " + (t.description || "").slice(0, 90)));
+box.append(l);
+}
+}
+function caResetForm() {
+CA.editing = null; $("#caName").value = ""; $("#caInstr").value = ""; $("#caSave").textContent = "إنشاء الوكيل";
+$("#caCancelEdit").hidden = true; caRenderTools([]);
+}
+async function caLoad() {
+const out = $("#caOut"), list = $("#caList"), signedIn = !!lsGet("wonba.session");
+$("#caForm").hidden = !signedIn; $("#caSignin").hidden = signedIn;
+if (!signedIn) { list.replaceChildren(); return; }
+out.textContent = "";
+try { const r = await caApi("GET", "/api/custom_agents"); CA.agents = r.agents || []; if (!CA.editing) caRenderTools([]); }
+catch (e) { out.textContent = e.message; return; }
+list.replaceChildren();
+if (!CA.agents.length) { list.append(el("li", "muted", "ما أنشأت أي وكيل مخصص بعد.")); return; }
+for (const a of CA.agents) {
+const li = el("li", ""); li.dir = "auto";
+li.append(el("div", "", `${a.name} — ${a.tools.length} ${a.tools.length === 1 ? "أداة" : "أدوات"}`));
+li.append(el("div", "muted", (a.instructions || "").slice(0, 160)));
+const bar = el("div", "row");
+const run = el("button", "yes", "تشغيل"); run.type = "button"; run.onclick = () => caOpenRun(a);
+const edit = el("button", "", "تعديل"); edit.type = "button"; edit.onclick = () => caEdit(a);
+const del = el("button", "no", "حذف"); del.type = "button"; del.onclick = async () => {
+if (!confirm(`حذف الوكيل «${a.name}»؟`)) return;
+try { await caApi("POST", `/api/custom_agents/${a.id}/delete`, {}); caLoad(); } catch (e) { out.textContent = e.message; }
+};
+bar.append(run, edit, del); li.append(bar); list.append(li);
+}
+}
+function caEdit(a) {
+CA.editing = a.id; $("#caName").value = a.name; $("#caInstr").value = a.instructions;
+$("#caSave").textContent = "حفظ التعديل"; $("#caCancelEdit").hidden = false;
+caRenderTools(a.tools); $("#caName").scrollIntoView({ behavior: "smooth" });
+}
+function caOpenRun(a) {
+const box = $("#caRunBox"); box.hidden = false; box.dataset.agent = a.id;
+$("#caRunTitle").textContent = "تشغيل: " + a.name; $("#caRunMsg").value = "";
+box.scrollIntoView({ behavior: "smooth" });
+}
+async function caRun() {
+const box = $("#caRunBox"), agent = CA.agents.find(x => x.id === box.dataset.agent); if (!agent) return;
+const text = $("#caRunMsg").value.trim(); if (!text) return;
+const prov = curProv(); if (!prov) { say(tr("noModel") + help()); return; }
+document.body.classList.add("started"); show("chat");
+const u = el("div", "m u", `[${agent.name}] ${text}`); addMsg(u);
+const bubble = say("… يفكر"); S.busy = true;
+const block = `\n\nYou are now acting ONLY as the custom agent "${agent.name}". Follow these instructions exactly:\n${agent.instructions}\nYou may use ONLY these tools: ${agent.tools.length ? agent.tools.join(", ") : "(none — answer in words only)"}. Any other tool is refused even if you try it.`;
+try {
+const out = await runProvider(text, prov, bubble, { allowedTools: agent.tools, agentBlock: block });
+bubble.innerHTML = mdToHtml(out); audit("custom_agent_run", agent.name + ": " + text.slice(0, 200));
+} catch (e) { bubble.textContent = e.message; bubble.classList.add("bad"); }
+finally { S.busy = false; }
+}
+$("#caSave").onclick = async () => {
+const name = $("#caName").value.trim(), instructions = $("#caInstr").value.trim();
+const tools = Array.from($("#caTools").querySelectorAll("input:checked")).map(c => c.value);
+const out = $("#caOut");
+if (!name || !instructions) { out.textContent = "اكتب اسم الوكيل وتعليماته."; return; }
+try {
+if (CA.editing) await caApi("POST", `/api/custom_agents/${CA.editing}/update`, { name, instructions, tools });
+else await caApi("POST", "/api/custom_agents", { name, instructions, tools });
+out.textContent = ""; caResetForm(); caLoad();
+} catch (e) { out.textContent = e.message; }
+};
+$("#caCancelEdit").onclick = caResetForm;
+$("#caRunGo").onclick = () => caRun().catch(e => say(e.message, "t bad"));
+$("#caRunCancel").onclick = () => { $("#caRunBox").hidden = true; };
+caResetForm();
 /* ---------------- screen control panel: starts a run on the PC engine and shows every step with its picture ---------------- */
 (() => {
 const sc = { id: "", timer: 0, urls: new Map() };

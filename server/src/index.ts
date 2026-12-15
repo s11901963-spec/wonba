@@ -8,6 +8,7 @@ import type { ChatBody, ChatInput, ChatOutcome, ModelKind, ModelRow, Tier } from
 import { Db, Store } from "./store";
 import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
 import { handleConversations } from "./conversations";
+import { handleCustomAgents } from "./custom_agents";
 import type { Stmt } from "./store";
 import { modelsLab } from "./models-lab";
 import { requestSkill, skillStatus } from "./skills";
@@ -1062,6 +1063,9 @@ export default {
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);
       if (path === "/api/profile" || path === "/api/conversations" || path.startsWith("/api/conversations/")) {
         return await handleConversations(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m), body: () => body(req) });
+      }
+      if (path === "/api/custom_agents" || path.startsWith("/api/custom_agents/")) {
+        return await handleCustomAgents(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m), body: () => body(req) });
       }
       if (path.startsWith("/api/owner/")) return await handleOwner(req, env, path);
       return fail(req, env, 404, "غير موجود.");
