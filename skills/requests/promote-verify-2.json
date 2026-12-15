@@ -1,0 +1,237 @@
+{
+  "request": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات",
+  "capability": "payments",
+  "source": {
+    "repo": "Mindrally/skills",
+    "path": "stripe",
+    "ref": ""
+  },
+  "steps": [
+    {
+      "step": "identify",
+      "ok": true,
+      "at": 1797314408.5344625,
+      "capability": "payments",
+      "title": "الاشتراكات والدفع",
+      "request": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات"
+    },
+    {
+      "step": "inspect",
+      "ok": true,
+      "at": 1797314408.534479,
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "files": [
+        "SKILL.md"
+      ],
+      "url": "https://github.com/Mindrally/skills/tree/7682ca77710e0971eab4e0ae5dddfa281aea0ba5/stripe",
+      "transport": "rest",
+      "frontmatter": {
+        "name": "stripe",
+        "description": "Stripe payment integration guidelines for TypeScript, React, Next.js with secure payment processing and subscription management",
+        "metadata": ""
+      }
+    },
+    {
+      "step": "evaluate",
+      "ok": true,
+      "at": 1797314408.5352986,
+      "stars": 330,
+      "last_push": "2026-10-08T23:38:39Z",
+      "age_days": 67,
+      "archived": false,
+      "fork": false,
+      "repo_size_kb": 932,
+      "license": "Apache-2.0",
+      "license_source": "repository",
+      "license_file": "",
+      "files": 1,
+      "bytes": 6454,
+      "has_scripts": false,
+      "risk": "low",
+      "requirements": [],
+      "transport": "rest",
+      "verdict": "good",
+      "reasons": [],
+      "findings": []
+    },
+    {
+      "step": "acquire",
+      "ok": true,
+      "at": 1797314408.572628,
+      "name": "stripe",
+      "path": "/tmp/wonba-skill-ci-7qqb4wdo/data/skills/stripe",
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5"
+    },
+    {
+      "step": "integrate",
+      "ok": true,
+      "at": 1797314408.5726318,
+      "adaptation": {
+        "adapted": false,
+        "total": 0,
+        "files": {},
+        "kept_verbatim": [],
+        "remaining": []
+      },
+      "triggers": [
+        "stripe",
+        "اشتراكات",
+        "اشتراك شهري",
+        "الدفع",
+        "مدفوعات",
+        "subscription",
+        "subscriptions",
+        "payments",
+        "billing",
+        "checkout"
+      ],
+      "notice": "NOTICE.md"
+    },
+    {
+      "step": "test",
+      "ok": true,
+      "at": 1797314408.572635,
+      "checks": [
+        {
+          "check": "format",
+          "ok": true,
+          "problems": [],
+          "warnings": [],
+          "dependencies": {
+            "missing_skills": [],
+            "missing_python": [],
+            "missing_tools": [],
+            "version_conflicts": [],
+            "cycle": []
+          }
+        },
+        {
+          "check": "context",
+          "ok": true,
+          "task": "اشتراك شهري",
+          "in_context": true,
+          "context_chars": 2517
+        },
+        {
+          "check": "functional",
+          "ok": true,
+          "task": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات",
+          "task_id": "skillcheck-bea814ee",
+          "task_status": "completed",
+          "in_context": true,
+          "model": "stand-in",
+          "answer_excerpt": "[stand-in model, not a language model] The instructions of skill 'stripe' were present in the context of this task (6789 characters of system text).",
+          "expect": [],
+          "missing": [],
+          "note": "stand-in model: proves the skill reached the model through the agent and the task finished; it does not judge answer quality"
+        }
+      ]
+    },
+    {
+      "step": "register",
+      "ok": true,
+      "at": 1797314408.5726552,
+      "status": "active",
+      "registry": true
+    },
+    {
+      "step": "monitor",
+      "ok": true,
+      "at": 1797314408.5729036,
+      "baseline_commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "note": "the monitor compares this commit with upstream"
+    }
+  ],
+  "ok": true,
+  "started": 1797314408.5337095,
+  "run_id": "c2a2474e9ee7",
+  "name": "stripe",
+  "status": "acquired",
+  "result": {
+    "ok": true,
+    "name": "stripe",
+    "path": "/tmp/wonba-skill-ci-7qqb4wdo/data/skills/stripe",
+    "commit_sha": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+    "version": "7682ca7",
+    "risk": "low",
+    "license": "Apache-2.0",
+    "files": 1,
+    "structural_test": {
+      "ok": true,
+      "problems": [],
+      "referenced": []
+    },
+    "updated": false,
+    "previous_version_kept": "",
+    "adaptation": {
+      "adapted": false,
+      "total": 0,
+      "files": {},
+      "kept_verbatim": [],
+      "remaining": []
+    },
+    "triggers": [
+      "stripe",
+      "اشتراكات",
+      "اشتراك شهري",
+      "الدفع",
+      "مدفوعات",
+      "subscription",
+      "subscriptions",
+      "payments",
+      "billing",
+      "checkout"
+    ],
+    "verification": {
+      "ok": true,
+      "name": "stripe",
+      "status": "active",
+      "reason": "",
+      "checks": [
+        {
+          "check": "format",
+          "ok": true,
+          "problems": [],
+          "warnings": [],
+          "dependencies": {
+            "missing_skills": [],
+            "missing_python": [],
+            "missing_tools": [],
+            "version_conflicts": [],
+            "cycle": []
+          }
+        },
+        {
+          "check": "context",
+          "ok": true,
+          "task": "اشتراك شهري",
+          "in_context": true,
+          "context_chars": 2517
+        },
+        {
+          "check": "functional",
+          "ok": true,
+          "task": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات",
+          "task_id": "skillcheck-bea814ee",
+          "task_status": "completed",
+          "in_context": true,
+          "model": "stand-in",
+          "answer_excerpt": "[stand-in model, not a language model] The instructions of skill 'stripe' were present in the context of this task (6789 characters of system text).",
+          "expect": [],
+          "missing": [],
+          "note": "stand-in model: proves the skill reached the model through the agent and the task finished; it does not judge answer quality"
+        }
+      ]
+    },
+    "status": "active"
+  },
+  "request_id": "promote-verify-2",
+  "run_url": "https://github.com/s11901963-spec/wonba/actions/runs/49475484681",
+  "finished": 1797314408.5729191,
+  "promote": true,
+  "skill_dir": "/tmp/wonba-skill-ci-7qqb4wdo/data/skills/stripe",
+  "skill_name": "stripe",
+  "promoted": true,
+  "builtin_path": "wonba/skills/builtin/stripe",
+  "builtin_commit": "437ac921bc01900fd137c5900673c0cc23dde5b5"
+}
