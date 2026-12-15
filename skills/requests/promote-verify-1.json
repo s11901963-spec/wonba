@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "request_id": "promote-verify-1",
+  "request": "أحتاج مهارة لتحليل البيانات وعمل رسم بياني من ملف csv",
+  "status": "already_covered",
+  "message": "الطلب مغطى بمهارة مفعّلة حالياً، لا حاجة لمهارة جديدة.",
+  "capabilities": [
+    {
+      "id": "data-analysis",
+      "title": "تحليل البيانات",
+      "category": "data",
+      "triggers": [
+        "تحليل البيانات",
+        "حلل البيانات",
+        "data analysis",
+        "csv",
+        "رسم بياني",
+        "chart"
+      ],
+      "search": [
+        "data",
+        "analysis"
+      ]
+    }
+  ],
+  "covered": {
+    "data-analysis": [
+      "pdf-documents"
+    ]
+  },
+  "run_url": "https://github.com/s11901963-spec/wonba/actions/runs/49475382539",
+  "finished": 1797314352.7840204,
+  "promote": false
+}
