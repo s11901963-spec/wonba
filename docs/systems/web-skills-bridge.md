@@ -268,3 +268,66 @@ never overwritten), and the skip path (`promote: false`) all behaved as designed
   records `"conflict": true` in the status file instead of overwriting; if pushing to `main` keeps losing a race
   with other pushes for 5 attempts, it gives up and records the real error, rather than retrying forever or
   forcing the push.
+
+## 7. Need-driven automatic growth (not a fixed quota)
+
+A user explicitly rejected a fixed-rate design (e.g. "100 skills an hour") during this work: a quota invites
+duplicate or low-quality skills and burns CI for its own sake. What was asked for instead, and what is built: a
+periodic scan that only acts on *real, already-recorded* unmet need, with no invented demand signal and no quota
+to hit.
+
+### The real signal used, and why no new one was built
+
+This bridge already writes one honest status record per real request to `shots/skills/requests/<id>.json`
+(section 2). Some of those genuinely ended without a usable skill: `no_candidate` (nothing found on GitHub),
+`no_installable_candidate` (found something, but it failed vetting/was already installed), `failed` or `error`
+(the pipeline or the script itself broke). That set *is* the real signal of unmet need this product already
+has — no other structured record of "a user asked for something WONBA could not do" exists yet anywhere in this
+codebase (checked: `wonba/skills/evidence.py`'s tables are per-skill test/incident history, not per-request; the
+desktop agent's own `growth.auto_grow` keeps only `skills_growth_declined`, which is "a human said no", a
+different thing). Building a second, independent "what do users actually need" signal (for example, parsing the
+web chat's own conversation logs for capability-shaped requests that never reached this bridge at all) was
+deliberately left undone here: it would duplicate `wonba/skills/capabilities.py`/`growth.py`'s own matching logic
+in a new place, and this task asked to connect what already exists, not design a new intake pipeline.
+
+### `.github/workflows/skill-growth-daily.yml`
+
+- **Schedule:** `cron: "23 */6 * * *"` — every 6 hours, not hourly, to respect GitHub Actions' and the GitHub
+  API's limits, plus `workflow_dispatch` for testing by hand.
+- **`scripts/skill_growth_scan.py`:** reads every record under `skills/requests/` on the `shots` branch (`git
+  fetch`+`git show`, no branch switch, so it never disturbs the `main` checkout other steps need) and keeps only
+  those whose `status` is `no_candidate`, `no_installable_candidate`, `failed` or `error`, and that were not
+  already retried by an earlier scan (`growth_retried: true`, written back after each attempt so the same dead
+  end is not retried forever). At most **8 per run** (the 5-10 range asked for). For each one, it calls
+  `skill_acquire_ci.run()` and `skill_promote.promote()` directly (imported as functions — the exact same real
+  engine calls and the exact same promotion-to-`main` logic as a single live request, not a reimplementation).
+- **What it records, honestly, every run (`skills/growth-log/<run id>.json` on `shots`):**
+  `backlog_scanned` (how many request records exist in total), `unmet_need_found` (how many of those are real,
+  not-yet-retried failures — often 0, which this document and the workflow's own comments call a healthy, normal
+  result, not a problem), `retried_this_run` (capped at 8), `promoted_this_run` (skills that really passed and
+  landed on `main` this run), and one result line per retried request (previous status, new status, whether it
+  was promoted, under which path, and the real error when it was not). No number here is a target or a quota; a
+  run that finds and retries nothing writes a log saying exactly that.
+
+### What was actually tested
+
+- `skill_growth_scan.backlog()` was run for real against this repository's real `shots` branch: it correctly read
+  back all 3 real request records written by the earlier tests in this document (`manual-verify-1`,
+  `promote-verify-1`, `promote-verify-2`), found 0 in the retriable set (all three already ended in `acquired` or
+  `already_covered`), which is the expected, healthy outcome stated above — there is nothing manufactured about
+  this number.
+- The scan/retry/log-writing logic itself was exercised with the real `backlog()` function monkey-patched to a
+  synthetic backlog of four fake records (two retriable-and-new, one `already_covered`, one already
+  `growth_retried`) and `acquire_run`/`promote` stubbed to deterministic fakes: confirms the filtering (only the
+  2 real candidates were retried, in the stated order, capped correctly), the summary counts, and that the
+  updated per-request records (`growth_retried: true`, `growth_retry_outcome`) are written for exactly the retried
+  ones.
+- `scripts/skill_promote.py` (the extracted, shared promotion module used by both this scan and the single-request
+  workflow) was re-tested the same way section 4b describes for the inline version it replaced (success, name
+  collision, skip paths against a throwaway local git remote) after the extraction, to confirm nothing changed in
+  the refactor.
+- **Not run in this session:** the scheduled workflow itself end to end against a genuinely retriable real
+  backlog entry (today's real backlog has none to retry — itself the expected, healthy case). If a future request
+  genuinely ends in `no_candidate`/`failed`, the next scheduled run (or a manual `workflow_dispatch` of
+  `skill-growth-daily.yml`) will be the first real test of that path; nothing here should be read as having
+  confirmed that one specific branch beyond the synthetic test above.
