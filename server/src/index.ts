@@ -13,6 +13,7 @@ import { handleAgentRuns } from "./agent_runs";
 import type { Stmt } from "./store";
 import { modelsLab } from "./models-lab";
 import { requestSkill, skillStatus, builtinSkills } from "./skills";
+import { requestGpuTraining } from "./gpu-train";
 
 interface Raw {
   STORE: DurableObjectNamespace<Store>;
@@ -1022,7 +1023,7 @@ async function handleOwner(req: Request, env: Env, path: string): Promise<Respon
   }
 }
 
-const POST_ONLY = new Set(["/api/chat", "/api/ping", "/api/models/check", "/api/pages", "/api/skills/request"]);
+const POST_ONLY = new Set(["/api/chat", "/api/ping", "/api/models/check", "/api/pages", "/api/skills/request", "/api/models/gpu_train"]);
 
 export default {
   async fetch(req: Request, raw: Raw): Promise<Response> {
@@ -1060,6 +1061,14 @@ export default {
       if (path === "/api/skills/request" && req.method === "POST") { const out = await requestSkill(await body(req), env); return reply(req, env, out.status, out.body); }
       if (path === "/api/skills/status" && req.method === "GET") { const out = await skillStatus(url.searchParams.get("id") || ""); return reply(req, env, out.status, out.body); }
       if (path === "/api/skills/list" && req.method === "GET") { const out = await builtinSkills(); return reply(req, env, out.status, out.body); }
+      if (path === "/api/models/gpu_train" && req.method === "POST") {
+        // owner-only: a real, paid GPU training run (or a free cost estimate with dry_run) — see gpu-train.ts
+        const caller = await identify(req, env);
+        const owner = caller.kind === "owner" || (caller.kind === "user" && (await ownerAccount(env, caller.email)));
+        if (!owner) return fail(req, env, 403, "هذا القسم لمالك WONBA فقط.");
+        const out = await requestGpuTraining(await body(req), env);
+        return reply(req, env, out.status, out.body);
+      }
       if (path === "/api/pages" && req.method === "POST") return await publishPage(req, env);
       if (url.pathname.startsWith("/p/")) return await servePage(env, url.pathname.slice(3));
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);

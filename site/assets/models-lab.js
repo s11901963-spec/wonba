@@ -6,7 +6,9 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const ls = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
-  const API = (window.WONBA_API || "").replace(/\/+$/, "") + "/api/models/lab";
+  const BASE = (window.WONBA_API || "").replace(/\/+$/, "");
+  const API = BASE + "/api/models/lab";
+  const GPU_API = BASE + "/api/models/gpu_train";
   const h = (tag, attrs, ...kids) => {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) e.setAttribute(k, v === true ? "" : v);
@@ -90,6 +92,40 @@
         v.run ? h("p", { class: "note" }, h("a", { href: v.run.url, target: "_blank", rel: "noopener" }, "سجل التشغيل على GitHub")) : null));
   }
 
+  function gpuTrainCard() {
+    const modelInput = h("input", { type: "text", id: "gpuModel", placeholder: "Qwen/Qwen2.5-7B-Instruct", style: "width:100%;max-width:360px" });
+    const taskInput = h("input", { type: "text", id: "gpuTask", placeholder: "tool-choice", style: "width:160px" });
+    const budgetInput = h("input", { type: "number", id: "gpuBudget", value: "60", min: "5", max: "240", style: "width:90px" });
+    const dryRun = h("input", { type: "checkbox", id: "gpuDryRun", checked: true });
+    const result = h("p", { class: "note", id: "gpuResult" }, "لا يُنشئ أي شيء مالاً إلا بعد إلغاء وضع «تقدير التكلفة فقط» عمداً.");
+    const btn = h("button", { type: "button", id: "gpuGo" }, "ابدأ");
+    btn.addEventListener("click", async () => {
+      const key = ls("wonba.ownerKey"), tok = ls("wonba.session");
+      const model = modelInput.value.trim();
+      if (!model) { result.textContent = "اكتب معرّف نموذج أولاً."; return; }
+      btn.disabled = true;
+      result.textContent = "جارٍ الإرسال…";
+      try {
+        const r = await fetch(GPU_API, {
+          method: "POST",
+          headers: { "content-type": "application/json", ...(key ? { "x-owner-key": key } : {}), ...(tok ? { Authorization: "Bearer " + tok } : {}) },
+          body: JSON.stringify({ model, task: taskInput.value.trim() || "tool-choice", budget_minutes: Number(budgetInput.value) || 60, dry_run: !!dryRun.checked }),
+        });
+        const j = await r.json().catch(() => ({}));
+        result.textContent = r.ok ? (j.note || "تم الإرسال.") : ((j.error && j.error.message) || ("HTTP " + r.status));
+      } catch (e) {
+        result.textContent = "تعذّر الوصول إلى خادم WONBA: " + String((e && e.message) || e);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    return card("ابدأ تدريباً حقيقياً على معالج رسومي سحابي", "يستأجر معالجاً رسومياً حقيقياً (RunPod) عبر GitHub Actions لتدريب نموذج أكبر من حدود أجهزة CI المجانية (انظر docs/systems/gpu-training-bridge.md). فعّل «تقدير التكلفة فقط» دائماً أولاً: لا يُنشئ معالجاً ولا ينفق مالاً، ويُظهر التكلفة المتوقعة فقط.",
+      h("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center" },
+        h("label", {}, "النموذج: ", modelInput), h("label", {}, "المهمة: ", taskInput), h("label", {}, "حد الدقائق: ", budgetInput),
+        h("label", {}, dryRun, " تقدير التكلفة فقط (لا تدريب حقيقي)"), btn),
+      result);
+  }
+
   function kindBox(title, tag, what, items, line) {
     return h("div", { class: "kind" }, h("h3", {}, title), h("span", { class: "tag" }, tag), h("p", { class: "note" }, what),
       items.length ? h("ul", {}, items.map(line)) : empty("لا توجد سجلات لهذا النوع بعد."));
@@ -110,6 +146,8 @@
       h("div", { class: "card kpi" }, h("b", {}, count("awaiting-approval")), h("span", {}, "ينتظر موافقتك")),
       h("div", { class: "card kpi" }, h("b", {}, count("rejected") + count("failed")), h("span", {}, "مرفوض أو فاشل")),
       h("div", { class: "card kpi" }, h("b", {}, incidents.length), h("span", {}, "حادثة مسجّلة"))));
+
+    body.append(gpuTrainCard());
 
     const levels = Object.entries(d.active || {});
     body.append(card("النموذج العامل الآن", "النموذج الأول المفعّل لكل مستوى في الخادم. لا يتغير بالتدريب إلا بعد موافقتك.",

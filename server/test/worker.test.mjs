@@ -324,6 +324,31 @@ test("skill-acquisition bridge (/api/skills/request, /api/skills/status): real r
   assert.equal(unknown.json.status, "pending");
 });
 
+test("GPU training bridge (/api/models/gpu_train): owner only, validates input, honest about what is not configured", async () => {
+  // never reachable without the owner (this real, paid, cloud-GPU action must never be anonymous or any signed-in user)
+  const anon = await call("POST", "/api/models/gpu_train", { body: { model: "Qwen/Qwen2.5-7B-Instruct" } });
+  assert.equal(anon.status, 403);
+  const email = "gpu-owner@example.com";
+  const su = await call("POST", "/api/auth/signup", { body: { email, password: "correct-horse-1" } });
+  assert.equal(su.status, 200, su.text);
+  const notOwner = await call("POST", "/api/models/gpu_train", { headers: { authorization: `Bearer ${su.json.token}` }, body: { model: "Qwen/Qwen2.5-7B-Instruct" } });
+  assert.equal(notOwner.status, 403, "a signed-in account that is not the owner is refused, same as /api/models/lab");
+
+  const owner = { "x-owner-key": OWNER };
+  const noModel = await call("POST", "/api/models/gpu_train", { headers: owner, body: {} });
+  assert.equal(noModel.status, 400);
+  const badModel = await call("POST", "/api/models/gpu_train", { headers: owner, body: { model: "not a valid id!" } });
+  assert.equal(badModel.status, 400);
+  const badBudget = await call("POST", "/api/models/gpu_train", { headers: owner, body: { model: "Qwen/Qwen2.5-7B-Instruct", budget_minutes: 10000 } });
+  assert.equal(badBudget.status, 400);
+  // the bridge to the real engine (GitHub Actions + RunPod) needs a GH_DISPATCH_TOKEN secret this test run has none of;
+  // it must say so plainly rather than pretend to queue a real, paid GPU run it cannot start
+  const noSecret = await call("POST", "/api/models/gpu_train", { headers: owner, body: { model: "Qwen/Qwen2.5-7B-Instruct" } });
+  assert.equal(noSecret.status, 503, noSecret.text);
+  assert.match(noSecret.json.error.message, /GH_DISPATCH_TOKEN/);
+  assert.match(noSecret.json.error.message, /RUNPOD_API_KEY/);
+});
+
 test("custom agents (website): signed-in only, CRUD scoped to one account, tool names are opaque labels not a server-checked catalogue", async () => {
   // not signed in: a clear refusal, never a silent empty list
   const anon = await call("GET", "/api/custom_agents");
