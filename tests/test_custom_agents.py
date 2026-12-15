@@ -52,7 +52,7 @@ class CustomAgentsTests(unittest.TestCase):
     def test_create_rejects_unknown_tool_and_empty_fields(self):
         r = self.app.custom_agents.create("x", "do things", ["this_tool_does_not_exist"])
         self.assertFalse(r["ok"])
-        self.assertIn("unknown tool", r["error"])
+        self.assertIn("أداة غير معروفة", r["error"])
         self.assertFalse(self.app.custom_agents.create("", "do things", ["fs_write"])["ok"])
         self.assertFalse(self.app.custom_agents.create("x", "", ["fs_write"])["ok"])
         self.assertFalse(self.app.custom_agents.create("x", "do things", [])["ok"])

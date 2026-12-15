@@ -70,7 +70,7 @@ class PMTests(unittest.TestCase):
         evs = {e["stage"]: e for e in self.pm.events(r["project_id"], tid) if e["outcome"] in ("done", "skipped", "failed")}
         self.assertEqual(evs["PLAN"]["outcome"], "skipped")
         self.assertEqual(evs["FIX"]["outcome"], "skipped")
-        self.assertIn("tests passed", evs["FIX"]["message"])
+        self.assertIn("الاختبارات ناجحة", evs["FIX"]["message"])
         self.assertTrue(Path(t["result"]["saved_to"]).is_file())
         # report
         rep = json.loads(json.dumps(self.pm.report(r["project_id"])))
