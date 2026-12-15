@@ -9,6 +9,7 @@ import { Db, Store } from "./store";
 import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
 import { handleConversations } from "./conversations";
 import { handleCustomAgents } from "./custom_agents";
+import { handleAgentRuns } from "./agent_runs";
 import type { Stmt } from "./store";
 import { modelsLab } from "./models-lab";
 import { requestSkill, skillStatus, builtinSkills } from "./skills";
@@ -1064,6 +1065,12 @@ export default {
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);
       if (path === "/api/profile" || path === "/api/conversations" || path.startsWith("/api/conversations/")) {
         return await handleConversations(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m), body: () => body(req) });
+      }
+      if (path === "/api/custom_agents/runs" || path.startsWith("/api/custom_agents/runs/")) {
+        // /tool and /finish are called by the GitHub Actions runner with no session (authenticated by the run's
+        // own token, checked inside handleAgentRuns before caller.kind is ever looked at); every other route here
+        // needs the visitor's own session, same as identify() already provides for custom_agents.ts.
+        return await handleAgentRuns(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m), body: () => body(req) }, env);
       }
       if (path === "/api/custom_agents" || path.startsWith("/api/custom_agents/")) {
         return await handleCustomAgents(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m), body: () => body(req) });

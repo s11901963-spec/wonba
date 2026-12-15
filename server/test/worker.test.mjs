@@ -374,6 +374,91 @@ test("custom agents (website): signed-in only, CRUD scoped to one account, tool 
   assert.equal((await call("GET", `/api/custom_agents/${id}`, { headers: auth })).status, 404);
 });
 
+test("background Custom Agent runs: eligibility is enforced, GH_DISPATCH_TOKEN is not configured here so a run is created but marked dispatch_failed (never a silent fake 'queued'), and a tool outside the allow-list is refused even through this path", async () => {
+  const email = "bg-agents-owner@example.com";
+  const su = await call("POST", "/api/auth/signup", { body: { email, password: "correct-horse-3" } });
+  assert.equal(su.status, 200, su.text);
+  const auth = { authorization: `Bearer ${su.json.token}` };
+
+  // an agent with a machine-only tool (run_command) is never eligible for background mode
+  const localAgent = await call("POST", "/api/custom_agents", {
+    body: { name: "محلي", instructions: "x", tools: ["run_command", "write_file"] }, headers: auth,
+  });
+  assert.equal(localAgent.status, 200, localAgent.text);
+  const notEligible = await call("POST", "/api/custom_agents/runs", {
+    body: { agent_id: localAgent.json.agent.id, task: "جرّب شيئاً" }, headers: auth,
+  });
+  assert.equal(notEligible.status, 400);
+  assert.match(notEligible.json.error.message, /run_command/);
+
+  // an agent whose whole allow-list is background-eligible: the run is created for real
+  const cloudAgent = await call("POST", "/api/custom_agents", {
+    body: { name: "كاتب سحابي", instructions: "اكتب ملاحظة في ملف.", tools: ["write_file", "read_file", "list_files"] },
+    headers: auth,
+  });
+  assert.equal(cloudAgent.status, 200, cloudAgent.text);
+  const started = await call("POST", "/api/custom_agents/runs", {
+    body: { agent_id: cloudAgent.json.agent.id, task: "اكتب ملاحظة" }, headers: auth,
+  });
+  assert.equal(started.status, 200, started.text);
+  const runId = started.json.run_id;
+  assert.ok(runId);
+  // this test server has no GH_DISPATCH_TOKEN configured (same as the skills-bridge test above): the row is still
+  // created (inspectable), but honestly marked dispatch_failed, never a fake "queued"
+  assert.equal(started.json.status, "dispatch_failed");
+  assert.match(started.json.note, /GH_DISPATCH_TOKEN/);
+
+  const got = await call("GET", `/api/custom_agents/runs/${runId}`, { headers: auth });
+  assert.equal(got.status, 200);
+  assert.equal(got.json.run.status, "dispatch_failed");
+  assert.deepEqual(got.json.run.tools, ["write_file", "read_file", "list_files"]);
+
+  // a second account never sees this run
+  const su2 = await call("POST", "/api/auth/signup", { body: { email: "other-bg-agents@example.com", password: "correct-horse-4" } });
+  const auth2 = { authorization: `Bearer ${su2.json.token}` };
+  assert.equal((await call("GET", `/api/custom_agents/runs/${runId}`, { headers: auth2 })).status, 404);
+
+  // the real enforcement point for this whole path: a run-scoped token is needed, and even with a *valid* token,
+  // a tool outside this run's own allow-list snapshot (run_command was never in it) is refused, never executed —
+  // this is the server-side re-implementation of the exact check runProvider() does client-side for a live tab.
+  const noToken = await call("POST", `/api/custom_agents/runs/${runId}/tool`, { body: { token: "wrong", name: "write_file", args: {} } });
+  assert.equal(noToken.status, 403);
+
+  // the real token is never returned to the signed-in user's own browser by design (see
+  // docs/systems/web-persistent-agent-runs.md) — only the project owner can see it, the one diagnostic exception,
+  // which is also the only way this test can reach the /tool route the way the real Actions runner would.
+  const owner = { "x-owner-key": OWNER };
+  const diag = await call("GET", `/api/custom_agents/runs/${runId}`, { headers: owner });
+  assert.equal(diag.status, 200);
+  const token = diag.json.run.token;
+  assert.ok(token);
+
+  // with the real token: a tool outside this run's own allow-list snapshot (run_command was never offered to this
+  // agent) is refused and never executed — this is the real, server-side re-implementation of the exact check
+  // runProvider() already does client-side for a live tab, now proven for the background path too.
+  const refused = await call("POST", `/api/custom_agents/runs/${runId}/tool`, { body: { token, name: "run_command", args: { command: "ls" } } });
+  assert.equal(refused.status, 200);
+  assert.equal(refused.json.ok, false);
+  assert.match(refused.json.error, /not allowed/);
+
+  // a tool that IS in this run's allow-list is actually executed, for real, against this run's own cloud workspace
+  const wrote = await call("POST", `/api/custom_agents/runs/${runId}/tool`, { body: { token, name: "write_file", args: { path: "note.txt", content: "hi" } } });
+  assert.equal(wrote.status, 200);
+  assert.equal(wrote.json.ok, true);
+  const read = await call("POST", `/api/custom_agents/runs/${runId}/tool`, { body: { token, name: "read_file", args: { path: "note.txt" } } });
+  assert.equal(read.status, 200);
+  assert.equal(read.json.result, "hi");
+
+  // finishing the run: status transitions for real, and a second /finish on an already-finished run is refused
+  const finished = await call("POST", `/api/custom_agents/runs/${runId}/finish`, { body: { token, status: "done", result: "تمت الملاحظة" } });
+  assert.equal(finished.status, 200);
+  const afterFinish = await call("GET", `/api/custom_agents/runs/${runId}`, { headers: auth });
+  assert.equal(afterFinish.json.run.status, "done");
+  assert.equal(afterFinish.json.run.result, "تمت الملاحظة");
+  assert.equal((await call("POST", `/api/custom_agents/runs/${runId}/finish`, { body: { token, status: "done", result: "x" } })).status, 409);
+  assert.equal((await call("POST", `/api/custom_agents/runs/${runId}/tool`, { body: { token, name: "write_file", args: { path: "a", content: "b" } } })).status, 409);
+});
+
 test("real skill list (/api/skills/list): the actual wonba/skills/builtin folders on GitHub, not a simulated list", async () => {
   // this route makes a real, live call to api.github.com (no secret needed, unlike skill-acquisition): it is skipped
   // here, not faked, when that is not reachable from this test run (e.g. this sandbox's outbound network rules, or a

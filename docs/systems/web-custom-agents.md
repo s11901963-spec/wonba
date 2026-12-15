@@ -146,3 +146,11 @@ unreachable from this sandbox (network denied) and are not claimed to work merel
 (`(skipped: GitHub was not reachable from this test run: 502)`) instead of asserting a result either way; the code
 path itself (request shape, caching, filtering to `type === "dir"`) was exercised against the real GitHub API
 directly from a plain `curl` in this sandbox (200, real directory listing), just not through `wrangler dev`.
+
+## 5. Update: background ("persistent") runs
+
+Section 2 above said "No `budget_level`/`hours`: ... no multi-hour background scheduler exists on the client (the
+tab would have to stay open)". That gap (the exact complaint that closing the tab kills an in-progress Custom
+Agent run) is now closed for the subset of agents whose tools make this honest — see
+`docs/systems/web-persistent-agent-runs.md` for the full design, the precise tool-eligibility boundary, and what
+was verified. Nothing above this section was changed by that work.

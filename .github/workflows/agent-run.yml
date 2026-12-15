@@ -1,0 +1,32 @@
+# The execution side of background ("persistent") Custom Agent runs — see
+# docs/systems/web-persistent-agent-runs.md. Unlike skill-acquire.yml, this workflow writes nothing to this
+# repository at all: every real effect of a background run (its log, its small per-run cloud workspace, its final
+# result) is written straight to the Worker's own Durable Object through scripts/agent_run_ci.py's calls back to
+# the deployed server — this job only drives the step loop (which model message to send next, which tool call to
+# make next) for as long as it needs to, which a single Worker request cannot do. The run's own token (not a
+# project secret: a per-run, random capability string the Worker generated when the run was created) is passed in
+# through client_payload and never echoed to the job log.
+name: agent-run
+on:
+  repository_dispatch:
+    types: [agent-run]
+permissions:
+  contents: read
+concurrency: { group: "agent-run-${{ github.event.client_payload.run_id }}", cancel-in-progress: false }
+env: { PYTHONUTF8: "1" }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Drive the agent's step loop (model calls + cloud-eligible tool calls only; see the plan doc)
+        env:
+          RUN_ID: ${{ github.event.client_payload.run_id }}
+          RUN_TOKEN: ${{ github.event.client_payload.token }}
+          RUN_TASK: ${{ github.event.client_payload.task }}
+          RUN_INSTRUCTIONS: ${{ github.event.client_payload.instructions }}
+          RUN_TOOLS: ${{ toJson(github.event.client_payload.tools) }}
+        run: python scripts/agent_run_ci.py

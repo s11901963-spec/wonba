@@ -25,6 +25,7 @@ import m20 from "../migrations/0020_page_files.sql";
 import m21 from "../migrations/0021_guard.sql";
 import mConversations from "../migrations/0022_conversations.sql";
 import mCustomAgents from "../migrations/0023_custom_agents.sql";
+import mAgentRuns from "../migrations/0024_agent_runs.sql";
 
 export type Param = string | number | null;
 type Mode = "first" | "all" | "run";
@@ -34,6 +35,7 @@ const MIGRATIONS: ReadonlyArray<readonly [string, string]> = [
   ["0001_init", m1], ["0002_levels", m2], ["0003_google_backups", m3], ["0004_free_flash_backup", m4], ["0005_flash_lite_free", m5], ["0006_pages", m6], ["0007_presence", m7], ["0008_ai_usage", m8], ["0009_model_health", m9], ["0010_openrouter_free", m10], ["0011_openrouter_fast_free", m11], ["0012_openrouter_kimi", m12], ["0013_backup_providers", m13], ["0014_more_providers", m14],  ["0015_groq_models", m15],  ["0016_groq_real_models", m16],  ["0017_nvidia_real_models", m17],  ["0018_nvidia_priority", m18],  ["0019_max_speed_first", m19],  ["0020_page_files", m20],  ["0021_guard", m21],
   ["0022_conversations", mConversations],
   ["0023_custom_agents", mCustomAgents],
+  ["0024_agent_runs", mAgentRuns],
 ];
 
 export function statements(text: string): string[] {

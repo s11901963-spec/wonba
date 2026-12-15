@@ -289,7 +289,7 @@ if ((m = t.match(new RegExp(`(?:${A}فتح|open)\\s+["']?([^"']+)["']?`, "i"))))
 if (/معلومات (?:الجهاز|النظام)|system info/i.test(t)) return { act: "info" };
 return null;
 }
-const HELP_AR = "أوامر تعمل بدون نموذج وبدون إنترنت:\n/run <أمر> — تشغيل أمر حقيقي\n/ls [مجلد] · /cat <ملف> · /write <ملف> <نص> · /mkdir <مجلد> · /rm <ملف>\n/open <ملف أو رابط> · /site <اسم> · /check <مجلد> · /info · /undo · /stop\n/skill <وصف الحاجة> — يطلب من محرك المهارات الحقيقي (GitHub Actions) إضافة مهارة جديدة؛ النتيجة تأخذ دقائق لا ثوانٍ\n/skillstatus <المعرّف> — يتابع نتيجة طلب سابق\n/skills — يعرض قائمة المهارات الحقيقية المضمّنة في WONBA الآن\nأو اكتب بالعربي: «أنشئ ملف a.txt فيه مرحبا»، «أنشئ موقع باسم shop»، «اعرض الملفات»، «شغل الأمر dir».";
+const HELP_AR = "أوامر تعمل بدون نموذج وبدون إنترنت:\n/run <أمر> — تشغيل أمر حقيقي\n/ls [مجلد] · /cat <ملف> · /write <ملف> <نص> · /mkdir <مجلد> · /rm <ملف>\n/open <ملف أو رابط> · /site <اسم> · /check <مجلد> · /info · /undo · /stop\n/skill <وصف الحاجة> — يطلب من محرك المهارات الحقيقي (GitHub Actions) إضافة مهارة جديدة؛ النتيجة تأخذ دقائق لا ثوانٍ\n/skillstatus <المعرّف> — يتابع نتيجة طلب سابق\n/skills — يعرض قائمة المهارات الحقيقية المضمّنة في WONBA الآن\n/agentstatus <المعرّف> — يتابع نتيجة تشغيل وكيل مخصص في الخلفية\nأو اكتب بالعربي: «أنشئ ملف a.txt فيه مرحبا»، «أنشئ موقع باسم shop»، «اعرض الملفات»، «شغل الأمر dir».";
 // طلب مهارة من الموقع: يرسل الوصف لخادم الـWorker (server/src/skills.ts) الذي يُطلق تشغيلاً حقيقياً على GitHub
 // Actions (.github/workflows/skill-acquire.yml). لا تثبيت فوري ولا نتيجة مختلقة: الحالة الحقيقية فقط.
 async function skillRequest(desc) {
@@ -332,6 +332,21 @@ async function skillStatusCheck(id) {
     return `فشل الطلب: ${j.error || "سبب غير معروف"}${j.run_url ? "\nدليل التشغيل: " + j.run_url : ""}`;
   } catch { return "تعذّر الاتصال بالخادم لقراءة حالة الطلب."; }
 }
+// الوكلاء المخصصة في الخلفية (persistent agent runs): يبقى العمل جارياً حتى بعد إغلاق الصفحة؛ انظر
+// docs/systems/web-persistent-agent-runs.md. نفس أسلوب /skillstatus بالضبط.
+async function agentStatusCheck(id) {
+  const api = (window.WONBA_API || "").replace(/\/+$/, "");
+  if (!api) return "الخادم غير متصل.";
+  if (!id.trim()) return "اكتب معرّف التشغيل بعد /agentstatus (ظهر عند تشغيل وكيل في الخلفية).";
+  try {
+    const j = await caApi("GET", "/api/custom_agents/runs/" + encodeURIComponent(id.trim()));
+    const r = j.run || {};
+    const st = { queued: "في الانتظار على GitHub Actions", running: "يعمل الآن", done: "انتهى", failed: "فشل", dispatch_failed: "لم يبدأ فعلياً (راجع إعداد الخادم)" }[r.status] || r.status;
+    let out = `التشغيل ${r.id}: ${st}`;
+    if (r.result) out += "\nالنتيجة:\n" + r.result;
+    return out;
+  } catch (e) { return e.message; }
+}
 async function offline(p) {
 const s = p.slash, a = p.arg || "";
 if (s === "help") return help();
@@ -349,6 +364,7 @@ if (s === "stop") { stopAll("أمر /stop"); return "تم الإيقاف"; }
 if (s === "skill") return await skillRequest(a);
 if (s === "skillstatus") return await skillStatusCheck(a);
 if (s === "skills") return await builtinSkillsList();
+if (s === "agentstatus") return await agentStatusCheck(a);
 if (s === "site" || p.act === "site") { const name = p.name || a || "my-site"; const r = await T.create_website({ name, description: p.desc || "" }); const c = await T.check_website({ folder: name });
 await T.preview_html({ path: name + "/index.html" }); return `أُنشئ الموقع في ${r.folder}\nالفحص: ${c.ok ? "كل الملفات موجودة" : c.problems.join("، ")}\nيظهر أعلاه داخل المحادثة.`; }
 return null;
@@ -1326,7 +1342,12 @@ if (saved) connectEngine(saved).catch(() => {});
    Server (server/src/custom_agents.ts) only stores the definition, per signed-in account. The one real place a tool
    call ever becomes an action is the loop inside runProvider() above: this is where opts.allowedTools is enforced,
    even if the model tries a tool outside the list. See docs/systems/web-custom-agents.md. */
-const CA = { agents: [], editing: null };
+const CA = { agents: [], editing: null, runs: [] };
+// Background ("تشغيل في الخلفية") eligibility: ONLY tools whose real effect still means something with no browser
+// tab and no visitor's computer involved (a per-run cloud workspace, not the live tab's own S.vfs/S.skills) — see
+// docs/systems/web-persistent-agent-runs.md section 2/4. Kept in sync, by comment, with ELIGIBLE_BG_TOOLS in
+// server/src/agent_runs.ts, which independently re-checks this (never trust the client-side check alone).
+const BG_ELIGIBLE_TOOLS = new Set(["list_files", "read_file", "write_file", "make_folder", "delete_path", "skill_create", "skill_list", "create_website"]);
 async function caApi(method, path, body) {
 const api = (window.WONBA_API || "").replace(/\/+$/, ""); if (!api) throw new Error("الخادم غير متصل");
 const tok = (await authSession().catch(() => null))?.access_token || "";
@@ -1355,6 +1376,7 @@ if (!signedIn) { list.replaceChildren(); return; }
 out.textContent = "";
 try { const r = await caApi("GET", "/api/custom_agents"); CA.agents = r.agents || []; if (!CA.editing) caRenderTools([]); }
 catch (e) { out.textContent = e.message; return; }
+caLoadRuns();
 list.replaceChildren();
 if (!CA.agents.length) { list.append(el("li", "muted", "ما أنشأت أي وكيل مخصص بعد.")); return; }
 for (const a of CA.agents) {
@@ -1379,11 +1401,28 @@ caRenderTools(a.tools); $("#caName").scrollIntoView({ behavior: "smooth" });
 function caOpenRun(a) {
 const box = $("#caRunBox"); box.hidden = false; box.dataset.agent = a.id;
 $("#caRunTitle").textContent = "تشغيل: " + a.name; $("#caRunMsg").value = "";
+const eligible = a.tools.every(t => BG_ELIGIBLE_TOOLS.has(t));
+const bg = $("#caRunBg"), note = $("#caRunBgNote");
+bg.hidden = !eligible; bg.querySelector("input").checked = false;
+if (eligible) { note.hidden = true; note.textContent = ""; }
+else {
+const bad = a.tools.filter(t => !BG_ELIGIBLE_TOOLS.has(t));
+note.hidden = false; note.textContent = `هذا الوكيل يستخدم ${bad.length === 1 ? "أداة" : "أدوات"} (${bad.join("، ")}) لا تعمل إلا وأنت أمام جهازك، فلا يمكن تشغيله في الخلفية — فقط أثناء بقاء الصفحة مفتوحة.`;
+}
 box.scrollIntoView({ behavior: "smooth" });
+}
+async function caRunBackground(agent, text) {
+const out = $("#caOut");
+try {
+const r = await caApi("POST", "/api/custom_agents/runs", { agent_id: agent.id, task: text });
+out.textContent = (r.note || "تم إرسال التشغيل.") + (r.run_id ? `\nمعرّف التشغيل: ${r.run_id} (تابعه بالأمر /agentstatus ${r.run_id} أو من «الطلبات الجارية» أدناه)` : "");
+$("#caRunBox").hidden = true; caLoadRuns();
+} catch (e) { out.textContent = e.message; }
 }
 async function caRun() {
 const box = $("#caRunBox"), agent = CA.agents.find(x => x.id === box.dataset.agent); if (!agent) return;
 const text = $("#caRunMsg").value.trim(); if (!text) return;
+if (!$("#caRunBg").hidden && $("#caRunBg").querySelector("input").checked) return caRunBackground(agent, text);
 const prov = curProv(); if (!prov) { say(tr("noModel") + help()); return; }
 document.body.classList.add("started"); show("chat");
 const u = el("div", "m u", `[${agent.name}] ${text}`); addMsg(u);
@@ -1394,6 +1433,25 @@ const out = await runProvider(text, prov, bubble, { allowedTools: agent.tools, a
 bubble.innerHTML = mdToHtml(out); audit("custom_agent_run", agent.name + ": " + text.slice(0, 200));
 } catch (e) { bubble.textContent = e.message; bubble.classList.add("bad"); }
 finally { S.busy = false; }
+}
+async function caLoadRuns() {
+const list = $("#caRunsList"); if (!list) return;
+try { const r = await caApi("GET", "/api/custom_agents/runs"); CA.runs = r.runs || []; }
+catch { return; }
+list.replaceChildren();
+if (!CA.runs.length) { list.append(el("li", "muted", "لا توجد تشغيلات في الخلفية بعد.")); return; }
+const ST = { queued: "في الانتظار", running: "يعمل الآن", done: "انتهى", failed: "فشل", dispatch_failed: "لم يبدأ (راجع إعداد الخادم)" };
+for (const r of CA.runs) {
+const agent = CA.agents.find(x => x.id === r.agent_id);
+const li = el("li", ""); li.dir = "auto";
+li.append(el("div", "", `${agent ? agent.name : r.agent_id} — ${r.task.slice(0, 80)}`));
+const statusLine = el("div", "muted", "الحالة: " + (ST[r.status] || r.status));
+li.append(statusLine);
+if (r.result) li.append(el("div", "muted", r.result.slice(0, 300)));
+const refresh = el("button", "", "تحديث"); refresh.type = "button";
+refresh.onclick = async () => { try { const j = await caApi("GET", `/api/custom_agents/runs/${r.id}`); statusLine.textContent = "الحالة: " + (ST[j.run.status] || j.run.status) + (j.run.result ? " — " + j.run.result.slice(0, 300) : ""); } catch (e) { statusLine.textContent = e.message; } };
+li.append(refresh); list.append(li);
+}
 }
 $("#caSave").onclick = async () => {
 const name = $("#caName").value.trim(), instructions = $("#caInstr").value.trim();
@@ -1409,6 +1467,7 @@ out.textContent = ""; caResetForm(); caLoad();
 $("#caCancelEdit").onclick = caResetForm;
 $("#caRunGo").onclick = () => caRun().catch(e => say(e.message, "t bad"));
 $("#caRunCancel").onclick = () => { $("#caRunBox").hidden = true; };
+$("#caRunsRefresh").onclick = () => caLoadRuns();
 caResetForm();
 /* ---------------- screen control panel: starts a run on the PC engine and shows every step with its picture ---------------- */
 (() => {

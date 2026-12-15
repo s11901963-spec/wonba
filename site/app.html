@@ -219,8 +219,13 @@ header{background:var(--panel)!important;backdrop-filter:none!important}
 <div id="caRunBox" hidden>
 <strong id="caRunTitle"></strong>
 <textarea id="caRunMsg" placeholder="اكتب الرسالة ثم شغّل الوكيل"></textarea>
+<label id="caRunBg" class="hint" hidden><input type="checkbox"> تشغيل في الخلفية (يستمر العمل حتى بعد إغلاق الصفحة)</label>
+<p id="caRunBgNote" class="hint" hidden></p>
 <div class="row"><button id="caRunGo" class="yes" type="button">تشغيل</button><button id="caRunCancel" type="button">إغلاق</button></div>
 </div>
+<div class="bar" style="margin-top:24px"><strong>الطلبات الجارية</strong><button id="caRunsRefresh" type="button">تحديث</button></div>
+<p class="hint">تشغيلات الوكلاء في الخلفية على حسابك — تستمر حتى بعد إغلاق هذه الصفحة؛ تابعها هنا أو بالأمر <code>/agentstatus &lt;المعرّف&gt;</code>.</p>
+<ul id="caRunsList"></ul>
 </section>
 <style>.lg{width:100%;border-collapse:collapse;font-size:14px}.lg td,.lg th{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}.lg td:last-child{overflow-wrap:anywhere}</style>
 <section id="chats">
