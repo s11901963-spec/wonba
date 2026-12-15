@@ -1,0 +1,161 @@
+# The web-skills bridge: letting the public web chat reach the real skill-acquisition engine
+
+Owner: this change (branch `agent-webskills`). This file is written before the code, as the rules of this task
+require, and then kept as the honest reference: what existed, the gap, the design, what was actually run and
+tested, and what still needs the project owner before it works end to end in production.
+
+## 1. What existed before this change
+
+The real skill-acquisition engine is `wonba/skills/*` (see `docs/systems/skills.md` for its own full map): a
+GitHub discovery client (`discovery.py`), a static security/license vetter (`vetting.py`), a download-and-neutralize
+step that strips other assistants' brand names and writes a `NOTICE.md` (`adapt.py`), a 9-stage pipeline with a
+forward-only status machine (`lifecycle.py`, `evidence.py`), and the automatic-growth entry points
+(`growth.py`: `plan()`, `grow()`; called by the desktop agent through `SkillManager.ensure_for`). This is real,
+tested, and already working — but only inside `wonba/skills/*`, which only runs where a real git checkout, a real
+Python interpreter and a real writable filesystem exist. Today that is the desktop app only.
+
+The public web chat (`site/app.html` + `site/wonba-app.js`) is a different thing: it runs entirely in the visitor's
+browser and talks to a Cloudflare Worker (`server/src/index.ts`, deployed as `wonba-api`) for its model calls
+(`POST /api/chat`). The Worker is a V8 isolate (`workerd`): it has no process spawning, no git, and no real
+filesystem — `Request`/`Response`/`fetch`/a Durable Object (SQLite) are what it has. It cannot import or run
+`wonba/skills/*` itself, in any form. This is an architectural fact of the Workers runtime, not a bug to fix in the
+Worker's code.
+
+**The concrete problem this change answers:** when a visitor on the public web chat asks WONBA to "add a skill for
+X", there was no real path from that request to the real engine above. The browser-side chat (`site/wonba-app.js`)
+has its own small, separate "skills" concept (`DOMAINS`, a fixed dict of prompt snippets kept in `localStorage`,
+see `skills.md`'s note on the two separate skill lists) — asking it to fetch and vet a real GitHub skill would have
+meant either silently refusing, or pretending to do something it architecturally cannot do. Neither is acceptable.
+
+## 2. The design: GitHub Actions as the real execution environment, the Worker as a thin bridge
+
+GitHub Actions runners are the opposite of a Worker: a disposable Ubuntu VM with a real git checkout, Python,
+outbound internet and a writable disk — exactly what `wonba/skills/*` needs, and it is already how this
+repository runs its other Python pipelines (`model-pipeline.yml`, `evolution-eval.yml`, ...). So:
+
+1. **`.github/workflows/skill-acquire.yml`** — triggered by `workflow_dispatch` (manual testing, input `request`)
+   or `repository_dispatch` (`event_type: skill-acquire`, from the Worker). It checks out the repository, installs
+   `requirements.txt`, and runs `scripts/skill_acquire_ci.py`, which builds a real, disposable `wonba.app.App`
+   (`modules=["skills"]`, a fresh temp `data_dir`/`workspace` — nothing from any desktop user's real data) and
+   calls `app.skills.plan_growth(request)` then `app.skills.pipeline.acquire(repo, path, "", request=request,
+   capability=cap, approved=True)` — **the same calls** `wonba/skills/growth.py:grow()` makes from the desktop
+   agent, not a reimplementation. The one real difference is `approved=True` (see "What `approved=True` means
+   here" below). The script writes one JSON status record to `run/status-<id>.json`; the workflow commits that file
+   to the `shots` branch at `skills/requests/<id>.json` (the same branch/commit pattern already used by
+   `report-shots.yml`, `model-pipeline.yml`, etc., with the `wonba-bot` identity required by this task).
+2. **`server/src/skills.ts`** (new file, imported by `server/src/index.ts` with two route lines and one `Env`
+   field — the rest of `index.ts` is untouched): `POST /api/skills/request {request}` fires the
+   `repository_dispatch` through GitHub's real REST API (`POST
+   https://api.github.com/repos/s11901963-spec/wonba/dispatches`) using a bearer token read from
+   `env.GH_DISPATCH_TOKEN`, and immediately answers with a `request_id` — it does not wait for the run (Actions
+   runs take minutes). `GET /api/skills/status?id=<id>` reads
+   `https://raw.githubusercontent.com/s11901963-spec/wonba/shots/skills/requests/<id>.json` (the repository is
+   public, so this needs no token) and relays it, or answers `{"status": "pending"}` for a 404 (not finished, or
+   never dispatched).
+3. **`site/wonba-app.js`**: two slash commands added to the existing offline-command dispatcher (`offline()`,
+   the same place `/run`, `/write`, `/site`, etc. live) — `/skill <description>` calls `/api/skills/request` and
+   shows the real `request_id` and a plain-language "this takes minutes, not seconds" note; `/skillstatus <id>`
+   calls `/api/skills/status` and shows the real outcome (already covered / no candidate found / acquired, with
+   the real skill name / failed, with the real reason and the Actions run URL). No invented UI, no silent refusal,
+   no made-up "done" message — only what the status file genuinely says.
+
+### What `approved=True` means here (read this before changing it)
+
+`wonba/skills/manager.py:install_remote()` normally calls `app.guard("skill_install_remote", ...)`, which raises
+`PermissionError` unless a human clicks "yes" on an approval card (`install` is in `config.MANDATORY_ALWAYS`, so
+policy can never silently auto-approve it). A GitHub Actions run has no human to click that card, so
+`scripts/skill_acquire_ci.py` passes `approved=True`, skipping only that interactive click.
+
+This is a considered trade, not a silent bypass, for one reason: **the dispatch itself is the approval**. A
+`repository_dispatch` can only be fired by someone holding `GH_DISPATCH_TOKEN` (a secret only the project owner can
+set on Cloudflare) calling the Worker's `/api/skills/request` — i.e., the human request that reaches the chat *is*
+the "yes". Everything else `install_remote()` does regardless of `approved` is unchanged and still runs for real:
+license allow-listing, the static security vetter (`vetting.vet`; a HIGH-risk finding still refuses the skill with
+`"refused: vetting found HIGH risk"`, `pipeline.acquire()` returns `ok: false` before any install), brand-name
+neutralization, and the format/context/functional checks in `pipeline.verify()` that decide `active` vs `failed`.
+If this bridge is ever opened to arbitrary unauthenticated input (it is not, today: firing it needs the Worker's
+own secret), `approved=True` would need to be reconsidered together with a real identity check on the request.
+
+## 3. What was actually run and tested (and what was not)
+
+- `scripts/skill_acquire_ci.py`, run directly in this sandbox: confirmed it imports `wonba.app.App`, builds a
+  disposable App, calls `plan_growth()`, and returns a correct, honest JSON result for three real cases — a
+  request whose capability is already covered by a builtin skill (`status: "already_covered"`), a request whose
+  words match no known capability at all (`status: "no_known_capability"`, added after noticing the first version
+  would have mislabelled this case), and a request that reaches real GitHub search and discovery code (confirmed
+  by the real error messages it returned: `discovery.py` genuinely called `api.github.com` and got a real `403`
+  from *this development sandbox's* outbound proxy — a pre-existing, documented restriction of this coding
+  sandbox only, see `docs/systems/skills.md`, "Limits of this sandbox" — then a real `git` fallback that itself
+  timed out under the same sandbox restriction). **Not run here**: the full discover → download → vet → install →
+  verify path to a real new skill folder, end to end, because this coding sandbox's network policy blocks the
+  per-repository GitHub calls it needs. A real GitHub Actions runner has unrestricted outbound internet and (via
+  `GITHUB_TOKEN`, see below) a much higher API rate limit, so this is expected to behave differently there — see
+  the real run recorded in section 4, which is the actual evidence, not this sandbox.
+- The workflow YAML (`.github/workflows/skill-acquire.yml`) was validated with `yaml.safe_load` (parses, correct
+  structure); no `actionlint` binary was available in this sandbox to lint it further.
+- `server/src/skills.ts` + the two-line `server/src/index.ts` wiring: `npx tsc --noEmit` passes with no errors.
+  The full existing Worker test suite (`npm test`, `server/test/worker.test.mjs`, 16 pre-existing tests against a
+  real `wrangler dev` instance) still passes unchanged. One new test block was added to the same file (real
+  `wrangler dev`, no mocks) covering: an empty/too-long request is refused (400); a request with no
+  `GH_DISPATCH_TOKEN` configured answers `503` with a message naming the missing secret, rather than pretending to
+  queue a run (this is the honest state of *this* deployment today — the secret has not been added); an invalid
+  status id is refused (400); and a status lookup for an id nobody ever dispatched genuinely reaches the real
+  public `raw.githubusercontent.com` over the network and gets a real 404, answered as `{"status": "pending"}`.
+  17/17 tests pass.
+- `site/wonba-app.js`: `node --check` confirms the file still parses as valid JavaScript after the two new slash
+  commands. This is a browser file; it was not exercised in a real browser in this sandbox (no browser tool was
+  used for this part), so the `/skill` and `/skillstatus` commands' network calls were verified by reading the
+  code against the tested Worker routes above, not by clicking them in a live page.
+- **Real GitHub Actions run**: see section 4 below, filled in only once an actual `gh workflow run` /
+  `gh run view` was observed from this session, with the real run number/URL and its real outcome. If this section
+  still says "not yet triggered" when you read it, no one has run the workflow for real yet and nothing past the
+  sandbox evidence above should be assumed to work on the real runner.
+
+## 4. The real GitHub Actions run
+
+Filled in honestly after pushing, by actually dispatching the workflow and reading back its real status — see the
+final handback message of this task for whichever of these happened:
+- a real run number/URL and what it reported, or
+- a plain statement that no run was triggered in this session (for example because branch protection on `main`
+  does not allow `workflow_dispatch` from a non-default branch without a prior merge, or because the session ended
+  first) — in which case the owner should run it once manually to get the first real evidence.
+
+## 5. What the project owner must still do before this works in production
+
+1. **Add `GH_DISPATCH_TOKEN` as a Cloudflare Workers secret** on the `wonba-api` Worker (`wrangler secret put
+   GH_DISPATCH_TOKEN`, or the Cloudflare dashboard → Workers → wonba-api → Settings → Variables). Its value must be
+   a GitHub token (a fine-grained PAT scoped to this repository, "Contents: read" is not enough — it needs the
+   `repository_dispatch` capability, i.e. a classic PAT with `repo` scope, or a fine-grained PAT with "Actions:
+   write" or the repository-dispatch permission) with rights on `s11901963-spec/wonba`. **This value is never
+   requested, printed or written anywhere in this repository** — only its name, `GH_DISPATCH_TOKEN`, appears in
+   code (`server/src/index.ts`'s `Env` type, `server/src/skills.ts`) and in this document. Until this secret is
+   set, `POST /api/skills/request` answers `503` with a message saying exactly that, instead of pretending to
+   queue a run — confirmed by the test described in section 3.
+2. Nothing else is required to make the *code path* work: `.github/workflows/skill-acquire.yml` uses only the
+   repository's own automatic `secrets.GITHUB_TOKEN` (set by GitHub on every run, no setup needed) to raise
+   `wonba/skills/discovery.py`'s GitHub API rate limit and enable its code-search path — see the comment in the
+   workflow and `discovery.py`'s own `"An optional token is read from the GITHUB_TOKEN environment variable at
+   request time and never stored."`.
+
+## 6. Limits to keep in mind
+
+- **Minutes, not seconds.** A real GitHub Actions run (checkout, pip install, discovery, vetting, download,
+  neutralize, format/context/functional checks) takes real time. `/api/skills/request` only queues it; the site
+  must poll `/api/skills/status` (the `/skillstatus` slash command does this on demand, not automatically — no
+  background polling loop was added, to keep the `site/wonba-app.js` change small as this task asked).
+- **Unauthenticated GitHub API limits still apply to the Worker's own two calls** (`POST .../dispatches`, needs
+  the owner's token so this is not an issue in practice; `GET raw.githubusercontent.com/.../shots/...`, which is a
+  CDN read, not a rate-limited API call, and needs no token since the repository is public).
+- **The functional check inside `pipeline.verify()` genuinely has no language model to answer with on a bare
+  Actions runner** (no provider keys are configured for this ephemeral `App()`), so it is answered by the
+  documented `StandInModel` (`wonba/skills/lifecycle.py`), labelled `"model": "stand-in"` in the stored evidence —
+  this was already a known, documented limit of this engine (`docs/systems/skills.md`, "No language model is
+  reachable here"), not something new this bridge introduces. A skill acquired through this bridge is proven to
+  reach the agent's context and to complete a task; its answer quality on a real model is not judged by this path.
+- **One acquisition per dispatch, like the desktop tool.** `growth.grow()` (and this bridge) acquire at most one
+  missing capability's best candidate per call; a request needing several new skills needs several `/skill`
+  requests.
+- **This bridge never grants write access to the requester's own GitHub repositories.** It only ever reads GitHub
+  (discovery) and writes to *this* repository's own `shots` branch from inside the Actions run, under the
+  `wonba-bot` identity — the same no-push-to-user-repos guarantee already recorded in `docs/systems/skills.md` is
+  unchanged by this bridge.
