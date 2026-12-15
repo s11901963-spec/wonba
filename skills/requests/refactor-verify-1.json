@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "request_id": "refactor-verify-1",
+  "request": "أحتاج مهارة لقراءة ملفات PDF",
+  "status": "already_covered",
+  "message": "الطلب مغطى بمهارة مفعّلة حالياً، لا حاجة لمهارة جديدة.",
+  "capabilities": [
+    {
+      "id": "documents-office",
+      "title": "ملفات المكتب",
+      "category": "documents",
+      "triggers": [
+        "وورد",
+        "بوربوينت",
+        "عرض تقديمي",
+        "pdf",
+        "بي دي اف",
+        "docx",
+        "pptx",
+        "xlsx",
+        "excel",
+        "اكسل"
+      ],
+      "search": [
+        "docx",
+        "pdf",
+        "pptx"
+      ]
+    }
+  ],
+  "covered": {
+    "documents-office": [
+      "excel",
+      "pdf-documents"
+    ]
+  },
+  "run_url": "https://github.com/s11901963-spec/wonba/actions/runs/49476400230",
+  "finished": 1797314787.9181662,
+  "promote": false,
+  "promoted": false,
+  "reason": "promote=False, status='already_covered'"
+}
