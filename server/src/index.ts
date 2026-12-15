@@ -10,6 +10,7 @@ import { SEARCH_SYSTEM, SEARCH_TOOLS, readPage, webSearch } from "./search";
 import { handleConversations } from "./conversations";
 import type { Stmt } from "./store";
 import { modelsLab } from "./models-lab";
+import { requestSkill, skillStatus } from "./skills";
 
 interface Raw {
   STORE: DurableObjectNamespace<Store>;
@@ -41,6 +42,8 @@ interface Raw {
   SIGNUPS_PER_DAY?: string;    // new accounts from one address in a day (default 10)
   AI?: AiBinding;              // Workers AI in this account: the last-resort model (free allocation only)
   AI_DAILY_NEURONS?: string;
+  GH_DISPATCH_TOKEN?: string;   // a GitHub token with "repository_dispatch" rights, so the chat can ask the real
+                                 // skill-acquisition engine (GitHub Actions) to run; see server/src/skills.ts
 }
 export interface Env extends Raw {
   DB: Db;
@@ -1017,7 +1020,7 @@ async function handleOwner(req: Request, env: Env, path: string): Promise<Respon
   }
 }
 
-const POST_ONLY = new Set(["/api/chat", "/api/ping", "/api/models/check", "/api/pages"]);
+const POST_ONLY = new Set(["/api/chat", "/api/ping", "/api/models/check", "/api/pages", "/api/skills/request"]);
 
 export default {
   async fetch(req: Request, raw: Raw): Promise<Response> {
@@ -1052,6 +1055,8 @@ export default {
           levels: TIERS.map((t) => ({ id: t, available: live.some((m) => m.tier === t), weight: all.weights[t] })),
         });
       }
+      if (path === "/api/skills/request" && req.method === "POST") { const out = await requestSkill(await body(req), env); return reply(req, env, out.status, out.body); }
+      if (path === "/api/skills/status" && req.method === "GET") { const out = await skillStatus(url.searchParams.get("id") || ""); return reply(req, env, out.status, out.body); }
       if (path === "/api/pages" && req.method === "POST") return await publishPage(req, env);
       if (url.pathname.startsWith("/p/")) return await servePage(env, url.pathname.slice(3));
       if (path.startsWith("/api/auth/")) return await handleAuth(req, env, path);

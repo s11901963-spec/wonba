@@ -1,0 +1,67 @@
+// A light bridge from the public web chat to the real skill-acquisition engine (wonba/skills/*), which needs a real
+// git checkout, Python and a writable disk — things this Worker cannot do (see docs/systems/web-skills-bridge.md).
+// requestSkill() only hands the request to GitHub Actions (repository_dispatch, event_type "skill-acquire", handled
+// by .github/workflows/skill-acquire.yml) and answers at once with a request id; the engine itself runs there and
+// takes minutes, not seconds. skillStatus() reads back the one JSON file that run writes to the "shots" branch
+// (skills/requests/<id>.json) once it finishes. Neither function stores or returns the GH_DISPATCH_TOKEN secret.
+import type { Env } from "./index";
+
+export const SKILLS_REPO = "s11901963-spec/wonba";    // this repository (owner/name); not a secret
+const DISPATCH_EVENT = "skill-acquire";
+const ID_RX = /^[A-Za-z0-9_-]{1,120}$/;
+
+function randomId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(9));
+  let s = "";
+  for (const x of b) s += x.toString(36).padStart(2, "0");
+  return "req-" + s.slice(0, 16);
+}
+
+export async function requestSkill(raw: unknown, env: Env, fetchImpl: typeof fetch = fetch): Promise<{ status: number; body: unknown }> {
+  const text = (raw && typeof raw === "object" && raw !== null && "request" in raw ? String((raw as { request: unknown }).request ?? "") : "").trim();
+  if (!text) return { status: 400, body: { error: { message: "اكتب وصف المهارة أو الحاجة المطلوبة." } } };
+  if (text.length > 2000) return { status: 400, body: { error: { message: "الوصف طويل جداً (٢٠٠٠ حرف كحد أقصى)." } } };
+  const token = env.GH_DISPATCH_TOKEN;
+  if (!token) {
+    return { status: 503, body: { error: { message: "طلب المهارات غير مفعّل على الخادم بعد: على صاحب المشروع إضافة GH_DISPATCH_TOKEN كسر (secret) على Cloudflare Workers أولاً." } } };
+  }
+  const id = randomId();
+  let r: Response;
+  try {
+    r = await fetchImpl(`https://api.github.com/repos/${SKILLS_REPO}/dispatches`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "wonba-skills-bridge" },
+      body: JSON.stringify({ event_type: DISPATCH_EVENT, client_payload: { request: text, request_id: id } }),
+    });
+  } catch {
+    return { status: 502, body: { error: { message: "تعذّر الوصول إلى GitHub Actions." } } };
+  }
+  if (!r.ok) {
+    const detail = (await r.text().catch(() => "")).slice(0, 300);
+    return { status: 502, body: { error: { message: "رفض GitHub Actions تشغيل محرك المهارات.", status: r.status, detail } } };
+  }
+  return { status: 200, body: {
+    ok: true, request_id: id, status: "queued",
+    note: "بدأ تشغيل حقيقي على GitHub Actions (محرك المهارات الفعلي: بحث، فحص ترخيص، تحميل، تحييد، اختبار، تسجيل). يستغرق عادة بضع دقائق، لا ثوانٍ. تابع النتيجة من GET /api/skills/status?id=" + id,
+  } };
+}
+
+export async function skillStatus(id: string, fetchImpl: typeof fetch = fetch): Promise<{ status: number; body: unknown }> {
+  if (!ID_RX.test(id || "")) return { status: 400, body: { error: { message: "معرّف طلب غير صالح." } } };
+  const url = `https://raw.githubusercontent.com/${SKILLS_REPO}/shots/skills/requests/${id}.json`;
+  let r: Response;
+  try {
+    r = await fetchImpl(url, { headers: { "User-Agent": "wonba-skills-bridge" } });
+  } catch {
+    return { status: 502, body: { error: { message: "تعذّر الوصول إلى GitHub." } } };
+  }
+  if (r.status === 404) {
+    return { status: 200, body: { ok: true, request_id: id, status: "pending", note: "لا تزال الخطوة تعمل على GitHub Actions، أو لم يُطلق أي عمل بهذا المعرّف." } };
+  }
+  if (!r.ok) return { status: 502, body: { error: { message: "تعذّر قراءة حالة الطلب.", status: r.status } } };
+  try {
+    return { status: 200, body: JSON.parse(await r.text()) };
+  } catch {
+    return { status: 502, body: { error: { message: "ملف حالة غير صالح." } } };
+  }
+}

@@ -289,7 +289,36 @@ if ((m = t.match(new RegExp(`(?:${A}فتح|open)\\s+["']?([^"']+)["']?`, "i"))))
 if (/معلومات (?:الجهاز|النظام)|system info/i.test(t)) return { act: "info" };
 return null;
 }
-const HELP_AR = "أوامر تعمل بدون نموذج وبدون إنترنت:\n/run <أمر> — تشغيل أمر حقيقي\n/ls [مجلد] · /cat <ملف> · /write <ملف> <نص> · /mkdir <مجلد> · /rm <ملف>\n/open <ملف أو رابط> · /site <اسم> · /check <مجلد> · /info · /undo · /stop\nأو اكتب بالعربي: «أنشئ ملف a.txt فيه مرحبا»، «أنشئ موقع باسم shop»، «اعرض الملفات»، «شغل الأمر dir».";
+const HELP_AR = "أوامر تعمل بدون نموذج وبدون إنترنت:\n/run <أمر> — تشغيل أمر حقيقي\n/ls [مجلد] · /cat <ملف> · /write <ملف> <نص> · /mkdir <مجلد> · /rm <ملف>\n/open <ملف أو رابط> · /site <اسم> · /check <مجلد> · /info · /undo · /stop\n/skill <وصف الحاجة> — يطلب من محرك المهارات الحقيقي (GitHub Actions) إضافة مهارة جديدة؛ النتيجة تأخذ دقائق لا ثوانٍ\n/skillstatus <المعرّف> — يتابع نتيجة طلب سابق\nأو اكتب بالعربي: «أنشئ ملف a.txt فيه مرحبا»، «أنشئ موقع باسم shop»، «اعرض الملفات»، «شغل الأمر dir».";
+// طلب مهارة من الموقع: يرسل الوصف لخادم الـWorker (server/src/skills.ts) الذي يُطلق تشغيلاً حقيقياً على GitHub
+// Actions (.github/workflows/skill-acquire.yml). لا تثبيت فوري ولا نتيجة مختلقة: الحالة الحقيقية فقط.
+async function skillRequest(desc) {
+  const api = (window.WONBA_API || "").replace(/\/+$/, "");
+  if (!api) return "الخادم غير متصل، لا يمكن طلب مهارة جديدة الآن.";
+  if (!desc.trim()) return "اكتب وصف المهارة أو الحاجة المطلوبة بعد /skill.";
+  try {
+    const r = await fetch(api + "/api/skills/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request: desc }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) return (j.error && j.error.message) || `تعذّر إرسال الطلب (HTTP ${r.status}).`;
+    return `${j.note || "تم إرسال الطلب."}\nللمتابعة لاحقاً: /skillstatus ${j.request_id}`;
+  } catch { return "تعذّر الاتصال بالخادم لإرسال طلب المهارة."; }
+}
+async function skillStatusCheck(id) {
+  const api = (window.WONBA_API || "").replace(/\/+$/, "");
+  if (!api) return "الخادم غير متصل.";
+  if (!id.trim()) return "اكتب معرّف الطلب بعد /skillstatus (ظهر عند إرسال /skill).";
+  try {
+    const r = await fetch(api + "/api/skills/status?id=" + encodeURIComponent(id.trim()));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) return (j.error && j.error.message) || `تعذّر قراءة الحالة (HTTP ${r.status}).`;
+    if (j.status === "pending") return "لا تزال المهارة قيد التنفيذ الحقيقي على GitHub Actions (قد يستغرق دقائق). أعد المحاولة بعد قليل.";
+    if (j.status === "already_covered") return "الحاجة مغطاة أصلاً بمهارة مفعّلة، لم تُضَف مهارة جديدة.\n" + (j.message || "");
+    if (j.status === "no_known_capability") return j.message || "لم يتعرّف المحرك على حاجة معروفة في هذا الوصف.";
+    if (j.status === "no_candidate" || j.status === "no_installable_candidate") return "لم يُعثر على مهارة مناسبة يمكن تثبيتها بأمان.\n" + (j.error || "");
+    if (j.ok && j.name) return `تمّت إضافة المهارة واختبارها فعلياً: ${j.name}${j.run_url ? "\nدليل التشغيل: " + j.run_url : ""}`;
+    return `فشل الطلب: ${j.error || "سبب غير معروف"}${j.run_url ? "\nدليل التشغيل: " + j.run_url : ""}`;
+  } catch { return "تعذّر الاتصال بالخادم لقراءة حالة الطلب."; }
+}
 async function offline(p) {
 const s = p.slash, a = p.arg || "";
 if (s === "help") return help();
@@ -304,6 +333,8 @@ if (s === "info" || p.act === "info") return JSON.stringify(await T.system_info(
 if (s === "check") return JSON.stringify(await T.check_website({ folder: a }), null, 1);
 if (s === "undo") return undoLast();
 if (s === "stop") { stopAll("أمر /stop"); return "تم الإيقاف"; }
+if (s === "skill") return await skillRequest(a);
+if (s === "skillstatus") return await skillStatusCheck(a);
 if (s === "site" || p.act === "site") { const name = p.name || a || "my-site"; const r = await T.create_website({ name, description: p.desc || "" }); const c = await T.check_website({ folder: name });
 await T.preview_html({ path: name + "/index.html" }); return `أُنشئ الموقع في ${r.folder}\nالفحص: ${c.ok ? "كل الملفات موجودة" : c.problems.join("، ")}\nيظهر أعلاه داخل المحادثة.`; }
 return null;

@@ -303,3 +303,23 @@ test("model development data (/api/models/lab): owner only, real level rows with
   if (!r.json.registry_source.ok) assert.equal(r.json.registry, null, "an unreadable registry is reported, not filled in");
   assert.ok(Array.isArray(r.json.inference.today));
 });
+
+test("skill-acquisition bridge (/api/skills/request, /api/skills/status): real routes, honest about what is not configured", async () => {
+  // the bridge to the real engine (GitHub Actions) is a GH_DISPATCH_TOKEN secret the project owner adds; this test
+  // run has none, so a request must say so plainly rather than pretend to queue a run it cannot start
+  const empty = await call("POST", "/api/skills/request", { body: { request: "" } });
+  assert.equal(empty.status, 400);
+  assert.match(empty.json.error.message, /وصف/u);
+  const tooLong = await call("POST", "/api/skills/request", { body: { request: "x".repeat(2001) } });
+  assert.equal(tooLong.status, 400);
+  const noSecret = await call("POST", "/api/skills/request", { body: { request: "أحتاج مهارة لشيء ما" } });
+  assert.equal(noSecret.status, 503, noSecret.text);
+  assert.match(noSecret.json.error.message, /GH_DISPATCH_TOKEN/);
+  // the status route reads the real "shots" branch of the real public repository on GitHub (raw.githubusercontent.com);
+  // a request id nobody ever dispatched is genuinely not there yet, which is "pending", not an error
+  const badId = await call("GET", "/api/skills/status?id=" + encodeURIComponent("not a valid id!"));
+  assert.equal(badId.status, 400);
+  const unknown = await call("GET", "/api/skills/status?id=this-id-was-never-dispatched-by-any-test");
+  assert.equal(unknown.status, 200, unknown.text);
+  assert.equal(unknown.json.status, "pending");
+});
