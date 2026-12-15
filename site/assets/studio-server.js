@@ -89,7 +89,7 @@ window.WonbaServer = (() => {
       }
       if (m.t === "sql") {
         var sql = String(m.sql || "").trim();
-        if (!/^(select|pragma|explain|with)\b/i.test(sql) || /;\s*\S/.test(sql.replace(/;\s*$/, ""))) { postMessage({ t: "sql-res", id: m.id, error: "Only one SELECT, WITH, PRAGMA or EXPLAIN statement" }); return; }
+        if (!/^(select|pragma|explain|with)\b/i.test(sql) || /;\s*\S/.test(sql.replace(/;\s*$/, ""))) { postMessage({ t: "sql-res", id: m.id, error: "جملة SELECT أو WITH أو PRAGMA أو EXPLAIN واحدة فقط" }); return; }
         db.all(sql).then(function (rows) { postMessage({ t: "sql-res", id: m.id, rows: rows.slice(0, 200), more: rows.length > 200 }); },
           function (err) { postMessage({ t: "sql-res", id: m.id, error: String(err.message || err) }); });
       }
@@ -133,9 +133,9 @@ window.WonbaServer = (() => {
       worker.terminate();
       Object.keys(inflight).forEach(function (k) {
         clearTimeout(inflight[k].timer);
-        up({ t: "res", id: Number(k), res: { status: 504, headers: { "content-type": "application/json; charset=utf-8" }, body: JSON.stringify({ error: "The server took too long to answer" }) } });
+        up({ t: "res", id: Number(k), res: { status: 504, headers: { "content-type": "application/json; charset=utf-8" }, body: JSON.stringify({ error: "تأخّر الخادم في الرد" }) } });
       });
-      up({ t: "log", ev: { kind: "request", method: w.req.method, path: w.req.url, status: 504, ms: boot.timeout || 20000, error: "The handler did not finish within " + Math.round((boot.timeout || 20000) / 1000) + " seconds (an endless loop, or a promise that never settles). The server was restarted." } });
+      up({ t: "log", ev: { kind: "request", method: w.req.method, path: w.req.url, status: 504, ms: boot.timeout || 20000, error: "لم تنتهِ المعالجة خلال " + Math.round((boot.timeout || 20000) / 1000) + " ثانية (حلقة بلا نهاية، أو وعد لم يُحسم). أُعيد تشغيل الخادم." } });
       inflight = {};
       start();
     }
@@ -161,10 +161,10 @@ window.WonbaServer = (() => {
     const waiting = new Map(), queue = [], logs = [];
     const set = (s, err) => { state = s; error = err || ""; if (opt.onState) opt.onState(s, error); };
     function settleQueue() {
-      while (queue.length) { const q = queue.shift(); if (state === "running") send(q.req, q.ok); else q.ok(json(503, { error: "The app's server is not running" + (error ? ": " + error : "") })); }
+      while (queue.length) { const q = queue.shift(); if (state === "running") send(q.req, q.ok); else q.ok(json(503, { error: "خادم التطبيق لا يعمل" + (error ? ": " + error : "") })); }
     }
     function send(req, ok) {
-      if (!frame) { ok(json(503, { error: "The app's server was stopped" })); return; }
+      if (!frame) { ok(json(503, { error: "تم إيقاف خادم التطبيق" })); return; }
       const id = ++seq;
       waiting.set(id, ok);
       frame.contentWindow.postMessage({ __wonbaSrv: 1, t: "req", id, req }, "*");
@@ -175,7 +175,7 @@ window.WonbaServer = (() => {
       if (m.__wonbaSrv !== 1) return;
       if (m.t === "hello") frame.contentWindow.postMessage({ __wonbaSrv: 1, t: "boot", code: CODE, wasm: WASM, files, db, timeout: opt.timeout || 20000 }, "*");
       else if (m.t === "ready") { clearTimeout(bootTimer); routes = m.routes || []; set("running"); settleQueue(); }
-      else if (m.t === "fail") { clearTimeout(bootTimer); set("failed", m.msg); settleQueue(); for (const [, ok] of waiting) ok(json(503, { error: "The app's server stopped: " + m.msg })); waiting.clear(); }
+      else if (m.t === "fail") { clearTimeout(bootTimer); set("failed", m.msg); settleQueue(); for (const [, ok] of waiting) ok(json(503, { error: "توقّف خادم التطبيق: " + m.msg })); waiting.clear(); }
       else if (m.t === "log") { logs.push({ at: Date.now(), ...m.ev }); if (logs.length > 400) logs.splice(0, logs.length - 400); if (opt.onLog) opt.onLog(m.ev); }
       else if (m.t === "res") { const ok = waiting.get(m.id); if (ok) { waiting.delete(m.id); ok(m.res); } }
       else if (m.t === "db") { db = m.bytes; if (opt.onDb) opt.onDb(db); }
@@ -185,7 +185,7 @@ window.WonbaServer = (() => {
       stop(true);
       set("starting");
       startedAt = Date.now();
-      try { await assets(); } catch (e) { set("failed", "the studio could not load the server runtime (" + e.message + ")"); settleQueue(); return; }
+      try { await assets(); } catch (e) { set("failed", "تعذّر على الاستوديو تحميل محرك تشغيل الخادم (" + e.message + ")"); settleQueue(); return; }
       addEventListener("message", on);
       frame = document.createElement("iframe");
       frame.setAttribute("sandbox", "allow-scripts");
@@ -193,13 +193,13 @@ window.WonbaServer = (() => {
       frame.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;visibility:hidden";
       frame.srcdoc = "<!doctype html><meta charset=utf-8><script>(" + HOST.toString() + ")();<\/script>";
       document.body.append(frame);
-      bootTimer = setTimeout(() => { if (state === "starting") { set("failed", "the server did not start within 20 seconds"); settleQueue(); } }, 20000);
+      bootTimer = setTimeout(() => { if (state === "starting") { set("failed", "لم يبدأ الخادم خلال 20 ثانية"); settleQueue(); } }, 20000);
     }
     function stop(quiet) {
       clearTimeout(bootTimer);
       removeEventListener("message", on);
       if (frame) { frame.remove(); frame = null; }
-      for (const [, ok] of waiting) ok(json(503, { error: "The app's server was stopped" }));
+      for (const [, ok] of waiting) ok(json(503, { error: "تم إيقاف خادم التطبيق" }));
       waiting.clear();
       if (!quiet) { set("stopped"); settleQueue(); }
     }
@@ -209,10 +209,10 @@ window.WonbaServer = (() => {
       request: (req) => new Promise((ok) => {
         if (state === "running") send(req, ok);
         else if (state === "starting") queue.push({ req, ok });
-        else ok(json(503, { error: "The app's server is not running" + (error ? ": " + error : "") }));
+        else ok(json(503, { error: "خادم التطبيق لا يعمل" + (error ? ": " + error : "") }));
       }),
       query: (sql) => new Promise((ok) => {
-        if (state !== "running") { ok({ error: "The server is not running" }); return; }
+        if (state !== "running") { ok({ error: "الخادم لا يعمل" }); return; }
         const id = ++seq; waiting.set("q" + id, ok);
         frame.contentWindow.postMessage({ __wonbaSrv: 1, t: "sql", id, sql }, "*");
       }),
