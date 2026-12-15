@@ -13,7 +13,8 @@ import { handleAgentRuns } from "./agent_runs";
 import type { Stmt } from "./store";
 import { modelsLab } from "./models-lab";
 import { requestSkill, skillStatus, builtinSkills } from "./skills";
-import { requestGpuTraining } from "./gpu-train";
+import { requestGpuTraining, gpuTrainStatus } from "./gpu-train";
+import { handleNotifications } from "./notifications";
 
 interface Raw {
   STORE: DurableObjectNamespace<Store>;
@@ -47,6 +48,9 @@ interface Raw {
   AI_DAILY_NEURONS?: string;
   GH_DISPATCH_TOKEN?: string;   // a GitHub token with "repository_dispatch" rights, so the chat can ask the real
                                  // skill-acquisition engine (GitHub Actions) to run; see server/src/skills.ts
+  RESEND_API_KEY?: string;      // real email notifications (resend.com); see docs/systems/notifications.md
+  RESEND_FROM?: string;         // optional override of the "from" address once a sending domain is verified
+  RESEND_API_URL?: string;      // test-only: a local stub URL in place of api.resend.com; never set in production
 }
 export interface Env extends Raw {
   DB: Db;
@@ -1058,15 +1062,28 @@ export default {
           levels: TIERS.map((t) => ({ id: t, available: live.some((m) => m.tier === t), weight: all.weights[t] })),
         });
       }
-      if (path === "/api/skills/request" && req.method === "POST") { const out = await requestSkill(await body(req), env); return reply(req, env, out.status, out.body); }
-      if (path === "/api/skills/status" && req.method === "GET") { const out = await skillStatus(url.searchParams.get("id") || ""); return reply(req, env, out.status, out.body); }
+      if (path === "/api/skills/request" && req.method === "POST") {
+        // signed in or not, same as before (see docs/systems/web-skills-bridge.md) — but when the caller IS signed
+        // in, requestSkill() remembers the account so a later status poll can notify it (docs/systems/notifications.md)
+        const caller = await identify(req, env);
+        const out = await requestSkill(await body(req), env, fetch, caller.userId);
+        return reply(req, env, out.status, out.body);
+      }
+      if (path === "/api/skills/status" && req.method === "GET") { const out = await skillStatus(url.searchParams.get("id") || "", env, fetch); return reply(req, env, out.status, out.body); }
       if (path === "/api/skills/list" && req.method === "GET") { const out = await builtinSkills(); return reply(req, env, out.status, out.body); }
       if (path === "/api/models/gpu_train" && req.method === "POST") {
         // owner-only: a real, paid GPU training run (or a free cost estimate with dry_run) — see gpu-train.ts
         const caller = await identify(req, env);
         const owner = caller.kind === "owner" || (caller.kind === "user" && (await ownerAccount(env, caller.email)));
         if (!owner) return fail(req, env, 403, "هذا القسم لمالك WONBA فقط.");
-        const out = await requestGpuTraining(await body(req), env);
+        const out = await requestGpuTraining(await body(req), env, fetch, caller.userId);
+        return reply(req, env, out.status, out.body);
+      }
+      if (path === "/api/models/gpu_train/status" && req.method === "GET") {
+        const caller = await identify(req, env);
+        const owner = caller.kind === "owner" || (caller.kind === "user" && (await ownerAccount(env, caller.email)));
+        if (!owner) return fail(req, env, 403, "هذا القسم لمالك WONBA فقط.");
+        const out = await gpuTrainStatus(url.searchParams.get("id") || "", env, fetch);
         return reply(req, env, out.status, out.body);
       }
       if (path === "/api/pages" && req.method === "POST") return await publishPage(req, env);
@@ -1083,6 +1100,9 @@ export default {
       }
       if (path === "/api/custom_agents" || path.startsWith("/api/custom_agents/")) {
         return await handleCustomAgents(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m), body: () => body(req) });
+      }
+      if (path === "/api/notifications" || path.startsWith("/api/notifications/")) {
+        return await handleNotifications(req, env.DB, path, await identify(req, env), { reply: (s, b) => reply(req, env, s, b), fail: (s, m) => fail(req, env, s, m) });
       }
       if (path.startsWith("/api/owner/")) return await handleOwner(req, env, path);
       return fail(req, env, 404, "غير موجود.");

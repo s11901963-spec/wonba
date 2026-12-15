@@ -8,6 +8,7 @@
 import { z } from "zod";
 import type { Db, Stmt } from "./store";
 import type { Env } from "./index";
+import { notifyUser } from "./notifications";
 
 export const AGENT_RUN_REPO = "s11901963-spec/wonba";
 const DISPATCH_EVENT = "agent-run";
@@ -35,6 +36,7 @@ interface AgentRow { id: string; name: string; instructions: string; tools: stri
 interface RunRow {
   id: string; agent_id: string; token: string; task: string; instructions: string; tools: string;
   status: string; log: string; workspace: string; skills: string; result: string; created: number; updated: number;
+  user_id?: number;
 }
 
 export interface RunCaller { readonly kind: string; readonly userId: number | null }
@@ -199,7 +201,7 @@ export async function handleAgentRuns(
     const id = (toolM ?? finishM)?.[1] ?? "";
     if (!ID.test(id)) return h.fail(400, "معرّف تشغيل غير صالح.");
     const row = await db.prepare(
-      "SELECT id, agent_id, token, task, instructions, tools, status, log, workspace, skills, result, created, updated FROM custom_agent_runs WHERE id = ?",
+      "SELECT id, agent_id, user_id, token, task, instructions, tools, status, log, workspace, skills, result, created, updated FROM custom_agent_runs WHERE id = ?",
     ).bind(id).first<RunRow>();
     if (row === null) return h.fail(404, "التشغيل غير موجود.");
     const b = await h.body();
@@ -230,6 +232,14 @@ export async function handleAgentRuns(
     const log = appendLog(row.log, { kind: "finish", status: p.data.status });
     await db.prepare("UPDATE custom_agent_runs SET status = ?, result = ?, log = ?, updated = ? WHERE id = ?")
       .bind(p.data.status, p.data.result, log, now, id).run();
+    // the real completion point: the Actions runner itself calls this route the instant the run reaches a
+    // terminal state, with the real user_id already on the row — no lookup needed (docs/systems/notifications.md).
+    if (typeof row.user_id === "number") {
+      const agent = await db.prepare("SELECT name FROM custom_agents WHERE id = ?").bind(row.agent_id).first<{ name: string }>();
+      const title = p.data.status === "done" ? "انتهى تشغيل وكيل مخصص في الخلفية" : "فشل تشغيل وكيل مخصص في الخلفية";
+      const message = `${agent?.name ?? row.agent_id}: ${row.task.slice(0, 200)}`;
+      await notifyUser(db, env, fetchImpl, row.user_id, "agent_run", id, title, message);
+    }
     return h.reply(200, { ok: true });
   }
 

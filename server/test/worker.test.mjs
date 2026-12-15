@@ -518,3 +518,119 @@ test("real skill list (/api/skills/list): the actual wonba/skills/builtin folder
   const again = await call("GET", "/api/skills/list");
   assert.deepEqual(again.json.skills, r.json.skills);
 });
+
+test("notifications: a real row is created when a background Custom Agent run really finishes, scoped per-account, mark-as-read works, and no RESEND_API_KEY is configured here so emailed stays false (never a false 'sent')", async () => {
+  // not signed in: a clear refusal, never a silent empty list
+  assert.equal((await call("GET", "/api/notifications")).status, 401);
+
+  const email = "notif-owner@example.com";
+  const su = await call("POST", "/api/auth/signup", { body: { email, password: "correct-horse-5" } });
+  assert.equal(su.status, 200, su.text);
+  const auth = { authorization: `Bearer ${su.json.token}` };
+
+  // starts empty
+  const empty = await call("GET", "/api/notifications", { headers: auth });
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.json.notifications, []);
+  assert.equal(empty.json.unread, 0);
+
+  // drive one real background Custom Agent run through to a real 'done' finish (same path proven in the background
+  // Custom Agent runs test above), using the owner diagnostic to reach the Actions-runner-only /finish route
+  const agent = await call("POST", "/api/custom_agents", {
+    body: { name: "مراقب الإشعارات", instructions: "اكتب ملاحظة.", tools: ["write_file"] }, headers: auth,
+  });
+  assert.equal(agent.status, 200, agent.text);
+  const started = await call("POST", "/api/custom_agents/runs", { body: { agent_id: agent.json.agent.id, task: "مهمة تجريبية" }, headers: auth });
+  assert.equal(started.status, 200, started.text);
+  const runId = started.json.run_id;
+  const diag = await call("GET", `/api/custom_agents/runs/${runId}`, { headers: { "x-owner-key": OWNER } });
+  const token = diag.json.run.token;
+  assert.ok(token);
+  const finished = await call("POST", `/api/custom_agents/runs/${runId}/finish`, { body: { token, status: "done", result: "تم" } });
+  assert.equal(finished.status, 200, finished.text);
+
+  const after = await call("GET", "/api/notifications", { headers: auth });
+  assert.equal(after.status, 200);
+  assert.equal(after.json.notifications.length, 1);
+  assert.equal(after.json.unread, 1);
+  const n = after.json.notifications[0];
+  assert.equal(n.kind, "agent_run");
+  assert.equal(n.ref_id, runId);
+  assert.equal(n.read, false);
+  // no RESEND_API_KEY is set on this test server (same standing state every other secret-gated route here is
+  // tested with): the row still exists for real, and emailed honestly stays false, never a fake "sent" claim
+  assert.equal(n.emailed, false);
+
+  // a second account never sees the first account's notifications
+  const su2 = await call("POST", "/api/auth/signup", { body: { email: "other-notif@example.com", password: "correct-horse-6" } });
+  const auth2 = { authorization: `Bearer ${su2.json.token}` };
+  const other = await call("GET", "/api/notifications", { headers: auth2 });
+  assert.deepEqual(other.json.notifications, []);
+  // and cannot mark the first account's notification read
+  assert.equal((await call("POST", `/api/notifications/${n.id}/read`, { body: {}, headers: auth2 })).status, 404);
+
+  // marking it read really flips read_at, for real, and only for its own owner
+  const marked = await call("POST", `/api/notifications/${n.id}/read`, { body: {}, headers: auth });
+  assert.equal(marked.status, 200);
+  const afterRead = await call("GET", "/api/notifications", { headers: auth });
+  assert.equal(afterRead.json.unread, 0);
+  assert.equal(afterRead.json.notifications[0].read, true);
+});
+
+test("notifications: once RESEND_API_KEY is configured, a real email send is attempted with the right shape (bearer key, to, subject) — proven directly against server/src/notifications.ts, with a fake fetchImpl standing in for api.resend.com (the same dependency-injection shape gpu_train_ci.py's post() and this server's own fetchImpl parameter already use elsewhere), no real Resend account or network needed", async () => {
+  // this one file is transpiled (esbuild, already a wrangler dependency — no new tooling added) straight to ESM so
+  // it can be exercised directly, in-process, instead of standing up a whole second wrangler dev server just to
+  // prove one outbound call's shape
+  const esbuild = await import("esbuild");
+  const outfile = join(dir, "notifications.mjs");
+  esbuild.buildSync({ entryPoints: [join(root, "src", "notifications.ts")], bundle: false, format: "esm", outfile, platform: "neutral", target: "es2022" });
+  const { notifyUser } = await import(`file://${outfile}`);
+
+  const calls = [];
+  const fakeFetch = async (url, init) => {
+    calls.push({ url, auth: init.headers.Authorization, body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({ id: "stub-email-id" }), { status: 200 });
+  };
+  const statements = [];
+  const fakeDb = {
+    prepare: (text) => ({
+      bind: (...params) => ({
+        run: async () => { statements.push({ text, params }); },
+        first: async () => {
+          if (text.includes("FROM users")) return { email: "notif-unit@example.com" };
+          return null;
+        },
+      }),
+    }),
+  };
+  const env = { RESEND_API_KEY: "fake-resend-key-for-tests" };
+
+  await notifyUser(fakeDb, env, fakeFetch, 42, "agent_run", "run-abc", "انتهى تشغيل وكيل مخصص", "تفاصيل التشغيل");
+
+  assert.equal(calls.length, 1, "the real email call was really attempted");
+  assert.equal(calls[0].url, "https://api.resend.com/emails", "the real Resend endpoint, unless RESEND_API_URL overrides it");
+  assert.equal(calls[0].auth, "Bearer fake-resend-key-for-tests");
+  assert.deepEqual(calls[0].body.to, ["notif-unit@example.com"]);
+  assert.equal(calls[0].body.subject, "انتهى تشغيل وكيل مخصص");
+  const insert = statements.find((s) => s.text.includes("INSERT INTO notifications"));
+  assert.ok(insert, "the in-app row is inserted regardless of the email outcome");
+  const update = statements.find((s) => s.text.includes("UPDATE notifications SET emailed_at"));
+  assert.ok(update, "emailed_at is really set once the provider call succeeds");
+
+  // with no RESEND_API_KEY at all (today's real default), the same function still inserts the row and never
+  // attempts a network call — no fake "sent", and no crash just because the secret is missing
+  const calls2 = [];
+  const statements2 = [];
+  const fakeDb2 = {
+    prepare: (text) => ({
+      bind: (...params) => ({
+        run: async () => { statements2.push({ text, params }); },
+        first: async () => (text.includes("FROM users") ? { email: "x@example.com" } : null),
+      }),
+    }),
+  };
+  await notifyUser(fakeDb2, {}, async (...a) => { calls2.push(a); return new Response("{}"); }, 7, "skill_request", "req-1", "t", "m");
+  assert.equal(calls2.length, 0, "no RESEND_API_KEY: no network call is attempted at all");
+  assert.ok(statements2.some((s) => s.text.includes("INSERT INTO notifications")), "the row is still created for real");
+  assert.ok(!statements2.some((s) => s.text.includes("UPDATE notifications SET emailed_at")), "emailed_at is never touched when nothing was sent");
+});

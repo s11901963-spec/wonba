@@ -26,6 +26,7 @@ import m21 from "../migrations/0021_guard.sql";
 import mConversations from "../migrations/0022_conversations.sql";
 import mCustomAgents from "../migrations/0023_custom_agents.sql";
 import mAgentRuns from "../migrations/0024_agent_runs.sql";
+import mNotifications from "../migrations/0025_notifications.sql";
 
 export type Param = string | number | null;
 type Mode = "first" | "all" | "run";
@@ -36,6 +37,7 @@ const MIGRATIONS: ReadonlyArray<readonly [string, string]> = [
   ["0022_conversations", mConversations],
   ["0023_custom_agents", mCustomAgents],
   ["0024_agent_runs", mAgentRuns],
+  ["0025_notifications", mNotifications],
 ];
 
 export function statements(text: string): string[] {

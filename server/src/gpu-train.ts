@@ -6,11 +6,13 @@
 // This file never stores or returns the GH_DISPATCH_TOKEN secret, and never sees RUNPOD_API_KEY at all (that
 // secret belongs to the GitHub Actions workflow only, never to this Worker).
 import type { Env } from "./index";
+import { recordRequestOwner, notifyOwner } from "./notifications";
 
 export const GPU_TRAIN_REPO = "s11901963-spec/wonba";    // this repository (owner/name); not a secret
 const DISPATCH_EVENT = "gpu-train";
 const MODEL_RX = /^[A-Za-z0-9_.\-/]{1,120}$/;
 const TASK_RX = /^[A-Za-z0-9_.\- ]{1,60}$/;
+const ID_RX = /^[A-Za-z0-9_-]{1,120}$/;
 
 function randomId(): string {
   const b = crypto.getRandomValues(new Uint8Array(9));
@@ -21,7 +23,9 @@ function randomId(): string {
 
 interface GpuTrainRequest { model?: unknown; task?: unknown; budget_minutes?: unknown; dry_run?: unknown; confirm_cost?: unknown; gpu_type?: unknown }
 
-export async function requestGpuTraining(raw: unknown, env: Env, fetchImpl: typeof fetch = fetch): Promise<{ status: number; body: unknown }> {
+export async function requestGpuTraining(
+  raw: unknown, env: Env, fetchImpl: typeof fetch = fetch, userId: number | null = null,
+): Promise<{ status: number; body: unknown }> {
   const b = (raw && typeof raw === "object" ? raw : {}) as GpuTrainRequest;
   const model = String(b.model ?? "").trim();
   const task = String(b.task ?? "tool-choice").trim() || "tool-choice";
@@ -57,13 +61,44 @@ export async function requestGpuTraining(raw: unknown, env: Env, fetchImpl: type
     const detail = (await r.text().catch(() => "")).slice(0, 300);
     return { status: 502, body: { error: { message: "رفض GitHub Actions تشغيل محرك التدريب على المعالجات السحابية.", status: r.status, detail } } };
   }
+  // remembered only when the caller is a signed-in owner account (never the bare OWNER_KEY header, which has no
+  // account to notify) — see docs/systems/notifications.md section 1.
+  if (userId !== null && !dryRun) await recordRequestOwner(env.DB, "gpu_train", id, userId);
   return {
     status: 200,
     body: {
       ok: true, request_id: id, status: "queued", dry_run: dryRun,
       note: dryRun
         ? "هذا تقدير تكلفة فقط (لا يُنشئ أي معالج رسومي ولا ينفق أي مال). تابع النتيجة من سجلّ GitHub Actions (gpu-train.yml) بعنوان الطلب " + id + "."
-        : "بدأ تشغيل حقيقي سيستأجر معالج رسومي سحابياً وينفق مالاً حقيقياً على حساب RunPod الخاص بصاحب المشروع. يستغرق عادة عشرات الدقائق. تابع النتيجة من سجلّ GitHub Actions (gpu-train.yml) وسجلّ النماذج models-lab بعنوان الطلب " + id + ".",
+        : "بدأ تشغيل حقيقي سيستأجر معالج رسومي سحابياً وينفق مالاً حقيقياً على حساب RunPod الخاص بصاحب المشروع. يستغرق عادة عشرات الدقائق. تابع النتيجة من GET /api/models/gpu_train/status?id=" + id + " أو سجلّ GitHub Actions (gpu-train.yml) وسجلّ النماذج models-lab.",
     },
   };
+}
+
+// The real terminal artifact a successful run writes: see docs/systems/notifications.md section 1 for why this can
+// only ever detect success this way (a real failure never writes this one file). Same raw.githubusercontent.com
+// pattern skillStatus() already uses.
+export async function gpuTrainStatus(id: string, env?: Env, fetchImpl: typeof fetch = fetch): Promise<{ status: number; body: unknown }> {
+  if (!ID_RX.test(id || "")) return { status: 400, body: { error: { message: "معرّف طلب غير صالح." } } };
+  const url = `https://raw.githubusercontent.com/${GPU_TRAIN_REPO}/shots/models/runs/gpu-${id}.json`;
+  let r: Response;
+  try {
+    r = await fetchImpl(url, { headers: { "User-Agent": "wonba-gpu-train-bridge" } });
+  } catch {
+    return { status: 502, body: { error: { message: "تعذّر الوصول إلى GitHub." } } };
+  }
+  if (r.status === 404) {
+    return { status: 200, body: { ok: true, request_id: id, status: "pending", note: "لا يزال التدريب يعمل على GitHub Actions، أو لم يُسجَّل بعد (لا يُكتب سجل إلا عند نجاح حقيقي، انظر docs/systems/notifications.md)." } };
+  }
+  if (!r.ok) return { status: 502, body: { error: { message: "تعذّر قراءة حالة التدريب.", status: r.status } } };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await r.text());
+  } catch {
+    return { status: 502, body: { error: { message: "ملف حالة غير صالح." } } };
+  }
+  if (env !== undefined) {
+    await notifyOwner(env.DB, env, fetchImpl, "gpu_train", id, "اكتمل تدريب نموذج على معالج رسومي سحابي", `انتهى تدريب النموذج (${id}) بنجاح وسُجِّل في سجلّ النماذج.`);
+  }
+  return { status: 200, body: { ok: true, request_id: id, status: "done", record: parsed } };
 }
