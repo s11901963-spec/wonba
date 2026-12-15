@@ -1,0 +1,95 @@
+{
+  "format": 2,
+  "id": "github/Mindrally/skills/stripe",
+  "name": "stripe",
+  "title": "stripe",
+  "description": "Stripe payment integration guidelines for TypeScript, React, Next.js with secure payment processing and subscription management",
+  "version": "7682ca7",
+  "source": {
+    "kind": "github",
+    "repo": "Mindrally/skills",
+    "path": "stripe",
+    "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+    "license": "Apache-2.0",
+    "url": "https://github.com/Mindrally/skills/tree/7682ca77710e0971eab4e0ae5dddfa281aea0ba5/stripe"
+  },
+  "dependencies": {
+    "skills": [],
+    "python": [],
+    "tools": []
+  },
+  "requirements": [],
+  "permissions": [
+    "instructions"
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "task": {
+        "type": "string",
+        "description": "what the user asked for"
+      }
+    },
+    "required": [
+      "task"
+    ]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "answer": {
+        "type": "string"
+      },
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "handler": {
+    "kind": "instructions",
+    "entry": "SKILL.md"
+  },
+  "tests": [
+    {
+      "kind": "format"
+    },
+    {
+      "kind": "context",
+      "task": "اشتراك شهري"
+    },
+    {
+      "kind": "functional",
+      "task": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات"
+    }
+  ],
+  "status": "installed",
+  "triggers": [
+    "stripe",
+    "اشتراكات",
+    "اشتراك شهري",
+    "الدفع",
+    "مدفوعات",
+    "subscription",
+    "subscriptions",
+    "payments",
+    "billing",
+    "checkout"
+  ],
+  "enabled_by_default": true,
+  "adapted": {
+    "adapted": false,
+    "total": 0,
+    "files": {},
+    "kept_verbatim": [],
+    "remaining": []
+  },
+  "repo": "Mindrally/skills",
+  "path": "stripe",
+  "commit_sha": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+  "license": "Apache-2.0",
+  "capability": "payments",
+  "category": "backend"
+}
