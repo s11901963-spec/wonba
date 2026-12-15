@@ -198,10 +198,11 @@ reloading the الوكلاء المخصصة tab.
   code path, not by driving an actual generated multi-file full-stack app through the Studio's preview (building
   one from scratch inside this pass was out of scope); if a future pass has a saved full-stack project to open,
   it's worth re-confirming the "⏳ خادم متوقف / يعمل" states and the SQL console render fully in Arabic now.
-- Mobile layout was checked by screenshot at 390×844 for the static `site/*.html` pages and is correct (no
-  additional leaks found there beyond the desktop-width ones already listed); the desktop app's responsive/mobile
-  layout at narrow widths was not separately screenshotted (its tabs are the same markup, so the same fixes apply,
-  but a dedicated narrow-width pass of the desktop app was not done here for lack of time).
+- Mobile layout (390×844) was checked by screenshot for the static `site/*.html` pages and, after the fixes above,
+  for the desktop app's chat/genesis/custom-agents/memory/brain/live/skills/settings tabs too — all read correctly
+  RTL with no overflow, including the Custom Agents tool list after the §2.5 fix. Not every tab was screenshotted
+  at every width (time), but the markup is shared across widths, so a leak found at one width is the same leak at
+  the other.
 
 ## 5. What was deliberately *not* touched
 
