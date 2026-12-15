@@ -1344,7 +1344,7 @@ const r = mkTerm($("#termA")); if (r) [TA, fitA] = r; applyLang(); if (wide()) s
 try { const s = JSON.parse(localStorage.getItem("wonba-vfs") || "null"); if (s) { S.vfs = s.f || {}; S.vdirs = new Set(s.d || ["."]); } S.hist = JSON.parse(localStorage.getItem("wonba-hist") || "[]"); } catch {}
 modeChip(); loadProv(); loadSkills();
 hero(); chLoad(); if (chCur()?.msgs.length) chOpen(CV.id(), true);
-applyLook({}); loadLook(); ownerChip(); accountUI();
+applyLook({}); loadLook(); ownerChip(); accountUI(); notifInit();
 if (lsGet("wonba.ownerKey")) lookApi({ action: "check" }).then(() => { S.ownerOk = true; ownerChip(); }).catch(() => {});
 for (const [id, t, f] of [["lookBtn", "ابدأ", () => { show("chat"); $("#inp").value = "حسّن مظهر الواجهة: "; $("#inp").focus(); }], ["ownerBtn", "تفعيل", ownerUI]]) { const b = el("button", "", t); b.id = id; b.onclick = f; $("#tabs").append(b); }
 let saved = ""; try { saved = localStorage.getItem("wonba-engine") || ""; } catch {}
@@ -1509,7 +1509,7 @@ if (!CA.runs.length) { list.append(el("li", "muted", "لا توجد تشغيلا
 const ST = { queued: "في الانتظار", running: "يعمل الآن", done: "انتهى", failed: "فشل", dispatch_failed: "لم يبدأ (راجع إعداد الخادم)" };
 for (const r of CA.runs) {
 const agent = CA.agents.find(x => x.id === r.agent_id);
-const li = el("li", ""); li.dir = "auto";
+const li = el("li", ""); li.dir = "auto"; li.dataset.runId = r.id;
 li.append(el("div", "", `${agent ? agent.name : r.agent_id} — ${r.task.slice(0, 80)}`));
 const statusLine = el("div", "muted", "الحالة: " + (ST[r.status] || r.status));
 li.append(statusLine);
@@ -1530,6 +1530,79 @@ refresh.onclick = poll;
 li.append(refresh); list.append(li);
 if (r.status === "queued" || r.status === "running") CA.pollers[r.id] = setInterval(poll, 4000);
 }
+}
+/* ---------------- a real notification channel (docs/systems/notifications.md) ----------------
+   A bell + unread badge in the header, polling GET /api/notifications while signed in (every 15s — slower than
+   the 4s "الطلبات الجارية" in-flight poll above, since a background notification waiting a few extra seconds is
+   not a regression the way a running step checklist would be). Opening the dropdown marks every currently-unread
+   row read. Clicking one for a finished background Custom Agent run switches to "الوكلاء المخصصة" and scrolls to
+   that run's own real-step checklist (caBgSteps), the same place it is already tracked. */
+const NOTIF = { items: [], unread: 0, timer: 0, open: false };
+function notifBell() {
+  let b = $("#notifBell");
+  if (!b) {
+    b = el("button"); b.id = "notifBell"; b.type = "button"; b.title = "الإشعارات"; b.hidden = true;
+    b.innerHTML = "🔔"; const badge = el("span", "notif-badge", "0"); badge.id = "notifBadge"; badge.hidden = true; b.append(badge);
+    b.onclick = (e) => { e.stopPropagation(); notifTogglePanel(); };
+    $("header").insertBefore(b, $("#stop"));
+    const panel = el("div", "notif-panel"); panel.id = "notifPanel"; panel.hidden = true;
+    const bar = el("div", "bar"); bar.append(el("strong", "", "الإشعارات"));
+    const ul = el("ul"); ul.id = "notifList"; panel.append(bar, ul);
+    document.body.append(panel);
+    document.addEventListener("click", (e) => { if (NOTIF.open && !panel.contains(e.target) && e.target !== b) notifTogglePanel(false); });
+  }
+  return b;
+}
+function notifRender() {
+  const list = $("#notifList"); if (!list) return;
+  list.replaceChildren();
+  if (!NOTIF.items.length) { list.append(el("li", "muted", "لا توجد إشعارات بعد.")); return; }
+  for (const n of NOTIF.items) {
+    const li = el("li", "notif-item" + (n.read ? "" : " unread"));
+    li.append(el("div", "notif-title", n.title), el("div", "notif-msg", n.message));
+    const d = new Date(n.created_at); li.append(el("div", "notif-time", d.toLocaleString("ar")));
+    li.onclick = () => notifOpen(n);
+    list.append(li);
+  }
+}
+async function notifLoad() {
+  if (!lsGet("wonba.session")) { notifBell().hidden = true; return; }
+  let r; try { r = await caApi("GET", "/api/notifications"); } catch { return; }
+  NOTIF.items = r.notifications || []; NOTIF.unread = r.unread || 0;
+  const b = notifBell(); b.hidden = false;
+  const badge = $("#notifBadge");
+  badge.hidden = !NOTIF.unread; badge.textContent = NOTIF.unread > 99 ? "99+" : String(NOTIF.unread);
+  if (NOTIF.open) notifRender();
+}
+function notifTogglePanel(force) {
+  const panel = $("#notifPanel"); if (!panel) return;
+  NOTIF.open = force !== undefined ? force : !NOTIF.open;
+  panel.hidden = !NOTIF.open;
+  if (NOTIF.open) { notifRender(); notifMarkAllRead(); }
+}
+async function notifMarkAllRead() {
+  const unread = NOTIF.items.filter(n => !n.read);
+  for (const n of unread) { n.read = true; try { await caApi("POST", `/api/notifications/${n.id}/read`, {}); } catch {} }
+  if (unread.length) { NOTIF.unread = 0; $("#notifBadge").hidden = true; notifRender(); }
+}
+function notifOpen(n) {
+  notifTogglePanel(false);
+  if (n.kind === "agent_run") {
+    show("agents");
+    caLoad().then(() => {
+      const li = $(`#caRunsList li[data-run-id="${n.ref_id}"]`);
+      if (li) { li.scrollIntoView({ behavior: "smooth", block: "center" }); li.style.outline = "2px solid var(--accent)"; setTimeout(() => { li.style.outline = ""; }, 2000); }
+    });
+  } else if (n.kind === "skill_request") {
+    show("skills");
+  } else if (n.kind === "gpu_train") {
+    location.href = "models-lab.html";
+  }
+}
+function notifInit() {
+  notifBell(); notifLoad();
+  clearInterval(NOTIF.timer);
+  NOTIF.timer = setInterval(notifLoad, 15000);
 }
 $("#caSave").onclick = async () => {
 const name = $("#caName").value.trim(), instructions = $("#caInstr").value.trim();
