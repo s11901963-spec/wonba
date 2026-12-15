@@ -190,9 +190,161 @@ return run(command, opts);
 /* ---------------- website helpers ---------------- */
 function siteFiles(name, desc) {
 const title = (desc || name).trim().slice(0, 60) || name;
-const html = `<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<he` + `ad>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${title}</title>\n<link rel="stylesheet" href="style.css">\n</he` + `ad>\n<body>\n<header><h1>${title}</h1><p>موقع أنشأه WONBA ويمكنك تعديله من تبويب الملفات.</p></header>\n<main>\n<section class="cards">\n<article><h2>من نحن</h2><p>اكتب هنا نبذة عن مشروعك.</p></article>\n<article><h2>خدماتنا</h2><p>أضف خدماتك أو منتجاتك هنا.</p></article>\n<article><h2>تواصل</h2><form id="f"><input id="email" type="email" placeholder="بريدك الإلكتروني" required><button>إرسال</button></form><p id="msg"></p></article>\n</section>\n<button id="like">إعجاب <span id="n">0</span></button>\n</main>\n<footer>© ${new Date().getFullYear()} ${title}</footer>\n<script src="script.js"><\/script>\n</body>\n</html>\n`;
-const css = `body{margin:0;font-family:system-ui,sans-serif;background:#f6f5f2;color:#1b1b1b}header{padding:48px 6vw;background:#1b1b1b;color:#fff}h1{margin:0 0 8px;font-size:clamp(28px,5vw,48px)}main{padding:24px 6vw}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}article{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px #0001}input,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #ccc;margin-top:6px}button{background:#ff4f00;color:#fff;border:0;cursor:pointer}#like{margin-top:20px}footer{padding:24px 6vw;color:#666}\n`;
-const js = `let n=0;document.getElementById("like").onclick=()=>{document.getElementById("n").textContent=++n};\ndocument.getElementById("f").onsubmit=e=>{e.preventDefault();const v=document.getElementById("email").value;document.getElementById("msg").textContent=/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v)?"شكراً، وصلتنا رسالتك":"البريد غير صحيح";};\n`;
+const pitch = desc && desc.trim() && desc.trim() !== title ? desc.trim().slice(0, 140) : "اكتب هنا جملة واحدة تشرح وش تسويه أو تقدمه.";
+const year = new Date().getFullYear();
+const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<he` + `ad>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>
+<link rel="stylesheet" href="style.css">
+</he` + `ad>
+<body>
+<svg class="sprite" aria-hidden="true" width="0" height="0">
+<symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 6h18v12H3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14l4-4M9 17H6a4 4 0 0 1 0-8h2M15 7h2a4 4 0 0 1 0 8h-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+<header class="nav">
+<div class="wrap nav-row">
+<a class="brand" href="#top">${title}</a>
+<nav class="nav-links"><a href="#work">أعمالي</a><a href="#about">نبذة</a><a href="#contact">تواصل</a></nav>
+</div>
+</header>
+<main id="top">
+<section class="hero wrap">
+<p class="eyebrow"><svg class="ic" width="14" height="14"><use href="#i-spark"/></svg> موقع شخصي</p>
+<h1>${title}</h1>
+<p class="lead">${pitch}</p>
+<div class="cta-row">
+<a class="btn btn-primary" href="#work">شاهد أعمالي <svg class="ic" width="16" height="16"><use href="#i-arrow"/></svg></a>
+<a class="btn btn-ghost" href="#contact">تواصل معي <svg class="ic" width="16" height="16"><use href="#i-mail"/></svg></a>
+</div>
+</section>
+
+<section class="about wrap" id="about">
+<h2>نبذة عني</h2>
+<p>اكتب هنا فقرة قصيرة عن خبرتك ومجالك - من أنت، وش تسوي، وليش يثق بك الزائر.</p>
+<ul class="skills">
+<li>[مهارة أو تقنية ١]</li>
+<li>[مهارة أو تقنية ٢]</li>
+<li>[مهارة أو تقنية ٣]</li>
+<li>[مهارة أو تقنية ٤]</li>
+</ul>
+</section>
+
+<section class="work wrap" id="work">
+<h2>أعمالي</h2>
+<div class="grid">
+<article class="card">
+<div class="thumb" aria-hidden="true"></div>
+<h3>[اسم المشروع الأول]</h3>
+<p>وصف قصير لهذا المشروع ووش الهدف منه.</p>
+<a class="card-link" href="#"><svg class="ic" width="14" height="14"><use href="#i-link"/></svg> رابط المشروع</a>
+</article>
+<article class="card">
+<div class="thumb" aria-hidden="true"></div>
+<h3>[اسم المشروع الثاني]</h3>
+<p>وصف قصير لهذا المشروع ووش الهدف منه.</p>
+<a class="card-link" href="#"><svg class="ic" width="14" height="14"><use href="#i-link"/></svg> رابط المشروع</a>
+</article>
+<article class="card">
+<div class="thumb" aria-hidden="true"></div>
+<h3>[اسم المشروع الثالث]</h3>
+<p>وصف قصير لهذا المشروع ووش الهدف منه.</p>
+<a class="card-link" href="#"><svg class="ic" width="14" height="14"><use href="#i-link"/></svg> رابط المشروع</a>
+</article>
+</div>
+</section>
+
+<section class="contact wrap" id="contact">
+<h2>تواصل معي</h2>
+<p>عندك فكرة أو تعاون؟ اترك بريدك وبنتواصل.</p>
+<form id="f" class="contact-form">
+<label for="email" class="vh">بريدك الإلكتروني</label>
+<input id="email" type="email" placeholder="بريدك الإلكتروني" required>
+<button type="submit">إرسال <svg class="ic" width="16" height="16"><use href="#i-mail"/></svg></button>
+</form>
+<p id="msg" role="status"></p>
+<div class="social-row">
+<a href="#" aria-label="موقعي"><svg class="ic" width="18" height="18"><use href="#i-globe"/></svg></a>
+</div>
+</section>
+</main>
+<footer class="wrap">
+<p>© ${year} ${title} - موقع أنشأه WONBA، عدّله من تبويب الملفات.</p>
+</footer>
+<script src="script.js"><\/script>
+</body>
+</html>
+`;
+const css = `:root{
+--ink:#14161b;--ink-soft:#4b505c;--paper:#faf8f5;--panel:#ffffff;--line:#e7e2d9;--accent:#e8862b;--accent-ink:#1b1206;
+--fs-1:clamp(15px,1.4vw,17px);--fs-2:clamp(17px,1.6vw,19px);--fs-3:clamp(20px,2.4vw,26px);
+--fs-4:clamp(26px,3.4vw,34px);--fs-5:clamp(34px,5.5vw,54px);
+--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--sp-8:64px;--sp-9:96px;
+--radius:16px;--shadow:0 1px 2px rgba(20,22,27,.06),0 10px 30px rgba(20,22,27,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+font-family:"Segoe UI","Tahoma","Geneva","Verdana",system-ui,sans-serif;font-size:var(--fs-1);line-height:1.65}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:6vw}
+a{color:inherit}
+h1,h2,h3{font-weight:700;letter-spacing:-0.02em;line-height:1.15;margin:0 0 var(--sp-3)}
+h1{font-size:var(--fs-5)}
+h2{font-size:var(--fs-4);margin-bottom:var(--sp-5)}
+h3{font-size:var(--fs-3);margin-bottom:var(--sp-2)}
+p{margin:0 0 var(--sp-3);color:var(--ink-soft)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.ic{vertical-align:-3px}
+.nav{position:sticky;top:0;background:rgba(250,248,245,.9);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:10}
+.nav-row{display:flex;align-items:center;justify-content:space-between;padding-block:var(--sp-3)}
+.brand{font-weight:700;font-size:var(--fs-2);text-decoration:none}
+.nav-links{display:flex;gap:var(--sp-5);font-size:var(--fs-1)}
+.nav-links a{text-decoration:none;color:var(--ink-soft)}
+.nav-links a:hover{color:var(--ink)}
+.hero{padding-block:var(--sp-9) var(--sp-8)}
+.eyebrow{display:inline-flex;align-items:center;gap:var(--sp-2);color:var(--accent);font-weight:600;font-size:var(--fs-1);margin-bottom:var(--sp-4)}
+.lead{font-size:var(--fs-2);max-width:46ch;margin-bottom:var(--sp-6)}
+.cta-row{display:flex;flex-wrap:wrap;gap:var(--sp-4)}
+.btn{display:inline-flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-5);border-radius:999px;
+font:inherit;font-weight:600;font-size:var(--fs-1);text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+section{padding-block:var(--sp-8)}
+.about{border-top:1px solid var(--line)}
+.skills{list-style:none;display:flex;flex-wrap:wrap;gap:var(--sp-3);padding:0;margin:0}
+.skills li{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:var(--sp-2) var(--sp-4);font-size:var(--fs-1)}
+.work{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-5)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:var(--sp-5);box-shadow:var(--shadow)}
+.thumb{aspect-ratio:16/10;border-radius:calc(var(--radius) - 6px);margin-bottom:var(--sp-4);
+background:linear-gradient(135deg,var(--accent) 0%,var(--ink) 100%);opacity:.15}
+.card-link{display:inline-flex;align-items:center;gap:var(--sp-2);font-weight:600;font-size:var(--fs-1);text-decoration:none;color:var(--accent-ink)}
+.contact{border-top:1px solid var(--line)}
+.contact-form{display:flex;flex-wrap:wrap;gap:var(--sp-3);max-width:520px;margin-top:var(--sp-4)}
+input{flex:1 1 240px;font:inherit;padding:var(--sp-3) var(--sp-4);border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;display:inline-flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-5);
+border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+#msg{font-size:var(--fs-1);min-height:1.5em}
+.social-row{display:flex;gap:var(--sp-4);margin-top:var(--sp-5)}
+.social-row a{display:inline-flex;padding:var(--sp-2);border-radius:999px;border:1px solid var(--line);text-decoration:none}
+footer{border-top:1px solid var(--line);padding-block:var(--sp-6);color:var(--ink-soft);font-size:var(--fs-1)}
+@media (max-width:960px){.hero{padding-block:var(--sp-8) var(--sp-7)}}
+@media (max-width:600px){
+.nav-links{gap:var(--sp-3);font-size:13px}
+.hero{padding-block:var(--sp-7) var(--sp-6)}
+.cta-row{flex-direction:column;align-items:stretch}
+.btn{justify-content:center}
+.grid{grid-template-columns:1fr}
+}
+`;
+const js = `document.getElementById("f").onsubmit=e=>{e.preventDefault();const v=document.getElementById("email").value;document.getElementById("msg").textContent=/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v)?"شكراً، وصلتنا رسالتك":"البريد غير صحيح";};\n`;
 return { [name + "/index.html"]: html, [name + "/style.css"]: css, [name + "/script.js"]: js };
 }
 async function checkSite(folder) {
