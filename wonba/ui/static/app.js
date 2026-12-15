@@ -403,7 +403,7 @@ function caRenderTools(selected) {
   const sel = new Set(selected || []);
   const box = $("#ca-tools"); box.textContent = "";
   CA.tools.forEach(t => {
-    const l = el("label", "chk"); const c = el("input"); c.type = "checkbox"; c.value = t.name; c.checked = sel.has(t.name);
+    const l = el("label", "chk"); l.dir = "ltr"; const c = el("input"); c.type = "checkbox"; c.value = t.name; c.checked = sel.has(t.name);
     l.append(c, ` ${t.name}`, el("span", "muted small", " — " + (t.description || "").slice(0, 90)));
     box.appendChild(l);
   });
@@ -1272,6 +1272,8 @@ const MEM_LABEL = {
   project_memory: "ذاكرة المشروع", long_term_goals: "أهداف طويلة المدى", tool_skill_preferences: "أدوات ومهارات",
   previous_solutions: "حلول سابقة", temporary_working_context: "سياق عمل مؤقت",
 };
+const JOB_TYPE_AR = { idle_conversation_analysis: "تحليل المحادثة الخاملة" };
+const JOB_STATUS_AR = { queued: "بالانتظار", running: "يعمل الآن", done: "اكتمل", failed: "تعذّر", cancelled: "أُلغي" };
 async function loadMemory() {
   const r = await api("GET", "/api/memory/items");
   if (r.ok) {
@@ -1305,7 +1307,7 @@ function renderMemActivity(rows) {
   const ul = $("#mem-activity"); ul.replaceChildren();
   if (!rows.length) { ul.append(el("li", "muted", "لا نشاط حديث.")); return; }
   for (const r of rows) {
-    const line = r.kind === "job" ? `${fmtTime(r.finished || r.created)} — ${r.type} (${r.status})${r.error ? " — " + r.error : ""}` : JSON.stringify(r);
+    const line = r.kind === "job" ? `${fmtTime(r.finished || r.created)} — ${JOB_TYPE_AR[r.type] || r.type} (${JOB_STATUS_AR[r.status] || r.status})${r.error ? " — " + r.error : ""}` : JSON.stringify(r);
     ul.append(el("li", "small", line));
   }
 }
