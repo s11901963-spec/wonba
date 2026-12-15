@@ -1,0 +1,244 @@
+{
+  "request": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات",
+  "capability": "payments",
+  "source": {
+    "repo": "Atik203/Scholar-Flow",
+    "path": ".agents/skills/stripe-billing",
+    "ref": ""
+  },
+  "steps": [
+    {
+      "step": "identify",
+      "ok": true,
+      "at": 1797310966.5809097,
+      "capability": "payments",
+      "title": "الاشتراكات والدفع",
+      "request": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات"
+    },
+    {
+      "step": "inspect",
+      "ok": true,
+      "at": 1797310966.5809407,
+      "commit": "78acd0322c3cea18b872b43890d633786940ca16",
+      "files": [
+        "SKILL.md"
+      ],
+      "url": "https://github.com/Atik203/Scholar-Flow/tree/78acd0322c3cea18b872b43890d633786940ca16/.agents/skills/stripe-billing",
+      "transport": "rest",
+      "frontmatter": {
+        "name": "stripe-billing",
+        "description": "Use when working on billing, subscriptions, plans, checkout, webhooks, customer portal, payment methods, or invoices in Scholar-Flow. Load BEFORE writing Stripe code."
+      }
+    },
+    {
+      "step": "evaluate",
+      "ok": true,
+      "at": 1797310966.5817518,
+      "stars": 8,
+      "last_push": "2026-11-22T13:46:52Z",
+      "age_days": 22,
+      "archived": false,
+      "fork": false,
+      "repo_size_kb": 109394,
+      "license": "",
+      "license_source": "",
+      "license_file": "",
+      "files": 1,
+      "bytes": 1865,
+      "has_scripts": false,
+      "risk": "medium",
+      "requirements": [],
+      "transport": "rest",
+      "verdict": "needs review",
+      "reasons": [
+        "license not identified or not on the allow-list"
+      ],
+      "findings": [
+        {
+          "severity": "medium",
+          "rule": "license-missing",
+          "message": "no recognisable license",
+          "file": "",
+          "line": 0
+        }
+      ]
+    },
+    {
+      "step": "acquire",
+      "ok": true,
+      "at": 1797310966.6301026,
+      "name": "stripe-billing",
+      "path": "/tmp/wonba-skill-ci-fa03b45r/data/skills/stripe-billing",
+      "commit": "78acd0322c3cea18b872b43890d633786940ca16"
+    },
+    {
+      "step": "integrate",
+      "ok": true,
+      "at": 1797310966.6301074,
+      "adaptation": {
+        "adapted": false,
+        "total": 0,
+        "files": {},
+        "kept_verbatim": [],
+        "remaining": []
+      },
+      "triggers": [
+        "stripe-billing",
+        "stripe billing",
+        "اشتراكات",
+        "اشتراك شهري",
+        "الدفع",
+        "مدفوعات",
+        "subscription",
+        "subscriptions",
+        "payments",
+        "stripe",
+        "billing",
+        "checkout"
+      ],
+      "notice": "NOTICE.md"
+    },
+    {
+      "step": "test",
+      "ok": true,
+      "at": 1797310966.6301107,
+      "checks": [
+        {
+          "check": "format",
+          "ok": true,
+          "problems": [],
+          "warnings": [],
+          "dependencies": {
+            "missing_skills": [],
+            "missing_python": [],
+            "missing_tools": [],
+            "version_conflicts": [],
+            "cycle": []
+          }
+        },
+        {
+          "check": "context",
+          "ok": true,
+          "task": "اشتراكات",
+          "in_context": true,
+          "context_chars": 1873
+        },
+        {
+          "check": "functional",
+          "ok": true,
+          "task": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات",
+          "task_id": "skillcheck-3c2000f1",
+          "task_status": "completed",
+          "in_context": true,
+          "model": "stand-in",
+          "answer_excerpt": "[stand-in model, not a language model] The instructions of skill 'stripe-billing' were present in the context of this task (6145 characters of system text).",
+          "expect": [],
+          "missing": [],
+          "note": "stand-in model: proves the skill reached the model through the agent and the task finished; it does not judge answer quality"
+        }
+      ]
+    },
+    {
+      "step": "register",
+      "ok": true,
+      "at": 1797310966.6301365,
+      "status": "active",
+      "registry": true
+    },
+    {
+      "step": "monitor",
+      "ok": true,
+      "at": 1797310966.6463819,
+      "baseline_commit": "78acd0322c3cea18b872b43890d633786940ca16",
+      "note": "the monitor compares this commit with upstream"
+    }
+  ],
+  "ok": true,
+  "started": 1797310966.4686184,
+  "run_id": "8aaba8451b68",
+  "name": "stripe-billing",
+  "status": "acquired",
+  "result": {
+    "ok": true,
+    "name": "stripe-billing",
+    "path": "/tmp/wonba-skill-ci-fa03b45r/data/skills/stripe-billing",
+    "commit_sha": "78acd0322c3cea18b872b43890d633786940ca16",
+    "version": "78acd03",
+    "risk": "medium",
+    "license": "",
+    "files": 1,
+    "structural_test": {
+      "ok": true,
+      "problems": [],
+      "referenced": []
+    },
+    "updated": false,
+    "previous_version_kept": "",
+    "adaptation": {
+      "adapted": false,
+      "total": 0,
+      "files": {},
+      "kept_verbatim": [],
+      "remaining": []
+    },
+    "triggers": [
+      "stripe-billing",
+      "stripe billing",
+      "اشتراكات",
+      "اشتراك شهري",
+      "الدفع",
+      "مدفوعات",
+      "subscription",
+      "subscriptions",
+      "payments",
+      "stripe",
+      "billing",
+      "checkout"
+    ],
+    "verification": {
+      "ok": true,
+      "name": "stripe-billing",
+      "status": "active",
+      "reason": "",
+      "checks": [
+        {
+          "check": "format",
+          "ok": true,
+          "problems": [],
+          "warnings": [],
+          "dependencies": {
+            "missing_skills": [],
+            "missing_python": [],
+            "missing_tools": [],
+            "version_conflicts": [],
+            "cycle": []
+          }
+        },
+        {
+          "check": "context",
+          "ok": true,
+          "task": "اشتراكات",
+          "in_context": true,
+          "context_chars": 1873
+        },
+        {
+          "check": "functional",
+          "ok": true,
+          "task": "أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات",
+          "task_id": "skillcheck-3c2000f1",
+          "task_status": "completed",
+          "in_context": true,
+          "model": "stand-in",
+          "answer_excerpt": "[stand-in model, not a language model] The instructions of skill 'stripe-billing' were present in the context of this task (6145 characters of system text).",
+          "expect": [],
+          "missing": [],
+          "note": "stand-in model: proves the skill reached the model through the agent and the task finished; it does not judge answer quality"
+        }
+      ]
+    },
+    "status": "active"
+  },
+  "request_id": "manual-verify-1",
+  "run_url": "https://github.com/s11901963-spec/wonba/actions/runs/49467759936",
+  "finished": 1797310966.6464055
+}
