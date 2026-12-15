@@ -474,12 +474,29 @@ test("background Custom Agent runs: eligibility is enforced, GH_DISPATCH_TOKEN i
   assert.equal(read.status, 200);
   assert.equal(read.json.result, "hi");
 
+  // the real per-step checklist UI (docs/systems/web-agent-step-checklist.md) reads exactly this persisted `log`
+  // array, incrementally, while a run is in flight — so it must already hold one entry per real tool call, in the
+  // order they actually happened, each with the real tool name and real ok/error, BEFORE the run ever finishes.
+  const midRun = await call("GET", `/api/custom_agents/runs/${runId}`, { headers: auth });
+  assert.equal(midRun.status, 200);
+  const midLog = midRun.json.run.log;
+  assert.equal(midLog.length, 3, JSON.stringify(midLog));
+  assert.deepEqual(midLog.map((e) => [e.kind, e.name, e.ok]), [
+    ["tool", "run_command", false],
+    ["tool", "write_file", true],
+    ["tool", "read_file", true],
+  ]);
+  assert.equal(midRun.json.run.status, "running");
+
   // finishing the run: status transitions for real, and a second /finish on an already-finished run is refused
   const finished = await call("POST", `/api/custom_agents/runs/${runId}/finish`, { body: { token, status: "done", result: "تمت الملاحظة" } });
   assert.equal(finished.status, 200);
   const afterFinish = await call("GET", `/api/custom_agents/runs/${runId}`, { headers: auth });
   assert.equal(afterFinish.json.run.status, "done");
   assert.equal(afterFinish.json.run.result, "تمت الملاحظة");
+  // the checklist's last real step: a "finish" entry appended after the three tool-call entries, never replacing them
+  assert.equal(afterFinish.json.run.log.length, 4);
+  assert.deepEqual(afterFinish.json.run.log[3], { t: afterFinish.json.run.log[3].t, kind: "finish", status: "done" });
   assert.equal((await call("POST", `/api/custom_agents/runs/${runId}/finish`, { body: { token, status: "done", result: "x" } })).status, 409);
   assert.equal((await call("POST", `/api/custom_agents/runs/${runId}/tool`, { body: { token, name: "write_file", args: { path: "a", content: "b" } } })).status, 409);
 });

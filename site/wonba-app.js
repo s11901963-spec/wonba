@@ -590,6 +590,15 @@ return said || (fin === "length" ? "الجواب أطول من حد هذا ال�
 async function runProvider(text, p, bubble, opts = {}) {
 const key = await getKey(p), base = p.base.replace(/\/$/, "");
 if (!key && !PRESETS[p.kind]?.local && !PRESETS[p.kind]?.server) throw new Error(`أضف مفتاح ${plabel(p.kind)} من «العقل ← النماذج» (يُحفظ على جهازك فقط)`);
+// opts.onStep(event) (optional, default no-op so every other caller — plain chat, [[TASK]] flows — is unaffected):
+// fired at the exact point a real model turn returns and at the exact point a real tool call actually executes or
+// is refused (same gate as allowedTools above) — never a cosmetic/invented phase. See
+// docs/systems/web-agent-step-checklist.md. event is one of:
+//   { kind: "turn", step }                              — a real model turn just returned
+//   { kind: "tool", name, ok, error }                    — a real tool call just executed or was refused
+//   { kind: "done", text }                               — the loop is returning its final answer
+//   { kind: "limit" }                                    — maxSteps reached without finishing
+const onStep = typeof opts.onStep === "function" ? opts.onStep : () => {};
 const allowed = opts.allowedTools ? new Set(opts.allowedTools) : null;
 const toolList = allowed ? TOOLS.filter(t => allowed.has(t.name)) : TOOLS;
 const toolSpec = toolList.map(t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
@@ -598,13 +607,16 @@ const messages = [{ role: "system", content: sys() + (opts.agentBlock || "") + (
 const maxSteps = deepWork(text) ? 150 : 40;
 for (let step = 0; step < maxSteps; step++) {
 if (S.halt) throw new Error("أُوقف بالإيقاف الطارئ"); checkLimit(p); bubble.textContent = `… يفكر (${p.kind === "server" ? tierName(tierOf(p)) : plabel(p.kind) + " · " + p.model}) — خطوة ${step + 1}`;
+onStep({ kind: "turn_start", step });
 let r; try { r = p.kind === "server" ? await serverJSON({ model: p.model, messages, ...(p.noTools ? {} : { tools: toolSpec }) }) : await httpJSON(base + "/chat/completions", { model: p.model, messages, temperature: 0.2, ...(p.noTools ? {} : { tools: toolSpec }) }, key); }
 catch (e) { if (!p.noTools && /tool|function/i.test(e.message)) { p.noTools = true; saveProv(); messages[0].content += textTools; step--; continue; } throw e; }
 meter(p, r.usage); for (const st of r.search_log || []) { audit("tool", (st.step === "read" ? "read_page " : "web_search ") + String(st.detail || "").slice(0, 300)); }
 const msg = r.choices?.[0]?.message || {}; const calls = msg.tool_calls?.length ? msg.tool_calls : textCalls(msg.content);
+onStep({ kind: "turn", step });
 if (!calls) { const fin = r.choices?.[0]?.finish_reason;
-return stripThink(msg.content) || (fin === "length" ? "الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
-: fin === "content_filter" ? "رفض النموذج هذا الطلب." : "لم يصل رد من النموذج. جرّب مرة أخرى أو اختر مستوى آخر."); }
+const text = stripThink(msg.content) || (fin === "length" ? "الجواب أطول من حد هذا المستوى. جرّب مستوى «قوي» أو «ماكس»."
+: fin === "content_filter" ? "رفض النموذج هذا الطلب." : "لم يصل رد من النموذج. جرّب مرة أخرى أو اختر مستوى آخر.");
+onStep({ kind: "done", text }); return text; }
 messages.push(msg.tool_calls?.length ? { role: "assistant", content: msg.content || "", tool_calls: msg.tool_calls } : { role: "assistant", content: msg.content || "" });
 for (const c of calls) { const name = c.function?.name || c.name; let args = c.function?.arguments ?? c.arguments ?? {};
 if (typeof args === "string") { try { args = JSON.parse(args || "{}"); } catch { args = {}; } }
@@ -612,9 +624,11 @@ let out; try {
 if (allowed && !allowed.has(name)) throw new Error(`أداة "${name}" غير مسموحة لهذا الوكيل المخصص`);
 if (!T[name]) throw new Error("أداة غير معروفة " + name);
 out = { ok: true, result: await T[name](args) }; } catch (e) { out = { ok: false, error: e.message }; }
+onStep({ kind: "tool", name, ok: out.ok, error: out.error });
 const body = JSON.stringify(out).slice(0, 6000); window.WV && WV.note(body);
 messages.push(msg.tool_calls?.length ? { role: "tool", tool_call_id: c.id, content: body } : { role: "user", content: `Result of ${name}: ${body}` }); }
 }
+onStep({ kind: "limit" });
 return `توقفت بعد ${maxSteps} خطوة دون إنهاء المهمة.`;
 }
 /* ---------------- skills engine: automatic domain skills + user/model skills (instructions only) ---------------- */
@@ -1342,12 +1356,55 @@ if (saved) connectEngine(saved).catch(() => {});
    Server (server/src/custom_agents.ts) only stores the definition, per signed-in account. The one real place a tool
    call ever becomes an action is the loop inside runProvider() above: this is where opts.allowedTools is enforced,
    even if the model tries a tool outside the list. See docs/systems/web-custom-agents.md. */
-const CA = { agents: [], editing: null, runs: [] };
+const CA = { agents: [], editing: null, runs: [], pollers: {} };
 // Background ("تشغيل في الخلفية") eligibility: ONLY tools whose real effect still means something with no browser
 // tab and no visitor's computer involved (a per-run cloud workspace, not the live tab's own S.vfs/S.skills) — see
 // docs/systems/web-persistent-agent-runs.md section 2/4. Kept in sync, by comment, with ELIGIBLE_BG_TOOLS in
 // server/src/agent_runs.ts, which independently re-checks this (never trust the client-side check alone).
 const BG_ELIGIBLE_TOOLS = new Set(["list_files", "read_file", "write_file", "make_folder", "delete_path", "skill_create", "skill_list", "create_website"]);
+/* ---------------- real-step checklist (docs/systems/web-agent-step-checklist.md) ----------------
+   Every function below is pure (array/object in, array/object out, no DOM/network) so it can be — and was —
+   verified in isolation with a plain Node script; only caRenderChecklist touches the DOM. Nothing here invents a
+   phase: each item comes from a real event runProvider() fires at the point a model turn actually returns or a
+   tool call actually executes/is refused (foreground), or from a run's own persisted log/status (background). */
+// one real HTTP round trip to the model just started/returned, or one real tool call just executed/was refused —
+// see opts.onStep in runProvider() above. Folds a stream of these events into the checklist shown so far.
+function caReduceStep(steps, ev) {
+  const next = steps.slice();
+  if (ev.kind === "turn_start") { next.push({ label: `خطوة ${ev.step + 1}: بانتظار رد النموذج`, state: "active" }); return next; }
+  if (ev.kind === "turn") {
+    const last = next[next.length - 1];
+    if (last && last.state === "active" && /بانتظار رد النموذج/.test(last.label)) next[next.length - 1] = { label: `خطوة ${ev.step + 1}: ورد رد من النموذج`, state: "done" };
+    return next;
+  }
+  if (ev.kind === "tool") { next.push({ label: "تنفيذ: " + ev.name, state: ev.ok ? "done" : "error" }); return next; }
+  if (ev.kind === "done") { next.push({ label: "اكتمل", state: "done" }); return next; }
+  if (ev.kind === "limit") { next.push({ label: "توقف بعد الحد الأقصى من الخطوات دون إنهاء المهمة", state: "error" }); return next; }
+  return next;
+}
+// a background run's own persisted status + log (server/src/agent_runs.ts: one real log entry per real tool call,
+// plus the run's own real status transitions) — never re-derived, never guessed, only read.
+function caBgSteps(run) {
+  if (!run) return [];
+  if (run.status === "dispatch_failed") return [{ label: "إرسال الطلب", state: "error" }];
+  const steps = [{ label: "إرسال الطلب", state: "done" }];
+  for (const e of run.log || []) {
+    if (e.kind === "tool") steps.push({ label: "تنفيذ: " + e.name, state: e.ok ? "done" : "error" });
+  }
+  if (run.status === "queued") steps.push({ label: "في الانتظار لبدء التنفيذ", state: "active" });
+  else if (run.status === "running") steps.push({ label: "يعمل الآن", state: "active" });
+  else if (run.status === "done") steps.push({ label: "اكتمل", state: "done" });
+  else if (run.status === "failed") steps.push({ label: "فشل", state: "error" });
+  return steps;
+}
+function caRenderChecklist(container, steps) {
+  if (!container) return;
+  container.replaceChildren();
+  if (!steps.length) return;
+  const ol = el("ol", "ca-steps");
+  steps.forEach((s) => { const li = el("li", "ca-step ca-step-" + s.state); li.append(el("span", "ca-step-ico"), el("span", "ca-step-label", s.label)); ol.append(li); });
+  container.append(ol);
+}
 async function caApi(method, path, body) {
 const api = (window.WONBA_API || "").replace(/\/+$/, ""); if (!api) throw new Error("الخادم غير متصل");
 const tok = (await authSession().catch(() => null))?.access_token || "";
@@ -1427,17 +1484,26 @@ const prov = curProv(); if (!prov) { say(tr("noModel") + help()); return; }
 document.body.classList.add("started"); show("chat");
 const u = el("div", "m u", `[${agent.name}] ${text}`); addMsg(u);
 const bubble = say("… يفكر"); S.busy = true;
+const checklist = el("div", "ca-checklist"); bubble.after(checklist);
+let steps = [];
+const onStep = (ev) => { steps = caReduceStep(steps, ev); caRenderChecklist(checklist, steps); };
 const block = `\n\nYou are now acting ONLY as the custom agent "${agent.name}". Follow these instructions exactly:\n${agent.instructions}\nYou may use ONLY these tools: ${agent.tools.length ? agent.tools.join(", ") : "(none — answer in words only)"}. Any other tool is refused even if you try it.`;
 try {
-const out = await runProvider(text, prov, bubble, { allowedTools: agent.tools, agentBlock: block });
+const out = await runProvider(text, prov, bubble, { allowedTools: agent.tools, agentBlock: block, onStep });
 bubble.innerHTML = mdToHtml(out); audit("custom_agent_run", agent.name + ": " + text.slice(0, 200));
 } catch (e) { bubble.textContent = e.message; bubble.classList.add("bad"); }
 finally { S.busy = false; }
 }
+// the "الطلبات الجارية" panel: each item gets its own real-step checklist (caBgSteps), built from exactly what the
+// run's own GET endpoint returns (log + status) — a run still queued/running is polled every 4s while this panel
+// is open (stopped the moment the real status leaves queued/running), so the checklist updates with no action
+// from the user; see docs/systems/web-agent-step-checklist.md.
 async function caLoadRuns() {
 const list = $("#caRunsList"); if (!list) return;
 try { const r = await caApi("GET", "/api/custom_agents/runs"); CA.runs = r.runs || []; }
 catch { return; }
+for (const t of Object.values(CA.pollers)) clearInterval(t);
+CA.pollers = {};
 list.replaceChildren();
 if (!CA.runs.length) { list.append(el("li", "muted", "لا توجد تشغيلات في الخلفية بعد.")); return; }
 const ST = { queued: "في الانتظار", running: "يعمل الآن", done: "انتهى", failed: "فشل", dispatch_failed: "لم يبدأ (راجع إعداد الخادم)" };
@@ -1447,10 +1513,22 @@ const li = el("li", ""); li.dir = "auto";
 li.append(el("div", "", `${agent ? agent.name : r.agent_id} — ${r.task.slice(0, 80)}`));
 const statusLine = el("div", "muted", "الحالة: " + (ST[r.status] || r.status));
 li.append(statusLine);
-if (r.result) li.append(el("div", "muted", r.result.slice(0, 300)));
+const checklist = el("div", "ca-checklist"); li.append(checklist);
+caRenderChecklist(checklist, caBgSteps(r));
+const resultLine = el("div", "muted", r.result ? r.result.slice(0, 300) : ""); if (r.result) li.append(resultLine);
 const refresh = el("button", "", "تحديث"); refresh.type = "button";
-refresh.onclick = async () => { try { const j = await caApi("GET", `/api/custom_agents/runs/${r.id}`); statusLine.textContent = "الحالة: " + (ST[j.run.status] || j.run.status) + (j.run.result ? " — " + j.run.result.slice(0, 300) : ""); } catch (e) { statusLine.textContent = e.message; } };
+const poll = async () => {
+try {
+const j = await caApi("GET", `/api/custom_agents/runs/${r.id}`);
+statusLine.textContent = "الحالة: " + (ST[j.run.status] || j.run.status);
+caRenderChecklist(checklist, caBgSteps(j.run));
+if (j.run.result) { resultLine.textContent = j.run.result.slice(0, 300); if (!resultLine.isConnected) li.append(resultLine); }
+if (j.run.status !== "queued" && j.run.status !== "running" && CA.pollers[r.id]) { clearInterval(CA.pollers[r.id]); delete CA.pollers[r.id]; }
+} catch (e) { statusLine.textContent = e.message; }
+};
+refresh.onclick = poll;
 li.append(refresh); list.append(li);
+if (r.status === "queued" || r.status === "running") CA.pollers[r.id] = setInterval(poll, 4000);
 }
 }
 $("#caSave").onclick = async () => {
