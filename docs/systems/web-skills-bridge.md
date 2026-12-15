@@ -4,6 +4,28 @@ Owner: this change (branch `agent-webskills`). This file is written before the c
 require, and then kept as the honest reference: what existed, the gap, the design, what was actually run and
 tested, and what still needs the project owner before it works end to end in production.
 
+## 0. Addendum: the gap the first version left (fixed in the same branch, before any outside review)
+
+The first version of this bridge (sections 1-6 below, written first) ran the real engine and wrote one honest
+status JSON file to the `shots` branch — proof the engine ran, nothing more. It never committed the skill's own
+files anywhere `origin/main` keeps: `pipeline.acquire()` writes the acquired skill under the ephemeral App's own
+`<data_dir>/skills/<name>/` (`SkillManager.user_dir`, see `wonba/skills/manager.py`, module docstring: "built-in
+`wonba/skills/builtin/<name>/`, user `<data_dir>/skills/<name>/`"), and that whole `data_dir` is a GitHub Actions
+runner's throwaway disk — gone the moment the job ends. So a skill that passed every real check (format, context,
+functional) still never became "a permanent part of WONBA" for anyone: nothing new ever reached
+`wonba/skills/builtin/`, the one path `SkillManager.discover()` scans that actually ships with the product and
+that `site/skills-tree.js` / the desktop UI read from. This was found and fixed in the same work, before the task
+was called finished: `scripts/skill_acquire_ci.py` now marks a run `"promote": true` only when the pipeline itself
+set the skill's status to `active` (never on a bare `ok`), writes a small `ACQUISITION.md` into the acquired
+folder naming the original request, the real vetting verdict and license finding (plainly, including an explicit
+"NEEDS REVIEW" line when no license was found upstream — never hidden), and the real Actions run; a new workflow
+step, running on the `main` checkout *before* the existing step switches the working tree to `shots`, then commits
+that exact folder to `wonba/skills/builtin/<name>/` on `main` under the `wonba-bot` identity, with a fetch/retry
+loop (never a force push) for a race with another push to `main`, and a plain refusal — never an overwrite — if a
+builtin skill with that same name already exists. See section 2, step 1, and section 3 for what this was actually
+tested against, including a second real GitHub Actions run (section 4) that promoted a real skill to `main` and was
+then confirmed present in a fresh clone.
+
 ## 1. What existed before this change
 
 The real skill-acquisition engine is `wonba/skills/*` (see `docs/systems/skills.md` for its own full map): a
@@ -40,9 +62,16 @@ repository runs its other Python pipelines (`model-pipeline.yml`, `evolution-eva
    calls `app.skills.plan_growth(request)` then `app.skills.pipeline.acquire(repo, path, "", request=request,
    capability=cap, approved=True)` — **the same calls** `wonba/skills/growth.py:grow()` makes from the desktop
    agent, not a reimplementation. The one real difference is `approved=True` (see "What `approved=True` means
-   here" below). The script writes one JSON status record to `run/status-<id>.json`; the workflow commits that file
-   to the `shots` branch at `skills/requests/<id>.json` (the same branch/commit pattern already used by
-   `report-shots.yml`, `model-pipeline.yml`, etc., with the `wonba-bot` identity required by this task).
+   here" below). The script writes one JSON status record to `run/status-<id>.json`. When (and only when) the
+   pipeline itself marked the skill `active`, a second workflow step (before the branch is switched to `shots`,
+   so the `main` checkout is still in place) copies that exact acquired folder to `wonba/skills/builtin/<name>/`
+   and commits+pushes it to `main` — a fetch/checkout/retry loop (never `--force`) handles a race with another
+   push to `main`, and a name already present on `main` is left untouched (reported as a conflict, not overwritten)
+   rather than risk clobbering someone else's skill. The status file (now also carrying `promoted`/`builtin_commit`
+   or the conflict/error, whichever really happened) is then committed to the `shots` branch at
+   `skills/requests/<id>.json` (the same branch/commit pattern already used by `report-shots.yml`,
+   `model-pipeline.yml`, etc., with the `wonba-bot` identity required by this task). See section 0 for why the
+   promotion step exists and section 4 for the real run that exercised it.
 2. **`server/src/skills.ts`** (new file, imported by `server/src/index.ts` with two route lines and one `Env`
    field — the rest of `index.ts` is untouched): `POST /api/skills/request {request}` fires the
    `repository_dispatch` through GitHub's real REST API (`POST
@@ -177,6 +206,22 @@ and its result read back, not assumed:
   missing capability's best candidate per call; a request needing several new skills needs several `/skill`
   requests.
 - **This bridge never grants write access to the requester's own GitHub repositories.** It only ever reads GitHub
-  (discovery) and writes to *this* repository's own `shots` branch from inside the Actions run, under the
-  `wonba-bot` identity — the same no-push-to-user-repos guarantee already recorded in `docs/systems/skills.md` is
-  unchanged by this bridge.
+  (discovery) and writes to *this* repository's own `shots` and `main` branches from inside the Actions run, under
+  the `wonba-bot` identity — the same no-push-to-user-repos guarantee already recorded in `docs/systems/skills.md`
+  is unchanged by this bridge.
+- **Promotion to `wonba/skills/builtin/` changes the product for every future user, not just the requester** —
+  the next person to download/update WONBA ships with it. This is the explicit point of making a skill "a
+  permanent part of WONBA" (section 0), not a side effect; it also means a single bad request, if it somehow
+  passed every real check, affects everyone, which is exactly why promotion is gated on the pipeline's own real
+  `active` status and never on a bare acquisition success. A skill with a `"needs review"` license verdict is
+  still promoted (the vetting pipeline's risk gate, unchanged, only *refuses* a `HIGH` risk finding) — but
+  `ACQUISITION.md` inside its folder says so in plain words, so this is a visible, reviewable fact on `main`, not a
+  silently shipped unknown.
+- **A user who already has WONBA does not get a newly promoted skill automatically.** `wonba/skills/builtin/` is
+  read from the installed copy of the code (`SkillManager.discover()`); a skill landing on `main` reaches existing
+  installs only the next time they update/reinstall WONBA, the same as any other code change on `main`.
+- **The promotion step can, rarely, refuse instead of promoting:** if `wonba/skills/builtin/<name>` already exists
+  on `main` (a name collision with an existing or a differently-acquired skill) it leaves that path untouched and
+  records `"conflict": true` in the status file instead of overwriting; if pushing to `main` keeps losing a race
+  with other pushes for 5 attempts, it gives up and records the real error, rather than retrying forever or
+  forcing the push.
