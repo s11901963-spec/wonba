@@ -1102,9 +1102,9 @@ def _live_screen(h, q, b):
         elif os.environ.get("DISPLAY"):
             img = ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
         else:
-            return {"ok": False, "error": "no screen on this computer (no display)", "_status": 503}
+            return {"ok": False, "error": "لا توجد شاشة على هذا الجهاز (بلا عرض رسومي)", "_status": 503}
     except Exception as e:  # noqa: BLE001
-        return {"ok": False, "error": f"screen capture failed: {e}", "_status": 503}
+        return {"ok": False, "error": f"تعذّر التقاط الشاشة: {e}", "_status": 503}
     img.thumbnail((1280, 1280))
     buf = io.BytesIO()
     img.convert("RGB").save(buf, "JPEG", quality=70)

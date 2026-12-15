@@ -79,7 +79,7 @@ class DesktopController:
     def _pg(self):
         if self._pg_mod is None:
             if os.name != "nt" and sys.platform != "darwin" and not os.environ.get("DISPLAY"):
-                raise DesktopError("no graphical display (DISPLAY not set)")
+                raise DesktopError("لا توجد شاشة رسومية (متغيّر DISPLAY غير معيَّن)")
             self._dpi()
             if "mouseinfo" not in sys.modules:
                 try:
@@ -92,7 +92,7 @@ class DesktopController:
             try:
                 import pyautogui
             except (Exception, SystemExit) as e:  # noqa: BLE001
-                raise DesktopError(f"pyautogui unavailable: {e}")
+                raise DesktopError(f"مكتبة pyautogui غير متاحة: {e}")
             pyautogui.FAILSAFE = True
             pyautogui.PAUSE = 0.03
             self._pg_mod = pyautogui
@@ -105,7 +105,7 @@ class DesktopController:
             return fn(pg, *a, **kw)
         except pg.FailSafeException:
             self.app.stop.trigger("mouse moved to a screen corner (fail-safe)")
-            raise DesktopError("fail-safe triggered: emergency stop activated")
+            raise DesktopError("تفعّل الإيقاف الآمن: تحرّك الماوس إلى زاوية الشاشة")
 
     # ------------------------------------------------------------------ screen
     def screenshot(self, region=None, path: str | None = None) -> dict:
@@ -118,7 +118,7 @@ class DesktopController:
             img = ImageGrab.grab(bbox=bbox)
         else:
             if not os.environ.get("DISPLAY"):
-                raise DesktopError("no graphical display (DISPLAY not set)")
+                raise DesktopError("لا توجد شاشة رسومية (متغيّر DISPLAY غير معيَّن)")
             img = ImageGrab.grab(bbox=bbox, xdisplay=os.environ.get("DISPLAY"))
         out = Path(path) if path else self.app.settings.sub("screenshots") / f"shot-{time.strftime('%Y%m%d-%H%M%S')}-{int(time.time()*1000)%1000:03d}.png"
         img.save(out)
@@ -284,7 +284,7 @@ class DesktopController:
             finally:
                 d.close()
         else:
-            raise DesktopError("no graphical display")
+            raise DesktopError("لا توجد شاشة رسومية")
         return {"windows": out[:limit], "count": len(out)}
 
     def window_focus(self, title: str | None = None, handle: int | None = None) -> dict:
