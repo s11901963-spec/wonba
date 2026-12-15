@@ -170,6 +170,49 @@ and its result read back, not assumed:
   session (its host is outside this coding sandbox's allowed network list), only against the identical code
   running under `wrangler dev` locally (section 3).
 
+### 4b. The promotion fix (section 0): verified with a second real run, including a fresh clone
+
+The promotion step was tested locally first against a throwaway bare git remote (not GitHub): the success path
+(the commit lands with the right files), the name-already-exists path (left untouched, reported as a conflict,
+never overwritten), and the skip path (`promote: false`) all behaved as designed — see the commit message of
+`71fd500` for the exact scenarios. Then, for real evidence and not only a local stand-in:
+
+- **Run:** <https://github.com/s11901963-spec/wonba/actions/runs/49475484681> (`promote-verify-2`) — `completed`,
+  `success`, including the new "Promote an ACTIVE skill into wonba/skills/builtin/" step. For the same request as
+  the first test (*"أحتاج مهارة لإدارة واجهة دفع Stripe للاشتراكات"*), GitHub's own search returned a different
+  real candidate this time (`Mindrally/skills` → `stripe`, Apache-2.0, `verdict: "good"`, `risk: "low"` — search
+  results are not pinned, so a repeated request can legitimately land on a different, equally real source), which
+  passed every check and was marked `active`.
+- The status file reads `"promoted": true, "builtin_path": "wonba/skills/builtin/stripe", "builtin_commit":
+  "437ac921bc01900fd137c5900673c0cc23dde5b5"` — checked against GitHub's own API afterward
+  (`GET /repos/s11901963-spec/wonba/contents/wonba/skills/builtin/stripe?ref=main`): the commit is genuinely on
+  `main`, with exactly `SKILL.md`, `skill.json`, `NOTICE.md` and the new `ACQUISITION.md`.
+- **Confirmed from a brand-new, separate clone of `origin/main`** (not this session's working tree): a fresh
+  `wonba.app.App` built from that clone's own files lists `stripe` in `app.skills.discover()` with `builtin: True`,
+  and it appears in `app.skills.tree()` — i.e., the exact mechanism `site/skills-tree.js` and the desktop UI read
+  from genuinely finds this skill once a user is on the updated code, with no further code change. This is the
+  concrete thing section 0 says was missing before this fix.
+- **One honest nuance found during this check, left as is (an existing, pre-dated fact of the builtin-skill
+  design, not something this bridge was asked to change):** the skill's own `skill.json` still carries
+  `"status": "installed"` (the value `lifecycle.SkillPipeline.integrate()` always writes), and a freshly cloned
+  repo has no `skill_evidence`/`skill_pipeline_runs` rows for it (that SQLite evidence only ever lived in the
+  Actions runner's disposable `data_dir`, same as for every other builtin skill — `docs/systems/skills.md`, 2.1:
+  "Test results ... are not stored" for builtin skills already, before this change). So the tree UI shows this
+  skill as `installed`, not `active`, to a new user, even though it is already loaded and used like any other
+  builtin the moment its triggers match (`discover()`/`instructions_for()` read the static files directly, not the
+  evidence DB). The one real, permanent record that this specific skill was actually verified `active` on
+  acquisition is the `ACQUISITION.md` file committed alongside it, and this document. Carrying the CI run's
+  evidence into the tree's live status display for a fresh install is a reasonable next step but was not asked for
+  by this task and touches `wonba/skills/evidence.py` (owned by "the skills engineer" per `docs/systems/skills.md`)
+  rather than the bridge, so it was left alone rather than guessed at.
+- `promote-verify-1` (a different request, data analysis) hit `"status": "already_covered"` and correctly left
+  `"promote": false` — the promotion path is only exercised, as designed, when a genuinely new skill is acquired.
+- One other real-world fact this run surfaced: a second GitHub search for the same words did not return the same
+  repository as the first test run (section 4) — `discover()`'s GitHub search is not deterministic across runs
+  (GitHub's own ranking/availability changes), so two identical requests can legitimately promote two different,
+  equally real upstream skills under circumstances outside this bridge's control; this is a property of GitHub
+  search, not a bug introduced here.
+
 ## 5. What the project owner must still do before this works in production
 
 1. **Add `GH_DISPATCH_TOKEN` as a Cloudflare Workers secret** on the `wonba-api` Worker (`wrangler secret put
