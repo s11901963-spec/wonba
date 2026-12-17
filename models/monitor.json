@@ -1,46 +1,46 @@
 {
- "checked_at": "2026-12-16T16:11:06Z",
+ "checked_at": "2026-12-17T11:49:45Z",
  "availability": {
-  "day": "2026-12-16",
+  "day": "2026-12-17",
   "levels": {
    "max": {
-    "fully_right": 73.3,
-    "right_action": 73.3,
+    "fully_right": 66.7,
+    "right_action": 80.0,
     "valid": 86.7,
     "errors": 0,
-    "avg_seconds": 10.7,
+    "avg_seconds": 11.1,
     "working": true
    },
    "strong": {
-    "fully_right": 66.7,
-    "right_action": 66.7,
-    "valid": 93.3,
-    "errors": 0,
-    "avg_seconds": 10.3,
-    "working": true
-   },
-   "medium": {
-    "fully_right": 60.0,
+    "fully_right": 73.3,
     "right_action": 73.3,
     "valid": 100.0,
     "errors": 0,
-    "avg_seconds": 16.3,
+    "avg_seconds": 10.0,
+    "working": true
+   },
+   "medium": {
+    "fully_right": 86.7,
+    "right_action": 86.7,
+    "valid": 100.0,
+    "errors": 0,
+    "avg_seconds": 1.8,
     "working": true
    },
    "light": {
-    "fully_right": 26.7,
-    "right_action": 33.3,
-    "valid": 66.7,
+    "fully_right": 60.0,
+    "right_action": 66.7,
+    "valid": 93.3,
     "errors": 0,
-    "avg_seconds": 17.0,
+    "avg_seconds": 4.2,
     "working": true
    },
    "fast": {
-    "fully_right": 66.7,
-    "right_action": 80.0,
+    "fully_right": 80.0,
+    "right_action": 86.7,
     "valid": 100.0,
     "errors": 0,
-    "avg_seconds": 8.2,
+    "avg_seconds": 5.2,
     "working": true
    }
   },
