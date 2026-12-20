@@ -94,5 +94,30 @@
     "p": 1.0
    }
   ]
+ },
+ {
+  "day": "2026-12-20 10:24 UTC",
+  "level": "medium",
+  "limit": 0,
+  "minutes": 14.7,
+  "calls": 149,
+  "baseline": 96.3,
+  "suites": {
+   "screen": 100.0,
+   "tools": 83.3,
+   "reasoning": 100.0,
+   "coding": 94.4,
+   "planning": 100.0,
+   "memory": 100.0
+  },
+  "experiments": [
+   {
+    "candidate": "v2",
+    "kind": "model",
+    "verdict": "not_better",
+    "delta": -3.3,
+    "p": 1.0
+   }
+  ]
  }
 ]

@@ -1,38 +1,81 @@
 {
- "day": "2026-12-14 18:07 UTC",
+ "day": "2026-12-20 10:24 UTC",
  "level": "medium",
- "limit": 4,
+ "limit": 0,
  "baseline": {
-  "run": "run-20261214-180706-1a00",
+  "run": "run-20261220-102412-4492",
   "model": "wonba-medium",
-  "overall": 95.8,
+  "overall": 96.3,
   "errors": 0,
   "suites": {
-   "screen": 75.0,
-   "tools": 100.0,
+   "screen": 100.0,
+   "tools": 83.3,
    "reasoning": 100.0,
-   "coding": 100.0,
+   "coding": 94.4,
    "planning": 100.0,
    "memory": 100.0
   },
   "answered": {
-   "screen": "4/4",
-   "tools": "4/4",
-   "reasoning": "4/4",
-   "coding": "4/4",
-   "planning": "4/4",
-   "memory": "4/4"
+   "screen": "12/12",
+   "tools": "12/12",
+   "reasoning": "10/10",
+   "coding": "6/6",
+   "planning": "5/5",
+   "memory": "10/10"
   },
   "stopped": ""
  },
  "weakest": [
   {
+   "suite": "tools",
+   "score": 83.3,
+   "weak_tags": [
+    [
+     "design",
+     0.0
+    ],
+    [
+     "files",
+     100.0
+    ],
+    [
+     "office",
+     100.0
+    ]
+   ],
+   "failures": [
+    "tools-16: ",
+    "tools-18: "
+   ]
+  },
+  {
+   "suite": "coding",
+   "score": 94.4,
+   "weak_tags": [
+    [
+     "word_freq",
+     66.7
+    ],
+    [
+     "is_palindrome",
+     100.0
+    ],
+    [
+     "second_largest",
+     100.0
+    ]
+   ],
+   "failures": [
+    "code-06: 2/3 tests passed"
+   ]
+  },
+  {
    "suite": "screen",
-   "score": 75.0,
+   "score": 100.0,
    "weak_tags": [
     [
      "s_choose_app",
-     0.0
+     100.0
     ],
     [
      "s_browser_enter",
@@ -43,60 +86,12 @@
      100.0
     ]
    ],
-   "failures": [
-    "screen-02: "
-   ]
-  },
-  {
-   "suite": "tools",
-   "score": 100.0,
-   "weak_tags": [
-    [
-     "files",
-     100.0
-    ],
-    [
-     "office",
-     100.0
-    ]
-   ],
-   "failures": []
-  },
-  {
-   "suite": "reasoning",
-   "score": 100.0,
-   "weak_tags": [
-    [
-     "percent",
-     100.0
-    ],
-    [
-     "algebra",
-     100.0
-    ],
-    [
-     "count",
-     100.0
-    ]
-   ],
    "failures": []
   }
  ],
  "candidates": [
   {
    "id": "v2",
-   "kind": "agent",
-   "note": "تعليمات محسّنة لـ التحكم بالشاشة (مولّدة من أخطاء قسم التطوير فقط)",
-   "learned": "Extra rules (learned from evaluation):\n- Wait for loading indicators to disappear before taking further action.\n- Verify window focus matches the target application before interacting.\n- Do not reopen applications that are already confirmed open.\n- Check screen text for loading states before assuming an action failed.\n- Pause execution to allow newly launched applications time to initialize."
-  },
-  {
-   "id": "v3",
-   "kind": "agent",
-   "note": "التحكم بالشاشة بدون أمثلة مشابهة",
-   "learned": ""
-  },
-  {
-   "id": "v4",
    "kind": "model",
    "note": "تجربة مستوى «strong» الموجود بدل «medium» (بدون تدريب)",
    "learned": ""
@@ -105,13 +100,13 @@
  "experiments": [
   {
    "candidate": "v2",
-   "kind": "agent",
-   "note": "تعليمات محسّنة لـ التحكم بالشاشة (مولّدة من أخطاء قسم التطوير فقط)",
-   "verdict": "maybe_better",
-   "delta": 4.2,
+   "kind": "model",
+   "note": "تجربة مستوى «strong» الموجود بدل «medium» (بدون تدريب)",
+   "verdict": "not_better",
+   "delta": -3.3,
    "p": 1.0,
-   "wins": 1,
-   "losses": 0,
+   "wins": 2,
+   "losses": 3,
    "regressions": [],
    "excluded": 0,
    "not_judged": [],
@@ -123,7 +118,7 @@
      "wins": 0,
      "losses": 0,
      "p": 1.0,
-     "n": 4,
+     "n": 6,
      "excluded": 0,
      "valid": true
     },
@@ -134,18 +129,18 @@
      "wins": 0,
      "losses": 0,
      "p": 1.0,
-     "n": 4,
+     "n": 10,
      "excluded": 0,
      "valid": true
     },
     "planning": {
      "a": 100.0,
-     "b": 100.0,
-     "delta": 0.0,
+     "b": 80.0,
+     "delta": -20.0,
      "wins": 0,
-     "losses": 0,
+     "losses": 1,
      "p": 1.0,
-     "n": 4,
+     "n": 5,
      "excluded": 0,
      "valid": true
     },
@@ -156,36 +151,36 @@
      "wins": 0,
      "losses": 0,
      "p": 1.0,
-     "n": 4,
+     "n": 10,
      "excluded": 0,
      "valid": true
     },
     "screen": {
-     "a": 75.0,
-     "b": 100.0,
-     "delta": 25.0,
+     "a": 91.7,
+     "b": 91.7,
+     "delta": 0.0,
      "wins": 1,
-     "losses": 0,
+     "losses": 1,
      "p": 1.0,
-     "n": 4,
+     "n": 12,
      "excluded": 0,
      "valid": true
     },
     "tools": {
-     "a": 75.0,
-     "b": 75.0,
+     "a": 83.3,
+     "b": 83.3,
      "delta": 0.0,
-     "wins": 0,
-     "losses": 0,
+     "wins": 1,
+     "losses": 1,
      "p": 1.0,
-     "n": 4,
+     "n": 12,
      "excluded": 0,
      "valid": true
     }
    },
-   "report": "# تقرير تجربة exp-20261214-181811-be0f\n\n- **المرشّح:** v2 — تعليمات محسّنة لـ التحكم بالشاشة (مولّدة من أخطاء قسم التطوير فقط)\n- **نوع التغيير:** تحسين الوكيل (تعليمات/سير عمل/اختيار أدوات) — الأوزان لم تتغير\n- **الإنتاج الحالي:** v1 — الإصدار الأساسي\n- **البيانات:** نفس عناصر قسم الاختبار (test) للاثنين، والمجموعات مجمّدة ومعرّفة بالبصمة.\n- **النتيجة:** أفضل لكن الفرق غير مؤكد (عينة صغيرة) (الفرق المتوسط +4.2 نقطة، p=1.0، فوز 1 / خسارة 0 / تعادل 23)\n\n| القسم | الإنتاج | المرشّح | الفرق | فوز/خسارة | p |\n|---|---|---|---|---|---|\n| البرمجة | 100.0 | 100.0 | +0.0 | 0/0 | 1.0 |\n| استرجاع الذاكرة | 100.0 | 100.0 | +0.0 | 0/0 | 1.0 |\n| التخطيط | 100.0 | 100.0 | +0.0 | 0/0 | 1.0 |\n| الاستدلال | 100.0 | 100.0 | +0.0 | 0/0 | 1.0 |\n| التحكم بالشاشة | 75.0 | 100.0 | +25.0 | 1/0 | 1.0 |\n| اختيار الأدوات | 75.0 | 75.0 | +0.0 | 0/0 | 1.0 |\n\n**ملاحظة صادقة:** هذا ليس تدريباً للنموذج: أوزان النموذج لم تتغير، التغيير في التعليمات وإعدادات الوكيل.\n\nالاعتماد للعمل الفعلي يحتاج موافقتك."
+   "report": "# تقرير تجربة exp-20261220-103855-ba1b\n\n- **المرشّح:** v2 — تجربة مستوى «strong» الموجود بدل «medium» (بدون تدريب)\n- **نوع التغيير:** تبديل إلى نموذج موجود — بدون تدريب\n- **الإنتاج الحالي:** v1 — الإصدار الأساسي\n- **البيانات:** نفس عناصر قسم الاختبار (test) للاثنين، والمجموعات مجمّدة ومعرّفة بالبصمة.\n- **النتيجة:** ليس أفضل (الفرق المتوسط -3.3 نقطة، p=1.0، فوز 2 / خسارة 3 / تعادل 50)\n\n| القسم | الإنتاج | المرشّح | الفرق | فوز/خسارة | p |\n|---|---|---|---|---|---|\n| البرمجة | 100.0 | 100.0 | +0.0 | 0/0 | 1.0 |\n| استرجاع الذاكرة | 100.0 | 100.0 | +0.0 | 0/0 | 1.0 |\n| التخطيط | 100.0 | 80.0 | -20.0 | 0/1 | 1.0 |\n| الاستدلال | 100.0 | 100.0 | +0.0 | 0/0 | 1.0 |\n| التحكم بالشاشة | 91.7 | 91.7 | +0.0 | 1/1 | 1.0 |\n| اختيار الأدوات | 83.3 | 83.3 | +0.0 | 1/1 | 1.0 |\n\n**ملاحظة صادقة:** هذا ليس تدريباً للنموذج: أوزان النموذج لم تتغير، التغيير في اختيار نموذج موجود.\n\nالاعتماد للعمل الفعلي يحتاج موافقتك."
   }
  ],
- "minutes": 11.1,
- "calls": 68
+ "minutes": 14.7,
+ "calls": 149
 }
