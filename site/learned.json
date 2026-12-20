@@ -1,6 +1,6 @@
 {
  "about": "What WONBA's website builder has learned from its daily self-tests: the 6 hand-written tasks plus held-out requests from WebGen-Bench (github.com/mnluzimu/WebGen-Bench, MIT licence, test split, pinned to one commit). Written by the daily self-evolution run; a lesson is kept only when the measured score went up by a clear margin on tasks it was not written from, and a sign test says the win is unlikely to be chance.",
- "updated": "2026-12-19",
+ "updated": "2026-12-20",
  "lessons": [
   "Display a clear success message after a valid form submission.",
   "Keep the viewport meta tag and use fluid layouts with max‑width:100% for responsiveness.",
@@ -383,6 +383,15 @@
   },
   {
    "date": "2026-12-19",
+   "base": 0.0,
+   "cand": null,
+   "adopted": false,
+   "lessons": 12,
+   "score": 0.0,
+   "note": "the server did not answer enough builds today: nothing changed"
+  },
+  {
+   "date": "2026-12-20",
    "base": 0.0,
    "cand": null,
    "adopted": false,
