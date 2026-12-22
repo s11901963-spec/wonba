@@ -688,5 +688,51 @@
     "working": true
    }
   }
+ },
+ {
+  "day": "2026-12-22",
+  "n": 15,
+  "levels": {
+   "max": {
+    "fully_right": 60.0,
+    "right_action": 60.0,
+    "valid": 93.3,
+    "errors": 0,
+    "avg_seconds": 6.4,
+    "working": true
+   },
+   "strong": {
+    "fully_right": 60.0,
+    "right_action": 66.7,
+    "valid": 93.3,
+    "errors": 0,
+    "avg_seconds": 5.2,
+    "working": true
+   },
+   "medium": {
+    "fully_right": 60.0,
+    "right_action": 60.0,
+    "valid": 100.0,
+    "errors": 0,
+    "avg_seconds": 3.4,
+    "working": true
+   },
+   "light": {
+    "fully_right": 80.0,
+    "right_action": 86.7,
+    "valid": 93.3,
+    "errors": 0,
+    "avg_seconds": 9.8,
+    "working": true
+   },
+   "fast": {
+    "fully_right": 73.3,
+    "right_action": 86.7,
+    "valid": 100.0,
+    "errors": 0,
+    "avg_seconds": 3.3,
+    "working": true
+   }
+  }
  }
 ]
