@@ -1,4 +1,0 @@
-{ "name": "wonba-server", "private": true, "type": "module",
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node --test --test-timeout=240000 test/worker.test.mjs" },
-  "devDependencies": { "wrangler": "^4", "typescript": "^5.8.3", "@cloudflare/workers-types": "^4" },
-  "dependencies": { "zod": "^4.6.7" } }
