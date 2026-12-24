@@ -19,7 +19,10 @@ export const ROUTES = [
 const TALKERS = [["Google", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]], ["Groq", ["openai/gpt-oss-120b"]], ["NVIDIA"], ["OpenRouter"], ["Cloudflare"]];
 const FIRST_WORD = 14_000; // ms a service gets to begin; after that the next one is asked
 const QUIET = 25_000; // ms it may fall silent in the middle
+/* The ones that can look at a picture, the best at naming things and their parts first. */
+const SEERS = [["Google", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]], ["NVIDIA"], ["OpenRouter"], ["Cloudflare", ["@cf/google/gemma-4-26b-a4b-it"]]];
 const LONGEST = 48_000; // characters in, system and schema included
+const LARGEST = 1_700_000; // the same with a picture
 const MOST = 6_000; // tokens out, thinking included
 const ALL = 100_000; // ms for the whole answer
 
@@ -93,13 +96,16 @@ async function gemini(route, model, key, ask, patience) {
   for (const form of forms) {
     try {
       const said = await post(`${route.base}/models/${model}:generateContent`, { "x-goog-api-key": key },
-        { systemInstruction: { parts: [{ text: ask.system }] }, contents: [{ role: "user", parts: [{ text: ask.prompt }] }], generationConfig: { ...form, maxOutputTokens: ask.tokens } }, patience);
+        { systemInstruction: { parts: [{ text: ask.system }] }, contents: [{ role: "user", parts: [...(ask.image ? [{ inlineData: { mimeType: ask.image.slice(5, ask.image.indexOf(";")), data: ask.image.slice(ask.image.indexOf(",") + 1) } }] : []), { text: ask.prompt }] }], generationConfig: { ...form, maxOutputTokens: ask.tokens } }, patience);
       const first = said.candidates?.[0];
       return { text: (first?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join(""), model: said.modelVersion ?? model };
     } catch (e) { if (!(e instanceof Refused) || e.status !== 400) throw e; refusal = e; }
   }
   throw refusal;
 }
+
+/** What a person asks, with the picture if there is one. */
+const shownTo = (ask) => (ask.image ? [{ type: "image_url", image_url: { url: ask.image } }, { type: "text", text: ask.prompt }] : ask.prompt);
 
 async function openai(route, model, key, ask, patience) {
   const strict = ask.schema && { type: "json_schema", json_schema: { name: "answer", strict: true, schema: ask.schema } };
@@ -108,7 +114,7 @@ async function openai(route, model, key, ask, patience) {
   for (const [form, more] of forms) {
     try {
       const said = await post(route.base + OPENAI_FORM, { authorization: `Bearer ${key}` },
-        { model, max_tokens: ask.tokens, messages: [{ role: "system", content: ask.system + more }, { role: "user", content: ask.prompt }], ...(form ? { response_format: form } : {}), ...(route.more ?? {}) }, patience);
+        { model, max_tokens: ask.tokens, messages: [{ role: "system", content: ask.system + more }, { role: "user", content: shownTo(ask) }], ...(form ? { response_format: form } : {}), ...(route.more ?? {}) }, patience);
       return { text: said.choices?.[0]?.message?.content ?? "", model };
     } catch (e) { if (!(e instanceof Refused) || ![400, 422].includes(e.status)) throw e; refusal = e; }
   }
@@ -118,7 +124,7 @@ async function openai(route, model, key, ask, patience) {
 /* Cloudflare counts its free allowance in neurons. These are its published prices for a million tokens in and out. */
 const NEURONS = { "@cf/google/gemma-4-26b-a4b-it": [9_091, 27_273], "@cf/zai-org/glm-4.7-flash": [5_500, 36_400] };
 async function workersAI(env, model, ask, patience) {
-  const messages = [{ role: "system", content: ask.system + shown(ask.schema) }, { role: "user", content: ask.prompt }];
+  const messages = [{ role: "system", content: ask.system + shown(ask.schema) }, { role: "user", content: shownTo(ask) }];
   const said = await Promise.race([env.AI.run(model, { messages, max_tokens: ask.tokens, temperature: 0.4, chat_template_kwargs: { enable_thinking: false } }), new Promise((_, no) => setTimeout(() => no(new Error("too slow")), patience))]);
   const text = typeof said?.response === "string" ? said.response : said?.response ? JSON.stringify(said.response) : (said?.choices?.[0]?.message?.content ?? "");
   const [dear, dearer] = NEURONS[model] ?? [30_000, 60_000], used = said?.usage ?? {};
@@ -131,8 +137,9 @@ const open = (env, spent) => ROUTES.filter((r) => (r.kind === "workers-ai" ? env
 
 /** Ask one model after another until one gives a usable answer. */
 export async function think(env, ask, spent) {
-  const until = Date.now() + ALL, tried = [];
-  for (const route of open(env, spent).sort((a, b) => (b.by === ask.by) - (a.by === ask.by))) {
+  const until = Date.now() + ALL, tried = [], ready = open(env, spent);
+  const able = ask.image ? SEERS.flatMap(([by, only]) => ready.filter((r) => r.by === by).map((r) => ({ ...r, models: only ?? r.models }))) : ready;
+  for (const route of able.sort((a, b) => (b.by === ask.by) - (a.by === ask.by))) {
     const key = route.secret && env[route.secret];
     for (const model of route.models) {
       const name = `${route.by} ${model}`, left = until - Date.now();
@@ -161,9 +168,9 @@ export async function think(env, ask, spent) {
 async function* events(body) {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader(); let rest = "";
   try {
-    for (;;) {
-      const { done, value } = await reader.read(); if (done) return;
-      const lines = (rest + value).split("\n"); rest = lines.pop();
+    for (let over = false; !over; ) {
+      const { done, value } = await reader.read(); over = done;
+      const lines = (rest + (done ? "\n" : value)).split("\n"); rest = lines.pop();
       for (const line of lines) if (line.startsWith("data:") && line.includes("{")) { try { yield JSON.parse(line.slice(5)); } catch { /* half a line, or not for us */ } }
     }
   } finally { reader.cancel().catch(() => {}); }
@@ -175,19 +182,27 @@ const opened = async (address, headers, body, signal) => {
   return answer.body;
 };
 
+/** Services say why they stopped. Anything but having finished means that the message broke off. */
+const whole = (why) => { if (why && !/^(stop|end_turn|eos)$/i.test(why)) throw new Error(`stopped: ${why}`); };
+
 /** The words one model says next in a conversation, piece by piece. */
 async function* spoken(env, route, model, key, ask, signal) {
   if (route.kind === "gemini") {
     const contents = ask.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
-    for await (const said of events(await opened(`${route.base}/models/${model}:streamGenerateContent?alt=sse`, { "x-goog-api-key": key }, { systemInstruction: { parts: [{ text: ask.system }] }, contents, generationConfig: { maxOutputTokens: ask.tokens, temperature: 0.7 } }, signal)))
+    let why = "";
+    for await (const said of events(await opened(`${route.base}/models/${model}:streamGenerateContent?alt=sse`, { "x-goog-api-key": key }, { systemInstruction: { parts: [{ text: ask.system }] }, contents, generationConfig: { maxOutputTokens: ask.tokens, temperature: 0.7 } }, signal))) {
+      why = said.candidates?.[0]?.finishReason ?? why;
       yield (said.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
-    return;
+    }
+    return whole(why);
   }
   const messages = [{ role: "system", content: ask.system }, ...ask.messages];
   const quick = /gpt-oss/.test(model) ? { reasoning_effort: "low" } : {};
   const body = route.kind === "workers-ai" ? await env.AI.run(model, { messages, max_tokens: ask.tokens, temperature: 0.6, stream: true, chat_template_kwargs: { enable_thinking: false } })
     : await opened(route.base + OPENAI_FORM, { authorization: `Bearer ${key}` }, { model, max_tokens: ask.tokens, temperature: 0.7, stream: true, messages, ...quick, ...(route.more ?? {}) }, signal);
-  for await (const said of events(body)) yield said.choices?.[0]?.delta?.content ?? (typeof said.response === "string" ? said.response : "");
+  let why = "";
+  for await (const said of events(body)) { why = said.choices?.[0]?.finish_reason ?? why; yield said.choices?.[0]?.delta?.content ?? (typeof said.response === "string" ? said.response : ""); }
+  whole(why);
 }
 
 /** Who would be asked first in a conversation now, and which model of each service talks. */
@@ -231,7 +246,7 @@ function passedOn(talker, left, spentOn, headers, ctx) {
         if (value) { size += value.length; await say({ t: value }); }
       }
       await say({ end: true });
-    } catch { talker.stop.abort(); await say({ cut: true }).catch(() => {}); } finally { await out.close().catch(() => {}); await spentOn(size); }
+    } catch (e) { talker.stop.abort(); await say({ cut: true, why: String(e?.message ?? "").slice(0, 60) }).catch(() => {}); } finally { await out.close().catch(() => {}); await spentOn(size); }
   })());
   return new Response(readable, { headers: { ...headers, "content-type": "application/x-ndjson" } });
 }
@@ -246,11 +261,12 @@ function conversation(body) {
 }
 
 /** What a page may ask: words for a model, and the form of the answer. Everything else is refused. */
-function wanted(body) {
+function wanted(body, seeing) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const { system = "", prompt, schema = null, tokens = 3000, by = "" } = body;
+  const { system = "", prompt, schema = null, tokens = 3000, by = "", image = "" } = body;
+  if (seeing ? typeof image !== "string" || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image) : image) return null;
   if (typeof system !== "string" || typeof prompt !== "string" || !prompt.trim() || (schema !== null && (typeof schema !== "object" || Array.isArray(schema)))) return null;
-  return { system, prompt, schema, by, tokens: Math.round(Math.min(MOST, Math.max(200, Number(tokens) || 3000))) };
+  return { system, prompt, schema, by, image, tokens: Math.round(Math.min(MOST, Math.max(200, Number(tokens) || 3000))) };
 }
 
 export default {
@@ -265,12 +281,12 @@ export default {
       return reply({ service: "nexora-ai", ready: ready.length > 0, model: known ? seen.model : (ready[0]?.models[0] ?? null), by: known ? seen.by : (ready[0]?.by ?? null),
         talk: talkers(ready)[0] ?? null, choices: ready.map((r) => ({ by: r.by, model: r.models[0], talk: talkers([r])[0]?.model ?? null })), left: seen.left, renews: midnight() });
     }
-    if (request.method !== "POST" || !["/think", "/talk"].includes(pathname)) return reply({ error: "not_found" }, 404);
+    if (request.method !== "POST" || !["/think", "/talk", "/see"].includes(pathname)) return reply({ error: "not_found" }, 404);
     if (!home.includes(from)) return reply({ error: "not_here" }, 403);
     const raw = await request.text();
-    if (raw.length > LONGEST) return reply({ error: "too_long" }, 413);
+    if (raw.length > (pathname === "/see" ? LARGEST : LONGEST)) return reply({ error: "too_long" }, 413);
     let ask = null;
-    try { ask = (pathname === "/talk" ? conversation : wanted)(JSON.parse(raw)); } catch { /* answered below */ }
+    try { ask = pathname === "/talk" ? conversation(JSON.parse(raw)) : wanted(JSON.parse(raw), pathname === "/see"); } catch { /* answered below */ }
     if (!ask) return reply({ error: "not_understood" }, 400);
     const pass = await meter.take(address);
     if (pass.why) return reply({ error: pass.why, renews: midnight() }, 429);

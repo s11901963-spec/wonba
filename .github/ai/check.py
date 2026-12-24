@@ -68,6 +68,20 @@ for turn in TURNS:
     assert len(re.findall(r"[\u0600-\u06ff]", words)) > 60, "no conversation in Arabic"
     said.append({"role": "assistant", "content": words})
 
+look = Path(__file__).with_name("look.json")
+if look.exists():  # a photo of a circuit board from OpenCV's samples: what does it say it is, and where are the parts?
+    import base64
+
+    with urllib.request.urlopen("https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/board.jpg", timeout=30) as photo:
+        image = "data:image/jpeg;base64," + base64.b64encode(photo.read()).decode()
+    started = time.time()
+    code, answer = call("/see", {**json.loads(look.read_text()), "image": image, "tokens": 4000})
+    print(f"\nA picture: HTTP {code} in {time.time() - started:.1f} s from {answer.get('model')} ({answer.get('by')}); not used: {answer.get('tried')}")
+    assert code == 200, answer
+    seen = json.loads(answer["text"])
+    print(json.dumps(seen, ensure_ascii=False, indent=1)[:6000])
+    assert seen["found"] and any(p["seen"] and len(p["box"]) == 4 for p in seen["parts"]), "no part was marked"
+
 ask, good = json.loads(Path(__file__).with_name("sample.json").read_text()), 0
 for service in ["", *(c["by"] for c in status["choices"])]:
     started = time.time()
