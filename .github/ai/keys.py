@@ -22,6 +22,7 @@ FREE = {
     "OPENROUTER_API_KEY": (r"sk-or-[\w-]{20,}", r"OPENROUTER", "https://openrouter.ai/api/v1/key"),
     "NVIDIA_API_KEY": (r"nvapi-[\w-]{20,}", r"NVIDIA|NVAPI", "https://integrate.api.nvidia.com/v1/models"),
 }
+SERVICE = {"GOOGLE_API_KEY": "Google", "GROQ_API_KEY": "Groq", "CEREBRAS_API_KEY": "Cerebras", "OPENROUTER_API_KEY": "OpenRouter", "NVIDIA_API_KEY": "NVIDIA"}
 # Recognised and left alone: these take money for every answer, or are not needed.
 OTHER = {r"sk-ant-": "Anthropic", r"sk-(proj|svcacct)-": "OpenAI", r"xai-": "xAI", r"hf_": "Hugging Face", r"fw_": "Fireworks"}
 NAMED = r"ORCA|MOONSHOT|KIMI|DEEPSEEK|TOGETHER|SILICONFLOW|NOVITA|COHERE|MISTRAL|SAMBANOVA|ZAI|LLM7|FIREWORKS|OPENAI|ANTHROPIC|HF_TOKEN"
@@ -63,6 +64,8 @@ def main() -> int:
     with open(os.open(sys.argv[1], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file:
         json.dump(chosen, file)
     print("For the relay:", ", ".join(chosen) or "no key, only Cloudflare's own free model")
+    with open("expected.json", "w") as file:  # names only, so that the check knows when the keys have arrived
+        json.dump([SERVICE[c] for c in chosen], file)
     return 0
 
 

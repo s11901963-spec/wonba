@@ -5,19 +5,19 @@
 import { DurableObject } from "cloudflare:workers";
 
 const OPENAI_FORM = "/chat/completions";
-/* In the order they are asked. Only services with a free allowance: a visitor can never spend the owner's money. */
+/* In the order they are asked: the quickest first. Only services with a free allowance: a visitor can never spend the owner's
+   money. A visitor may name the one to ask first; the others stand in when it does not answer. */
 export const ROUTES = [
-  { by: "Google", secret: "GOOGLE_API_KEY", kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", models: ["gemini-flash-latest", "gemini-flash-lite-latest"] },
-  { by: "Groq", secret: "GROQ_API_KEY", kind: "openai", base: "https://api.groq.com/openai/v1", models: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"] },
-  { by: "Cerebras", secret: "CEREBRAS_API_KEY", kind: "openai", base: "https://api.cerebras.ai/v1", models: ["gpt-oss-120b"] },
-  { by: "OpenRouter", secret: "OPENROUTER_API_KEY", kind: "openai", base: "https://openrouter.ai/api/v1", models: ["nvidia/nemotron-3-ultra-550b-a55b:free"] },
-  { by: "Cloudflare", kind: "workers-ai", models: ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash"] },
-  { by: "NVIDIA", secret: "NVIDIA_API_KEY", kind: "openai", base: "https://integrate.api.nvidia.com/v1", models: ["z-ai/glm-5.3-flash", "nvidia/nemotron-3-ultra-550b-a55b"], slow: true },
+  { by: "Groq", secret: "GROQ_API_KEY", kind: "openai", base: "https://api.groq.com/openai/v1", models: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"], patience: 25_000 },
+  { by: "Google", secret: "GOOGLE_API_KEY", kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", models: ["gemini-flash-latest", "gemini-flash-lite-latest"], patience: 40_000 },
+  { by: "Cerebras", secret: "CEREBRAS_API_KEY", kind: "openai", base: "https://api.cerebras.ai/v1", models: ["gpt-oss-120b"], patience: 25_000 },
+  { by: "OpenRouter", secret: "OPENROUTER_API_KEY", kind: "openai", base: "https://openrouter.ai/api/v1", models: ["nvidia/nemotron-3-ultra-550b-a55b:free"], patience: 45_000 },
+  { by: "Cloudflare", kind: "workers-ai", models: ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash"], patience: 60_000 },
+  { by: "NVIDIA", secret: "NVIDIA_API_KEY", kind: "openai", base: "https://integrate.api.nvidia.com/v1", models: ["z-ai/glm-5.3-flash", "nvidia/nemotron-3-ultra-550b-a55b"], patience: 60_000 },
 ];
 const LONGEST = 48_000; // characters in, system and schema included
 const MOST = 6_000; // tokens out, thinking included
-const PATIENCE = 28_000, SLOW = 55_000; // ms for one model
-const ALL = 75_000; // ms for the whole answer
+const ALL = 100_000; // ms for the whole answer
 
 const number = (text, otherwise) => (Number(text) > 0 ? Number(text) : otherwise);
 const limits = (env) => ({ visitor: number(env.PER_VISITOR, 40), minute: number(env.PER_MINUTE, 8), day: number(env.PER_DAY, 700), neurons: number(env.NEURONS, 5000) });
@@ -83,7 +83,8 @@ export function readable(text, schema) {
 const shown = (schema) => (schema ? `\n\nAnswer with one JSON object that follows this schema, and nothing else:\n${JSON.stringify(schema)}` : "");
 
 async function gemini(route, model, key, ask, patience) {
-  const forms = ask.schema ? [{ responseMimeType: "application/json", responseJsonSchema: ask.schema }, { responseFormat: { text: { mimeType: "application/json", schema: ask.schema } } }] : [{}];
+  const plain = ask.schema ? { responseMimeType: "application/json", responseJsonSchema: ask.schema } : {};
+  const forms = [{ ...plain, thinkingConfig: { thinkingLevel: "low" } }, plain, ...(ask.schema ? [{ responseFormat: { text: { mimeType: "application/json", schema: ask.schema } } }] : [])];
   let refusal;
   for (const form of forms) {
     try {
@@ -121,17 +122,19 @@ async function workersAI(env, model, ask, patience) {
   return { text, model: model.split("/").at(-1), neurons: (read * dear + wrote * dearer) / 1e6 };
 }
 
+/** The services that can be asked now: those with a key here, and Cloudflare's own model while its free allowance lasts. */
+const open = (env, spent) => ROUTES.filter((r) => (r.kind === "workers-ai" ? env.AI && spent < limits(env).neurons : env[r.secret]));
+
 /** Ask one model after another until one gives a usable answer. */
 export async function think(env, ask, spent) {
   const until = Date.now() + ALL, tried = [];
-  for (const route of ROUTES) {
+  for (const route of open(env, spent).sort((a, b) => (b.by === ask.by) - (a.by === ask.by))) {
     const key = route.secret && env[route.secret];
-    if (route.kind === "workers-ai" ? !env.AI || spent >= limits(env).neurons : !key) continue;
     for (const model of route.models) {
       const name = `${route.by} ${model}`, left = until - Date.now();
       if ((resting.get(name) ?? 0) > Date.now()) continue;
       if (left < 4_000) return { tried };
-      const patience = Math.min(left, route.slow ? SLOW : PATIENCE);
+      const patience = Math.min(left, route.patience);
       try {
         const said = route.kind === "gemini" ? await gemini(route, model, key, ask, patience) : route.kind === "openai" ? await openai(route, model, key, ask, patience) : await workersAI(env, model, ask, patience);
         const text = readable(said.text, ask.schema);
@@ -151,9 +154,9 @@ export async function think(env, ask, spent) {
 /** What a page may ask: words for a model, and the form of the answer. Everything else is refused. */
 function wanted(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const { system = "", prompt, schema = null, tokens = 3000 } = body;
+  const { system = "", prompt, schema = null, tokens = 3000, by = "" } = body;
   if (typeof system !== "string" || typeof prompt !== "string" || !prompt.trim() || (schema !== null && (typeof schema !== "object" || Array.isArray(schema)))) return null;
-  return { system, prompt, schema, tokens: Math.round(Math.min(MOST, Math.max(200, Number(tokens) || 3000))) };
+  return { system, prompt, schema, by, tokens: Math.round(Math.min(MOST, Math.max(200, Number(tokens) || 3000))) };
 }
 
 export default {
@@ -164,9 +167,9 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: home.includes(from) ? 204 : 403, headers: { ...headers, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" } });
     const meter = env.METER.get(env.METER.idFromName("all")), address = request.headers.get("cf-connecting-ip") ?? "unknown";
     if (request.method === "GET" && pathname === "/") {
-      const seen = await meter.look(address), open = ROUTES.filter((r) => (r.kind === "workers-ai" ? env.AI && seen.neurons < limits(env).neurons : env[r.secret])), first = open[0];
-      const known = seen.by && open.some((r) => r.by === seen.by);
-      return reply({ service: "nexora-ai", ready: open.length > 0, model: known ? seen.model : (first?.models[0].split("/").at(-1) ?? null), by: known ? seen.by : (first?.by ?? null), left: seen.left, renews: midnight() });
+      const seen = await meter.look(address), ready = open(env, seen.neurons), known = ready.some((r) => r.by === seen.by);
+      return reply({ service: "nexora-ai", ready: ready.length > 0, model: known ? seen.model : (ready[0]?.models[0] ?? null), by: known ? seen.by : (ready[0]?.by ?? null),
+        choices: ready.map((r) => ({ by: r.by, model: r.models[0] })), left: seen.left, renews: midnight() });
     }
     if (request.method !== "POST" || pathname !== "/think") return reply({ error: "not_found" }, 404);
     if (!home.includes(from)) return reply({ error: "not_here" }, 403);
@@ -179,6 +182,6 @@ export default {
     if (pass.why) return reply({ error: pass.why, renews: midnight() }, 429);
     const said = await think(env, ask, pass.neurons);
     await meter.done(address, { answered: !!said.text, model: said.model, by: said.by, neurons: said.neurons });
-    return said.text ? reply({ text: said.text, model: said.model, by: said.by, left: pass.left }) : reply({ error: "busy", tried: said.tried }, 503);
+    return said.text ? reply({ text: said.text, model: said.model, by: said.by, left: pass.left, tried: said.tried }) : reply({ error: "busy", tried: said.tried }, 503);
   },
 };

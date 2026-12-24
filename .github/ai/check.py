@@ -24,24 +24,32 @@ def call(path: str, body: dict | None = None, origin: str = PAGE) -> tuple[int, 
         return error.code, json.loads(text) if text.startswith("{") else {"error": text[:200]}
 
 
-for turn in range(12):  # a new Worker needs a moment before its address answers
+expected = Path(__file__).with_name("expected.json")
+wanted = set(json.loads(expected.read_text())) if expected.exists() else set()
+for _ in range(24):  # a new Worker, and new keys, need a moment before they are everywhere
     try:
         code, status = call("/")
     except OSError as error:
         code, status = 0, {"error": str(error)}
-    if code == 200:
+    if code == 200 and wanted <= {c["by"] for c in status.get("choices", [])}:
         break
     time.sleep(5)
+time.sleep(10)
 print("Ready:", code, status)
 code, answer = call("/think", {"prompt": "hello"}, "https://elsewhere.example")
 assert code == 403, f"a stranger's page was answered: {code} {answer}"
 print("Another page is refused:", code)
-started = time.time()
-code, answer = call("/think", json.loads(Path(__file__).with_name("sample.json").read_text()))
-print(f"A report: HTTP {code} in {time.time() - started:.1f} s from {answer.get('model')} ({answer.get('by')}); left today: {answer.get('left')}")
-if code != 200:
-    sys.exit(f"No report: {answer}")
-story = json.loads(answer["text"])
-words = " ".join([story["title"], story["summary"]["text"], *(s["text"] for s in story["sections"])])
-assert len(re.findall(r"[\u0600-\u06ff]", words)) > 0.5 * len(re.sub(r"[\s\d.,%()]", "", words)), "the report is not in Arabic"
-print(json.dumps(story, ensure_ascii=False, indent=1))
+
+ask, good = json.loads(Path(__file__).with_name("sample.json").read_text()), 0
+for service in ["", *(c["by"] for c in status["choices"])]:
+    started = time.time()
+    code, answer = call("/think", {**ask, "by": service})
+    print(f"\n{service or 'As a visitor'}: HTTP {code} in {time.time() - started:.1f} s from {answer.get('model')} ({answer.get('by')}); not used: {answer.get('tried')}")
+    if code != 200:
+        continue
+    story = json.loads(answer["text"])
+    words = " ".join([story["title"], story["summary"]["text"], *(s["text"] for s in story["sections"])])
+    assert len(re.findall(r"[\u0600-\u06ff]", words)) > 0.5 * len(re.sub(r"[\s\d.,%()]", "", words)), "the report is not in Arabic"
+    good += 1
+    print(story["title"], "|", story["summary"]["text"][:500])
+sys.exit(0 if good else "No service wrote a report.")
