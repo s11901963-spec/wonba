@@ -1,0 +1,193 @@
+"""Tries an installed NEXORA the way a factory would: starts it, makes the first account, asks every page for its data, analyses the
+example factory, makes its papers, plans an order, lets a phone in by a code, stops it, and finds everything again after a new start.
+
+    python try.py REPORT.json COMMAND [ARGUMENTS…]        COMMAND starts NEXORA's own program, for example:  nexora
+"""
+
+from __future__ import annotations
+
+import base64
+import http.cookiejar
+import json
+import os
+import socket
+import ssl
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+REPORT, COMMAND = Path(sys.argv[1]), sys.argv[2:]
+ME = {"email": "owner@factory.sa", "name": "صاحب المصنع", "password": "long-enough-1"}
+HOME = Path(os.environ.get("NEXORA_HOME") or (Path(os.environ["LOCALAPPDATA"]) / "NEXORA" if sys.platform == "win32" else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "nexora"))
+done: list[dict[str, Any]] = []
+
+
+class Visitor:
+    def __init__(self, address: str, trust: Path | None = None) -> None:
+        self.address, self.jar = address, http.cookiejar.CookieJar()
+        context = ssl.create_default_context(cafile=str(trust)) if trust else ssl.create_default_context()
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context), urllib.request.HTTPCookieProcessor(self.jar))
+
+    def ask(self, method: str, path: str, body: Any = None, expect: int = 200) -> Any:
+        request = urllib.request.Request(self.address + path, method=method, data=None if body is None else json.dumps(body).encode(), headers={"content-type": "application/json", "x-nexora-client": "web", "accept-language": "ar"})
+        try:
+            with self.opener.open(request, timeout=120) as reply:
+                raw, status = reply.read(), reply.status
+        except urllib.error.HTTPError as error:
+            raw, status = error.read(), error.code
+        assert expect == 0 or status == expect, f"{method} {path} answered {status}: {raw[:300]!r}"
+        if expect == 0:
+            return status
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return raw
+
+
+def step(name: str) -> Any:
+    def run(work: Any) -> Any:
+        began, note = time.monotonic(), ""
+        try:
+            note, ok = str(work() or ""), True
+        except Exception as error:  # noqa: BLE001 (every kind of trouble belongs in the report)
+            note, ok = f"{type(error).__name__}: {error}"[:600], False
+        done.append({"step": name, "ok": ok, "seconds": round(time.monotonic() - began, 2), "note": note})
+        print(("ok   " if ok else "FAIL ") + f"{done[-1]['seconds']:7.2f} s  {name}  {note}", flush=True)
+        return ok
+
+    return run
+
+
+def told() -> dict[str, Any]:
+    return json.loads((HOME / "computer.json").read_text("utf-8"))
+
+
+def program(*words: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([*COMMAND, *words], capture_output=True, text=True, timeout=180, check=False)
+
+
+def ready() -> str:
+    until = time.monotonic() + 120
+    while time.monotonic() < until:
+        try:
+            address = f"http://127.0.0.1:{told()['port']}"
+            if Visitor(address).ask("GET", "/api/health")["status"] == "ok":
+                return address
+        except (OSError, ValueError, AssertionError, KeyError):
+            pass
+        time.sleep(0.1)
+    log = HOME / "logs" / "nexora.log"
+    raise TimeoutError("NEXORA did not answer. " + (log.read_text("utf-8")[-1500:] if log.is_file() else "It left no log."))
+
+
+state: dict[str, Any] = {}
+
+
+@step("starts, and answers")
+def _() -> str:
+    said = program("start", "--no-browser")
+    state["address"] = ready()
+    state["owner"] = Visitor(state["address"])
+    return f"{state['address']} {said.stdout.strip()} {said.stderr.strip()[-300:]}"
+
+
+@step("shows its page")
+def _() -> None:
+    page = state["owner"].ask("GET", "/")
+    assert b"NEXORA" in page and b"/assets/" in page
+
+
+@step("makes the first account")
+def _() -> None:
+    assert state["owner"].ask("GET", "/api/v1/auth/state")["setup_required"]
+    assert state["owner"].ask("POST", "/api/v1/auth/setup", ME)["role"] == "admin"
+
+
+@step("answers every question that has no name in its address")
+def _() -> str:
+    paths = [p for p, ways in state["owner"].ask("GET", "/api/openapi.json")["paths"].items() if "get" in ways and "{" not in p]
+    broken = [f"{p} {s}" for p in paths if (s := state["owner"].ask("GET", p, expect=0)) >= 500]
+    assert not broken, "; ".join(broken)
+    return f"{len(paths)} addresses"
+
+
+@step("analyses the example factory")
+def _() -> str:
+    state["plant"] = state["owner"].ask("POST", "/api/v1/plants", {"example": True, "language": "ar"})["id"]
+    found = state["owner"].ask("GET", f"/api/v1/plants/{state['plant']}/analysis")
+    assert found["ready"] and found["advice"], str(found)[:300]
+    return f"{len(found['advice'])} pieces of advice"
+
+
+@step("makes the PDF and the Excel file")
+def _() -> str:
+    pdf = state["owner"].ask("GET", f"/api/v1/plants/{state['plant']}/report.pdf?lang=ar")
+    excel = state["owner"].ask("GET", f"/api/v1/plants/{state['plant']}/report.xlsx?lang=ar")
+    assert pdf[:4] == b"%PDF" and excel[:2] == b"PK"
+    return f"{len(pdf) // 1000} KB, {len(excel) // 1000} KB"
+
+
+@step("keeps a live connection open")
+def _() -> None:
+    host, port = state["address"].removeprefix("http://").split(":")
+    cookies = "; ".join(f"{c.name}={c.value}" for c in state["owner"].jar)
+    with socket.create_connection((host, int(port)), 10) as s:
+        s.sendall(f"GET /api/v1/live HTTP/1.1\r\nHost: {host}:{port}\r\nOrigin: {state['address']}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\nCookie: {cookies}\r\n\r\n".encode())
+        assert s.recv(200).startswith(b"HTTP/1.1 101")
+
+
+for example in ("robots", "computing"):  # simulated robots; heavy work shared between processors
+
+    @step(f"runs the example “{example}”")
+    def _(example: str = example) -> str:
+        run = state["owner"].ask("POST", f"/api/v1/scenarios/{example}/start")
+        until = time.monotonic() + 180
+        while run["status"] == "running" and time.monotonic() < until:
+            time.sleep(1)
+            run = state["owner"].ask("GET", f"/api/v1/scenarios/runs/{run['id']}")
+        if run["status"] == "running":
+            state["owner"].ask("POST", f"/api/v1/scenarios/runs/{run['id']}/stop")
+        assert run["status"] == "succeeded", json.dumps({"status": run["status"], "steps": run["steps"]}, ensure_ascii=False)[-900:]
+        return run["status"]
+
+
+@step("lets a phone in by a code, over an encrypted door")
+def _() -> str:
+    here = state["owner"].ask("PUT", "/api/v1/computer", {"share": True})
+    assert here["share"] and not here["trouble"], str(here)
+    phone = Visitor(f"https://127.0.0.1:{told()['secure_port']}", trust=HOME / "door.crt")
+    code = state["owner"].ask("POST", "/api/v1/auth/invitations", {"name": "جوال التعبئة"})["code"]
+    assert phone.ask("POST", "/api/v1/auth/join", {"code": code})["role"] == "technician"
+    phone.ask("POST", "/api/v1/computer/stop", expect=403)
+    return f"{here['network']}"
+
+
+@step("knows whether it begins with the computer")
+def _() -> str:
+    return f"{state['owner'].ask('GET', '/api/v1/computer')['autostart']}"
+
+
+@step("stops when told")
+def _() -> None:
+    assert program("stop").returncode == 0
+    try:
+        Visitor(state["address"]).ask("GET", "/api/health")
+    except (OSError, AssertionError):
+        return
+    raise AssertionError("It still answers.")
+
+
+@step("finds everything again after a new start")
+def _() -> None:
+    program("start", "--no-browser")
+    owner = Visitor(ready())
+    owner.ask("POST", "/api/v1/auth/sign-in", {k: ME[k] for k in ("email", "password")})
+    assert [p["id"] for p in owner.ask("GET", "/api/v1/plants")] == [state["plant"]] and owner.ask("GET", "/api/v1/computer")["share"]
+
+
+REPORT.write_text(json.dumps({"system": sys.platform, "steps": done}, ensure_ascii=False, indent=1), "utf-8")
+sys.exit(0 if all(d["ok"] for d in done) else 1)

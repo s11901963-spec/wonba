@@ -1,0 +1,72 @@
+# Builds NEXORA for Windows and Linux, installs each on a clean computer, tries it there, and only then offers it for download.
+name: installers
+on:
+  push:
+    branches: [installers]
+permissions:
+  contents: write
+concurrency: { group: installers, cancel-in-progress: true }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python -m pip install --quiet pillow
+      - name: Build
+        shell: pwsh
+        run: .\windows.ps1 -Version (Get-Content VERSION)
+      - name: Install, try, update, remove
+        shell: pwsh
+        run: .\windows-try.ps1
+      - uses: actions/upload-artifact@v4
+        with: { name: NEXORA-Setup, path: dist/, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: report-windows, path: report/ }
+  linux:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-22.04, ubuntu-24.04-arm] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash linux-build.sh "$(cat VERSION)"
+      - name: Install, try, update, remove
+        run: bash linux-try.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: "NEXORA-${{ matrix.os }}", path: dist/, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "report-${{ matrix.os }}", path: report/ }
+  offer:
+    needs: [windows, linux]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all }
+      # What was tried, and how it went, is kept beside the program, whether it went well or not.
+      - run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan report && git rm -rfq --cached . && mkdir -p out && cp -r all/report-* out/ 2>/dev/null || true
+          (cd all && find . -name 'NEXORA*' -type f -exec sha256sum {} + ) > out/files.txt || true
+          find all -name 'NEXORA*' -type f -printf '%s %f\n' > out/sizes.txt
+          git add -f out && git commit -qm "Report of ${GITHUB_SHA::7}" && git push -fq origin report:installers-report
+      - name: Offer for download
+        if: ${{ needs.windows.result == 'success' && needs.linux.result == 'success' }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          grep -qx offer PUBLISH || { echo "This one was only a trial."; exit 0; }
+          V="$(git show "$GITHUB_SHA":VERSION)"; TAG="nexora-$V"
+          mkdir -p give && find all -name 'NEXORA*' -type f -exec cp {} give/ \;
+          (cd give && sha256sum NEXORA* > SHA256SUMS.txt)
+          git show "$GITHUB_SHA":NOTES.md > notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          gh release create "$TAG" give/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NEXORA $V" --notes-file notes.md --latest=false
