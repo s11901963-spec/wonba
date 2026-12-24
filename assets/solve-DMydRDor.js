@@ -1,1 +1,0 @@
-var e=()=>null,t=()=>null;export{t as Problem,e as Solve};
