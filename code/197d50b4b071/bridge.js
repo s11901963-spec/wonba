@@ -2,6 +2,7 @@
    running beside it, in this browser, instead of from a server. */
 (() => {
   const real = window.fetch.bind(window), base = new URL("./", document.currentScript.src), waiting = new Map(), sockets = new Set(), listeners = new Set();
+  const RELAY = "https://nexora-ai.s11901963.workers.dev"; // this site's own AI model: a public address, the keys stay on that server
   let count = 0, ready, failed; const up = new Promise((ok, no) => { ready = ok; failed = no; });
   up.catch(() => {});
   const engine = (window.nexoraPage = { stage: "download", share: 0, keep: false, error: "", watch: (f) => { listeners.add(f); return () => listeners.delete(f); }, reset: () => begin(true), save: () => worker?.postMessage({ kind: "save" }) });
@@ -36,7 +37,7 @@
       else if (data.kind === "ready") { engine.stage = "ready"; engine.share = 1; engine.keep = data.keep; ready(); tell(); lend(); }
       else if (data.kind === "failed") { engine.error = data.text; failed(new Error(data.text)); tell(); }
     };
-    worker.postMessage({ kind: "start", practice: true, fresh });
+    worker.postMessage({ kind: "start", practice: true, fresh, relay: engine.framed ? "" : RELAY });
   }
   const ask = async (url, init = {}) => {
     await up;

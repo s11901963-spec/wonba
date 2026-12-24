@@ -32,7 +32,7 @@ const PASSED = new Set(["accept", "content-type", "authorization", "x-goog-api-k
 let host, py, keep = false, asked = 0; const thinking = new Map();
 /** The program showing this page may lend its model; the question goes out through the page and the answer comes back here. */
 globalThis.nexora_think = (text) => new Promise((ok) => { const id = ++asked; thinking.set(id, ok); postMessage({ kind: "think", id, text }); });
-async function start({ practice, fresh }) {
+async function start({ practice, fresh, relay }) {
   say("download", 0.02);
   const contents = await (await fetch(code + "contents.json")).json(); all = contents.wasm + Object.values(contents.files).reduce((a, n) => a + n, 0);
   const library = words("python.json").then((f) => archive(Object.entries(f))), sources = Promise.all([words("packages.json"), words("nexora.json", code)]).then(([a, b]) => ({ ...a, ...b })), native = Promise.all(Object.entries(contents.native).map(async ([to, from]) => [to, await get(from)]));
@@ -79,7 +79,7 @@ async def fetch(method, url, headers, body):
 install(lambda: js.nexora_facts().to_py(), fetch)
 from nexora.browser.host import Host
 host = Host()
-await host.start("/keep/nexora.db", "/keep", js.nexora_say, practice=${practice ? "True" : "False"})
+await host.start("/keep/nexora.db", "/keep", js.nexora_say, practice=${practice ? "True" : "False"}, relay=${JSON.stringify(relay ?? "")})
 asyncio.ensure_future(host.listen(js.nexora_tell))
 host
 `);
