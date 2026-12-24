@@ -19,8 +19,9 @@ export const ROUTES = [
 const TALKERS = [["Google", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]], ["Groq", ["openai/gpt-oss-120b"]], ["NVIDIA"], ["OpenRouter"], ["Cloudflare"]];
 const FIRST_WORD = 14_000; // ms a service gets to begin; after that the next one is asked
 const QUIET = 25_000; // ms it may fall silent in the middle
-/* The ones that can look at a picture, the best at naming things and their parts first. */
-const SEERS = [["Google", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]], ["NVIDIA"], ["OpenRouter"], ["Cloudflare", ["@cf/google/gemma-4-26b-a4b-it"]]];
+/* The ones that can look at a picture, the best at naming things and their parts first. Compared on real photos on 24 December
+   2026: the first names the thing and marks its parts in about 4 s; the third reads more of the lettering but takes 20 s. */
+const SEERS = [["Google", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"]], ["NVIDIA"], ["OpenRouter"], ["Cloudflare", ["@cf/google/gemma-4-26b-a4b-it"]]];
 const LONGEST = 48_000; // characters in, system and schema included
 const LARGEST = 1_700_000; // the same with a picture
 const MOST = 6_000; // tokens out, thinking included
@@ -145,7 +146,7 @@ export async function think(env, ask, spent) {
       const name = `${route.by} ${model}`, left = until - Date.now();
       if ((resting.get(name) ?? 0) > Date.now()) continue;
       if (left < 4_000) return { tried };
-      const patience = Math.min(left, route.patience);
+      const patience = Math.min(left, ask.image && /lite/.test(model) ? 22_000 : route.patience);
       try {
         const said = route.kind === "gemini" ? await gemini(route, model, key, ask, patience) : route.kind === "openai" ? await openai(route, model, key, ask, patience) : await workersAI(env, model, ask, patience);
         const text = readable(said.text, ask.schema);
