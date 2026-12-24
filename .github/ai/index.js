@@ -11,9 +11,9 @@ export const ROUTES = [
   { by: "Groq", secret: "GROQ_API_KEY", kind: "openai", base: "https://api.groq.com/openai/v1", models: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"], patience: 25_000 },
   { by: "Google", secret: "GOOGLE_API_KEY", kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", models: ["gemini-flash-lite-latest", "gemini-flash-latest"], patience: 40_000 },
   { by: "Cerebras", secret: "CEREBRAS_API_KEY", kind: "openai", base: "https://api.cerebras.ai/v1", models: ["gpt-oss-120b"], patience: 25_000 },
-  { by: "OpenRouter", secret: "OPENROUTER_API_KEY", kind: "openai", base: "https://openrouter.ai/api/v1", models: ["nvidia/nemotron-3-ultra-550b-a55b:free"], patience: 45_000 },
+  { by: "OpenRouter", secret: "OPENROUTER_API_KEY", kind: "openai", base: "https://openrouter.ai/api/v1", models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"], more: { reasoning: { enabled: false } }, patience: 40_000 },
   { by: "Cloudflare", kind: "workers-ai", models: ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash"], patience: 60_000 },
-  { by: "NVIDIA", secret: "NVIDIA_API_KEY", kind: "openai", base: "https://integrate.api.nvidia.com/v1", models: ["z-ai/glm-5.3-flash", "nvidia/nemotron-3-ultra-550b-a55b"], patience: 60_000 },
+  { by: "NVIDIA", secret: "NVIDIA_API_KEY", kind: "openai", base: "https://integrate.api.nvidia.com/v1", models: ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b"], more: { chat_template_kwargs: { enable_thinking: false } }, patience: 50_000 },
 ];
 const LONGEST = 48_000; // characters in, system and schema included
 const MOST = 6_000; // tokens out, thinking included
@@ -104,7 +104,7 @@ async function openai(route, model, key, ask, patience) {
   for (const [form, more] of forms) {
     try {
       const said = await post(route.base + OPENAI_FORM, { authorization: `Bearer ${key}` },
-        { model, max_tokens: ask.tokens, messages: [{ role: "system", content: ask.system + more }, { role: "user", content: ask.prompt }], ...(form ? { response_format: form } : {}) }, patience);
+        { model, max_tokens: ask.tokens, messages: [{ role: "system", content: ask.system + more }, { role: "user", content: ask.prompt }], ...(form ? { response_format: form } : {}), ...(route.more ?? {}) }, patience);
       return { text: said.choices?.[0]?.message?.content ?? "", model };
     } catch (e) { if (!(e instanceof Refused) || ![400, 422].includes(e.status)) throw e; refusal = e; }
   }
