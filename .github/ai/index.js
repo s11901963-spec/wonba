@@ -15,12 +15,16 @@ export const ROUTES = [
   { by: "NVIDIA", secret: "NVIDIA_API_KEY", kind: "openai", base: "https://integrate.api.nvidia.com/v1", models: ["nvidia/nemotron-3.5-super-vl-120b-a12b"], more: { chat_template_kwargs: { enable_thinking: false } }, patience: 45_000 },
   { by: "Cloudflare", kind: "workers-ai", models: ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash"], patience: 60_000 },
 ];
+/* In a conversation, the ones that speak Arabic most naturally come first. Compared with real questions on 24 December 2026. */
+const TALKERS = [["Google", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]], ["Groq", ["openai/gpt-oss-120b"]], ["NVIDIA"], ["OpenRouter"], ["Cloudflare"]];
+const FIRST_WORD = 14_000; // ms a service gets to begin; after that the next one is asked
+const QUIET = 25_000; // ms it may fall silent in the middle
 const LONGEST = 48_000; // characters in, system and schema included
 const MOST = 6_000; // tokens out, thinking included
 const ALL = 100_000; // ms for the whole answer
 
 const number = (text, otherwise) => (Number(text) > 0 ? Number(text) : otherwise);
-const limits = (env) => ({ visitor: number(env.PER_VISITOR, 40), minute: number(env.PER_MINUTE, 8), day: number(env.PER_DAY, 700), neurons: number(env.NEURONS, 5000) });
+const limits = (env) => ({ visitor: number(env.PER_VISITOR, 120), minute: number(env.PER_MINUTE, 14), day: number(env.PER_DAY, 1100), neurons: number(env.NEURONS, 5000) });
 const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 const midnight = () => new Date(Date.parse(`${today()}T00:00:00Z`) + 86_400_000).toISOString();
 const resting = new Map(); // a model that just refused is left alone for a while (kept in this instance only)
@@ -151,6 +155,96 @@ export async function think(env, ask, spent) {
   return { tried };
 }
 
+/* --- Conversation: the words are passed on as they are written ------------------------------------------------ */
+
+/** Every "data:" line of a stream, read as JSON. */
+async function* events(body) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader(); let rest = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) return;
+      const lines = (rest + value).split("\n"); rest = lines.pop();
+      for (const line of lines) if (line.startsWith("data:") && line.includes("{")) { try { yield JSON.parse(line.slice(5)); } catch { /* half a line, or not for us */ } }
+    }
+  } finally { reader.cancel().catch(() => {}); }
+}
+
+const opened = async (address, headers, body, signal) => {
+  const answer = await fetch(address, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal });
+  if (!answer.ok) { await answer.body?.cancel(); throw new Refused(answer.status, Number(answer.headers.get("retry-after")) || 0); }
+  return answer.body;
+};
+
+/** The words one model says next in a conversation, piece by piece. */
+async function* spoken(env, route, model, key, ask, signal) {
+  if (route.kind === "gemini") {
+    const contents = ask.messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+    for await (const said of events(await opened(`${route.base}/models/${model}:streamGenerateContent?alt=sse`, { "x-goog-api-key": key }, { systemInstruction: { parts: [{ text: ask.system }] }, contents, generationConfig: { maxOutputTokens: ask.tokens, temperature: 0.7 } }, signal)))
+      yield (said.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+    return;
+  }
+  const messages = [{ role: "system", content: ask.system }, ...ask.messages];
+  const quick = /gpt-oss/.test(model) ? { reasoning_effort: "low" } : {};
+  const body = route.kind === "workers-ai" ? await env.AI.run(model, { messages, max_tokens: ask.tokens, temperature: 0.6, stream: true, chat_template_kwargs: { enable_thinking: false } })
+    : await opened(route.base + OPENAI_FORM, { authorization: `Bearer ${key}` }, { model, max_tokens: ask.tokens, temperature: 0.7, stream: true, messages, ...quick, ...(route.more ?? {}) }, signal);
+  for await (const said of events(body)) yield said.choices?.[0]?.delta?.content ?? (typeof said.response === "string" ? said.response : "");
+}
+
+/** Who would be asked first in a conversation now, and which model of each service talks. */
+const talkers = (ready) => TALKERS.flatMap(([by, only]) => { const route = ready.find((r) => r.by === by); return route ? [{ by, model: (only ?? route.models).find((m) => (resting.get(`${by} ${m}`) ?? 0) <= Date.now()) ?? (only ?? route.models)[0] }] : []; });
+
+/** Ask one after another until one begins to speak. Whoever begins is allowed to finish. */
+export async function converse(env, ask, spent) {
+  const tried = [], ready = open(env, spent), order = [...TALKERS].sort((a, b) => (b[0] === ask.by) - (a[0] === ask.by));
+  for (const [by, only] of order) {
+    const route = ready.find((r) => r.by === by); if (!route) continue;
+    for (const model of only ?? route.models) {
+      const name = `${by} ${model}`; if ((resting.get(name) ?? 0) > Date.now()) continue;
+      const stop = new AbortController(), late = setTimeout(() => stop.abort(new Error("too slow")), FIRST_WORD);
+      try {
+        const words = spoken(env, route, model, route.secret && env[route.secret], ask, stop.signal);
+        let first = ""; // the first words prove that it answers; an empty answer is not one
+        while (!first.trim()) { const { done, value } = await Promise.race([words.next(), new Promise((_, no) => stop.signal.addEventListener("abort", () => no(new Error("too slow"))))]); if (done) throw new Error("nothing said"); first += value; }
+        clearTimeout(late); return { by, model, first, words, stop, tried };
+      } catch (e) {
+        clearTimeout(late); stop.abort();
+        const status = e instanceof Refused ? e.status : 0; tried.push(`${name}: ${status || "no answer"}`);
+        resting.set(name, Date.now() + ([401, 403, 404, 410].includes(status) ? 3_600_000 : status === 429 ? Math.min(600, Math.max(20, e.wait)) * 1000 : 30_000));
+        if ([401, 403].includes(status)) break;
+      }
+    }
+  }
+  return { tried };
+}
+
+/** One JSON object on each line: who speaks, then the words, then the end. */
+function passedOn(talker, left, spentOn, headers, ctx) {
+  const { readable, writable } = new TransformStream(), out = writable.getWriter(), text = new TextEncoder(), say = (x) => out.write(text.encode(`${JSON.stringify(x)}\n`));
+  let size = talker.first.length;
+  ctx.waitUntil((async () => {
+    try {
+      await say({ by: talker.by, model: talker.model, left }); await say({ t: talker.first });
+      for (;;) {
+        let late; const quiet = new Promise((_, no) => { late = setTimeout(() => no(new Error("fell silent")), QUIET); });
+        const { done, value } = await Promise.race([talker.words.next(), quiet]).finally(() => clearTimeout(late));
+        if (done) break;
+        if (value) { size += value.length; await say({ t: value }); }
+      }
+      await say({ end: true });
+    } catch { talker.stop.abort(); await say({ cut: true }).catch(() => {}); } finally { await out.close().catch(() => {}); await spentOn(size); }
+  })());
+  return new Response(readable, { headers: { ...headers, "content-type": "application/x-ndjson" } });
+}
+
+/** A conversation a page may ask for: a few rules, and messages of two sides that take turns. */
+function conversation(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const { system = "", messages, tokens = 1500, by = "" } = body;
+  if (typeof system !== "string" || !Array.isArray(messages) || !messages.length || messages.length > 60) return null;
+  if (!messages.every((m) => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string" && m.content.trim()) || messages.at(-1).role !== "user") return null;
+  return { system, by, messages: messages.map(({ role, content }) => ({ role, content })), tokens: Math.round(Math.min(3000, Math.max(200, Number(tokens) || 1500))) };
+}
+
 /** What a page may ask: words for a model, and the form of the answer. Everything else is refused. */
 function wanted(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -160,7 +254,7 @@ function wanted(body) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const from = request.headers.get("origin") ?? "", home = (env.PAGES ?? "").split(",").map((x) => x.trim()).filter(Boolean), { pathname } = new URL(request.url);
     const headers = { "cache-control": "no-store", "x-content-type-options": "nosniff", vary: "Origin", ...(home.includes(from) ? { "access-control-allow-origin": from } : {}) };
     const reply = (value, status = 200) => Response.json(value, { status, headers });
@@ -169,17 +263,23 @@ export default {
     if (request.method === "GET" && pathname === "/") {
       const seen = await meter.look(address), ready = open(env, seen.neurons), known = ready.some((r) => r.by === seen.by);
       return reply({ service: "nexora-ai", ready: ready.length > 0, model: known ? seen.model : (ready[0]?.models[0] ?? null), by: known ? seen.by : (ready[0]?.by ?? null),
-        choices: ready.map((r) => ({ by: r.by, model: r.models[0] })), left: seen.left, renews: midnight() });
+        talk: talkers(ready)[0] ?? null, choices: ready.map((r) => ({ by: r.by, model: r.models[0], talk: talkers([r])[0]?.model ?? null })), left: seen.left, renews: midnight() });
     }
-    if (request.method !== "POST" || pathname !== "/think") return reply({ error: "not_found" }, 404);
+    if (request.method !== "POST" || !["/think", "/talk"].includes(pathname)) return reply({ error: "not_found" }, 404);
     if (!home.includes(from)) return reply({ error: "not_here" }, 403);
     const raw = await request.text();
     if (raw.length > LONGEST) return reply({ error: "too_long" }, 413);
     let ask = null;
-    try { ask = wanted(JSON.parse(raw)); } catch { /* answered below */ }
+    try { ask = (pathname === "/talk" ? conversation : wanted)(JSON.parse(raw)); } catch { /* answered below */ }
     if (!ask) return reply({ error: "not_understood" }, 400);
     const pass = await meter.take(address);
     if (pass.why) return reply({ error: pass.why, renews: midnight() }, 429);
+    if (pathname === "/talk") {
+      const talker = await converse(env, ask, pass.neurons), how = { answered: !!talker.words, model: talker.model, by: talker.by };
+      if (!talker.words) { await meter.done(address, how); return reply({ error: "busy", tried: talker.tried }, 503); }
+      const [dear, dearer] = NEURONS[talker.model] ?? [0, 0], read = raw.length / 3;
+      return passedOn(talker, pass.left, (size) => meter.done(address, { ...how, neurons: (read * dear + (size / 3) * dearer) / 1e6 }), headers, ctx);
+    }
     const said = await think(env, ask, pass.neurons);
     await meter.done(address, { answered: !!said.text, model: said.model, by: said.by, neurons: said.neurons });
     return said.text ? reply({ text: said.text, model: said.model, by: said.by, left: pass.left, tried: said.tried }) : reply({ error: "busy", tried: said.tried }, 503);

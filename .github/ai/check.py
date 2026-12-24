@@ -40,6 +40,34 @@ code, answer = call("/think", {"prompt": "hello"}, "https://elsewhere.example")
 assert code == 403, f"a stranger's page was answered: {code} {answer}"
 print("Another page is refused:", code)
 
+
+
+def talk(messages: list[dict], system: str) -> str:
+    """One turn of a conversation, taken in as it is written."""
+    request = urllib.request.Request(RELAY + "/talk", data=json.dumps({"system": system, "messages": messages}).encode(), headers={"Origin": PAGE, "Content-Type": "application/json", "User-Agent": "nexora-check"})
+    began, first, text, who, ended = time.time(), 0.0, "", "", False
+    try:
+        with urllib.request.urlopen(request, timeout=110) as answer:
+            for line in answer:
+                said = json.loads(line)
+                who = f"{said['model']} ({said['by']})" if said.get("model") else who
+                first = first or (time.time() - began if said.get("t") else 0.0)
+                text, ended = text + said.get("t", ""), ended or bool(said.get("end"))
+    except urllib.error.HTTPError as error:
+        print("A conversation: HTTP", error.code, error.read().decode(errors="replace")[:300])
+        return ""
+    print(f"\nA conversation: {who}, first word after {first:.1f} s, all after {time.time() - began:.1f} s, {'finished' if ended else 'broke off'}\n<<< {messages[-1]['content']}\n>>> {text.strip()[:1200]}")
+    return text if ended else ""
+
+
+HOW, TURNS = "You are an industrial engineer who talks like a good colleague. Answer in simple Saudi Arabic, in at most 90 words. Never say that something was measured.", ["عندي مصنع تمور فيه 40 عامل ونطلع 900 كرتون في اليوم والفرز يدوي وبطيء. وش أول شيء أسويه؟", "طيب والعمال يرفضون أي تغيير، كيف أقنعهم؟"]
+said: list[dict] = []
+for turn in TURNS:
+    said.append({"role": "user", "content": turn})
+    words = talk(said, HOW)
+    assert len(re.findall(r"[\u0600-\u06ff]", words)) > 60, "no conversation in Arabic"
+    said.append({"role": "assistant", "content": words})
+
 ask, good = json.loads(Path(__file__).with_name("sample.json").read_text()), 0
 for service in ["", *(c["by"] for c in status["choices"])]:
     started = time.time()

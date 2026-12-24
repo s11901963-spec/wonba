@@ -1,7 +1,7 @@
 /** Runs NEXORA's own Python beside the page, so the interface stays smooth while it works. */
-import { loadPyodide } from "../../engine/55164d719f81/pyodide.mjs";
+import { loadPyodide } from "../../engine/08e2a4b4d493/pyodide.mjs";
 
-const code = new URL("./", import.meta.url).href, here = new URL("../../engine/55164d719f81/", import.meta.url).href, say = (stage, share = 0) => postMessage({ kind: "stage", stage, share });
+const code = new URL("./", import.meta.url).href, here = new URL("../../engine/08e2a4b4d493/", import.meta.url).href, say = (stage, share = 0) => postMessage({ kind: "stage", stage, share });
 
 /** Everything arrives as plain files. Python wants its library as one archive, so it is put together here. */
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -65,7 +65,8 @@ async function start({ practice, fresh, relay }) {
   globalThis.nexora_fetch = async (method, url, headers, body) => {
     const plain = Object.fromEntries(Object.entries(headers).filter(([k]) => PASSED.has(k.toLowerCase())));
     const answer = await fetch(url, { method, headers: plain, body: method === "GET" || method === "HEAD" ? undefined : body, signal: AbortSignal.timeout(method === "POST" ? 150000 : 30000), credentials: "omit", referrerPolicy: "no-referrer" });
-    return [answer.status, [...answer.headers.entries()], new Uint8Array(await answer.arrayBuffer())];
+    const reader = answer.body?.getReader(); // read piece by piece, so that words can be shown while they are still being written
+    return [answer.status, [...answer.headers.entries()], { next: async () => { const got = reader ? await reader.read() : { done: true }; return got.done ? undefined : got.value; /* undefined is Python's None, null is not */ }, stop: () => { reader?.cancel().catch(() => {}); } }];
   };
   host = await py.runPythonAsync(`
 import asyncio, js
@@ -74,7 +75,16 @@ from nexora.browser.stand_ins import install
 
 async def fetch(method, url, headers, body):
     answer = await js.nexora_fetch(method, url, to_js(headers, dict_converter=js.Object.fromEntries), to_js(body))
-    return answer[0], [(x[0], x[1]) for x in answer[1]], answer[2].to_bytes()
+    source = answer[2]
+
+    async def pieces():
+        try:
+            while (piece := await source.next()) is not None:
+                yield piece.to_bytes()
+        finally:
+            source.stop()
+
+    return answer[0], [(x[0], x[1]) for x in answer[1]], pieces()
 
 install(lambda: js.nexora_facts().to_py(), fetch)
 from nexora.browser.host import Host
@@ -94,9 +104,11 @@ onmessage = async ({ data }) => {
   if (data.kind === "thought") { thinking.get(data.id)?.([data.how, data.text]); thinking.delete(data.id); return; }
   if (data.kind === "offer") { host?.offer(data.name, globalThis.nexora_think); return; }
   if (data.kind === "save") { if (keep) await sync(false).catch(() => {}); postMessage({ kind: "saved" }); return; }
+  if (data.kind === "stop") { host?.stop(data.id); return; }
   const { id, method, path, headers, body } = data;
   try {
-    const given = py.toPy(headers), answer = await host.request(method, path, given, py.toPy(body ?? new Uint8Array()));
+    const piece = (status, head, content) => { const list = head.toJs(), bytes = content.toJs(); postMessage({ kind: "piece", id, status, headers: list, body: bytes }, [bytes.buffer]); };
+    const given = py.toPy(headers), answer = await host.request(method, path, given, py.toPy(body ?? new Uint8Array()), id, piece);
     const [status, back, content] = answer, list = back.toJs(), bytes = content.toJs();
     given.destroy(); back.destroy(); content.destroy(); answer.destroy();
     postMessage({ kind: "answer", id, status, headers: list, body: bytes }, [bytes.buffer]);

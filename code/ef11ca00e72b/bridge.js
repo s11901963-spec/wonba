@@ -1,7 +1,7 @@
 /* NEXORA inside this page. The interface asks its usual addresses; here the answers come from the platform
    running beside it, in this browser, instead of from a server. */
 (() => {
-  const real = window.fetch.bind(window), base = new URL("./", document.currentScript.src), waiting = new Map(), sockets = new Set(), listeners = new Set();
+  const real = window.fetch.bind(window), base = new URL("./", document.currentScript.src), waiting = new Map(), streams = new Map(), sockets = new Set(), listeners = new Set();
   const RELAY = "https://nexora-ai.s11901963.workers.dev"; // this site's own AI model: a public address, the keys stay on that server
   let count = 0, ready, failed; const up = new Promise((ok, no) => { ready = ok; failed = no; });
   up.catch(() => {});
@@ -30,7 +30,14 @@
     try { worker = new Worker(new URL("worker.mjs", base), { type: "module" }); } catch { blob = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL("worker.mjs", base).href)};`], { type: "text/javascript" })); worker = new Worker(blob, { type: "module" }); }
     worker.onerror = (e) => { engine.error = e.message || "The engine could not be loaded."; failed(new Error(engine.error)); tell(); };
     worker.onmessage = ({ data }) => {
-      if (data.kind === "answer") { const w = waiting.get(data.id); waiting.delete(data.id); w?.(new Response([204, 304].includes(data.status) ? null : data.body, { status: data.status, headers: data.headers })); }
+      if (data.kind === "answer") {
+        const w = waiting.get(data.id), open = streams.get(data.id); waiting.delete(data.id); streams.delete(data.id);
+        if (open) { try { if (data.body.length) open.enqueue(data.body); open.close(); } catch { /* nobody reads it any more */ } } else w?.(new Response([204, 304].includes(data.status) ? null : data.body, { status: data.status, headers: data.headers }));
+      }
+      else if (data.kind === "piece") { // an answer that is still being written: the page gets it as it grows
+        if (!streams.has(data.id)) waiting.get(data.id)?.(new Response(new ReadableStream({ start: (c) => { streams.set(data.id, c); }, cancel: () => { streams.delete(data.id); worker.postMessage({ kind: "stop", id: data.id }); } }), { status: data.status, headers: data.headers }));
+        try { streams.get(data.id)?.enqueue(data.body); } catch { /* nobody reads it any more */ }
+      }
       else if (data.kind === "live") for (const s of sockets) s.onmessage?.({ data: data.text });
       else if (data.kind === "stage") { engine.stage = data.stage; engine.share = Math.max(engine.share, data.share); tell(); }
       else if (data.kind === "think") think(data);
@@ -42,7 +49,11 @@
   const ask = async (url, init = {}) => {
     await up;
     const headers = [...new Headers(init.headers ?? {}).entries()], body = init.body == null ? null : typeof init.body === "string" ? new TextEncoder().encode(init.body) : new Uint8Array(await new Response(init.body).arrayBuffer());
-    return new Promise((ok) => { const id = ++count; waiting.set(id, ok); worker.postMessage({ id, method: init.method ?? "GET", path: url.pathname + url.search, headers, body }); });
+    return new Promise((ok, no) => {
+      const id = ++count; waiting.set(id, ok);
+      init.signal?.addEventListener("abort", () => { const open = streams.get(id), why = new DOMException("Stopped.", "AbortError"); worker.postMessage({ kind: "stop", id }); waiting.delete(id); streams.delete(id); try { open?.error(why); } catch { /* it has already ended */ } no(why); });
+      worker.postMessage({ id, method: init.method ?? "GET", path: url.pathname + url.search, headers, body });
+    });
   };
   const mine = (address) => { const url = new URL(typeof address === "string" ? address : address.url ?? address.href, location.href); return /^\/api\//.test(url.pathname) && (url.origin === location.origin || url.protocol === location.protocol) ? url : null; };
   window.fetch = (address, init) => { const url = mine(address); return url ? ask(url, init) : real(address, init); };
