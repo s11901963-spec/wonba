@@ -26,7 +26,7 @@
   function begin(fresh) {
     worker?.terminate(); engine.error = "";
     let blob = null;
-    try { worker = new Worker(new URL("engine/worker.mjs", base), { type: "module" }); } catch { blob = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL("engine/worker.mjs", base).href)};`], { type: "text/javascript" })); worker = new Worker(blob, { type: "module" }); }
+    try { worker = new Worker(new URL("worker.mjs", base), { type: "module" }); } catch { blob = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL("worker.mjs", base).href)};`], { type: "text/javascript" })); worker = new Worker(blob, { type: "module" }); }
     worker.onerror = (e) => { engine.error = e.message || "The engine could not be loaded."; failed(new Error(engine.error)); tell(); };
     worker.onmessage = ({ data }) => {
       if (data.kind === "answer") { const w = waiting.get(data.id); waiting.delete(data.id); w?.(new Response([204, 304].includes(data.status) ? null : data.body, { status: data.status, headers: data.headers })); }
@@ -60,4 +60,8 @@
     await engine.give(a.download || said || url.pathname.split("/").pop() || "nexora.txt", new Blob([await answer.arrayBuffer()], { type: kind }));
   }, true);
   begin(false);
+
+  /* Once it runs, its files are kept in this browser: the next visit opens at once, and even without a connection. */
+  if ("serviceWorker" in navigator && !engine.framed && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+    navigator.serviceWorker.register(new URL("../../sw.js", base)).then(() => up).then(() => navigator.serviceWorker.ready).then((r) => setTimeout(() => r.active?.postMessage("keep"), 5000)).catch(() => {});
 })();

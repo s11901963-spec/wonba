@@ -1,7 +1,7 @@
 /** Runs NEXORA's own Python beside the page, so the interface stays smooth while it works. */
-import { loadPyodide } from "./pyodide.mjs";
+import { loadPyodide } from "../../engine/55164d719f81/pyodide.mjs";
 
-const here = new URL("./", import.meta.url).href, say = (stage, share = 0) => postMessage({ kind: "stage", stage, share });
+const code = new URL("./", import.meta.url).href, here = new URL("../../engine/55164d719f81/", import.meta.url).href, say = (stage, share = 0) => postMessage({ kind: "stage", stage, share });
 
 /** Everything arrives as plain files. Python wants its library as one archive, so it is put together here. */
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -20,13 +20,13 @@ function archive(files) {
 
 let have = 0, all = 1;
 /** Download with progress, as the first visit takes a moment. */
-async function get(name) {
-  const answer = await fetch(here + name); if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
+async function get(name, from = here) {
+  const answer = await fetch(from + name); if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
   const parts = []; let size = 0;
   for (const reader = answer.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); size += value.length; have += value.length; say("download", 0.02 + 0.6 * Math.min(1, have / all)); }
   const out = new Uint8Array(size); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
 }
-const words = async (name) => JSON.parse(new TextDecoder().decode(await get(name)));
+const words = async (name, from) => JSON.parse(new TextDecoder().decode(await get(name, from)));
 
 const PASSED = new Set(["accept", "content-type", "authorization", "x-goog-api-key", "x-api-key", "anthropic-version", "anthropic-dangerous-direct-browser-access"]);
 let host, py, keep = false, asked = 0; const thinking = new Map();
@@ -34,8 +34,8 @@ let host, py, keep = false, asked = 0; const thinking = new Map();
 globalThis.nexora_think = (text) => new Promise((ok) => { const id = ++asked; thinking.set(id, ok); postMessage({ kind: "think", id, text }); });
 async function start({ practice, fresh }) {
   say("download", 0.02);
-  const contents = await (await fetch(here + "contents.json")).json(); all = contents.wasm + Object.values(contents.files).reduce((a, n) => a + n, 0);
-  const library = words("python.json").then((f) => archive(Object.entries(f))), sources = words("source.json"), native = Promise.all(Object.entries(contents.native).map(async ([to, from]) => [to, await get(from)]));
+  const contents = await (await fetch(code + "contents.json")).json(); all = contents.wasm + Object.values(contents.files).reduce((a, n) => a + n, 0);
+  const library = words("python.json").then((f) => archive(Object.entries(f))), sources = Promise.all([words("packages.json"), words("nexora.json", code)]).then(([a, b]) => ({ ...a, ...b })), native = Promise.all(Object.entries(contents.native).map(async ([to, from]) => [to, await get(from)]));
   library.catch(() => {}); sources.catch(() => {}); native.catch(() => {});
   const real = self.fetch.bind(self); // Python's own loader asks for its library by name, and for its program, whose progress is shown too
   self.fetch = async (address, init) => {
