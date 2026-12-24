@@ -1,0 +1,43 @@
+# The AI behind the site. The keys stay in this repository's secrets and in the relay on Cloudflare:
+# none is printed here, none is in the page.
+name: ai
+on:
+  push:
+    branches: [main]
+    paths: [".github/ai/**", ".github/workflows/ai.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: ai }
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: .github/ai, shell: bash } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The Cloudflare account
+        env: { GIVEN: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::There is no CLOUDFLARE_API_TOKEN secret."; exit 1; }
+          ask() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/$1"; }
+          ACCOUNT=$(ask "accounts?per_page=5" | jq -r '.result[0].id // empty')
+          [ -n "$ACCOUNT" ] || ACCOUNT=$(printf '%s' "$GIVEN" | grep -oiE '[0-9a-f]{32}' | head -1 | tr 'A-F' 'a-f')
+          [ -n "$ACCOUNT" ] || { echo "::error::Cloudflare did not say which account the key belongs to."; exit 1; }
+          echo "::add-mask::$ACCOUNT"; echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT" >> "$GITHUB_ENV"
+          echo "ADDRESS=https://nexora-ai.$(ask "accounts/$ACCOUNT/workers/subdomain" | jq -r .result.subdomain).workers.dev" >> "$GITHUB_ENV"
+      - name: The keys, recognised by their form (only names of services are shown)
+        env: { ALL: "${{ toJSON(secrets) }}" }
+        run: python3 -I keys.py "$RUNNER_TEMP/keys.json"
+      - name: Put the relay on Cloudflare
+        run: npx --yes wrangler@4 deploy 2>&1 | grep -viE "account|id:" | tail -20
+      - name: Give it the keys
+        run: |
+          if [ "$(jq length "$RUNNER_TEMP/keys.json")" -gt 0 ]; then npx --yes wrangler@4 secret bulk "$RUNNER_TEMP/keys.json" 2>&1 | tail -4; fi
+          rm -f "$RUNNER_TEMP/keys.json"
+      - name: Ask it for a report, as the page does
+        run: sleep 8; python3 -I check.py "$ADDRESS" https://s11901963-spec.github.io

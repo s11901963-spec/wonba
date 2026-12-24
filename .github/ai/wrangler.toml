@@ -1,0 +1,26 @@
+# NEXORA's AI relay on Cloudflare. The keys are secrets of this Worker, set by the workflow; none stands in this file.
+name = "nexora-ai"
+main = "index.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
+
+[vars]
+PAGES = "https://s11901963-spec.github.io,https://wonba.s11901963.workers.dev,https://wonba111.s11901963.workers.dev"
+PER_VISITOR = "40"  # answers a day for one visitor
+PER_MINUTE = "8"
+PER_DAY = "700"     # answers a day for everyone together
+NEURONS = "5000"    # of Cloudflare's 10,000 free ones a day
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "Meter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Meter"]
+
+[observability]
+enabled = false  # what visitors ask is not logged
