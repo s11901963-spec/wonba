@@ -1,0 +1,15 @@
+Linux: Ubuntu 22.04.5 LTS x86_64, glibc glibc 2.35, 106 MB file
+Checking the file…
+Unpacking NEXORA 1.0.0…
+NEXORA runs at http://127.0.0.1:8000
+Ready. Open it any time from the menu of programs, or with the command: nexora
+On disk: 363 MB; service: active
+NEXORA runs at http://127.0.0.1:8000
+Ready. Open it any time from the menu of programs, or with the command: nexora
+Factories kept after the update: 1
+The program is gone. Your factory's data is still in: /home/runner/.local/share/nexora
+ubuntu:20.04: FAILED
+debian:12: FAILED
+fedora:latest: FAILED
+rockylinux:9: FAILED
+opensuse/tumbleweed: FAILED

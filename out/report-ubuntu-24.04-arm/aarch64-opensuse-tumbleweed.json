@@ -1,0 +1,89 @@
+{
+ "system": "linux",
+ "steps": [
+  {
+   "step": "starts, and answers",
+   "ok": true,
+   "seconds": 2.42,
+   "note": "http://127.0.0.1:8000 NEXORA runs at http://127.0.0.1:8000 "
+  },
+  {
+   "step": "shows its page",
+   "ok": true,
+   "seconds": 0.01,
+   "note": ""
+  },
+  {
+   "step": "makes the first account",
+   "ok": true,
+   "seconds": 0.04,
+   "note": ""
+  },
+  {
+   "step": "answers every question that has no name in its address",
+   "ok": false,
+   "seconds": 0.77,
+   "note": "AssertionError: /api/v1/computer/newest 503"
+  },
+  {
+   "step": "analyses the example factory",
+   "ok": true,
+   "seconds": 0.09,
+   "note": "11 pieces of advice"
+  },
+  {
+   "step": "makes the PDF and the Excel file",
+   "ok": true,
+   "seconds": 0.37,
+   "note": "73 KB, 16 KB"
+  },
+  {
+   "step": "keeps a live connection open",
+   "ok": true,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "step": "remembers what got the line running again",
+   "ok": true,
+   "seconds": 0.22,
+   "note": "66 stops, 20 KB"
+  },
+  {
+   "step": "runs the example “robots”",
+   "ok": true,
+   "seconds": 17.11,
+   "note": "succeeded"
+  },
+  {
+   "step": "runs the example “computing”",
+   "ok": true,
+   "seconds": 19.12,
+   "note": "succeeded"
+  },
+  {
+   "step": "lets a phone in by a code, over an encrypted door",
+   "ok": true,
+   "seconds": 0.11,
+   "note": "['https://172.17.0.2:8443']"
+  },
+  {
+   "step": "knows whether it begins with the computer",
+   "ok": true,
+   "seconds": 0.0,
+   "note": "True"
+  },
+  {
+   "step": "stops when told",
+   "ok": true,
+   "seconds": 1.31,
+   "note": ""
+  },
+  {
+   "step": "finds everything again after a new start",
+   "ok": true,
+   "seconds": 2.52,
+   "note": ""
+  }
+ ]
+}

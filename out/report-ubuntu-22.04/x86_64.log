@@ -1,0 +1,30 @@
+2026-12-24 18:53:20,957 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.schemas
+2026-12-24 18:53:20,957 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.tables
+2026-12-24 18:53:20,957 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.types
+2026-12-24 18:53:20,957 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.constraints
+2026-12-24 18:53:20,957 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.defaults
+2026-12-24 18:53:20,957 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.comments
+2026-12-24 18:53:20,957 INFO    alembic.runtime.plugins: setup plugin alembic.ext.checkconstraint_byname
+2026-12-24 18:53:20,970 INFO    alembic.runtime.migration: Context impl SQLiteImpl.
+2026-12-24 18:53:20,970 INFO    alembic.runtime.migration: Will assume non-transactional DDL.
+2026-12-24 18:53:20,998 INFO    alembic.runtime.migration: Running upgrade  -> 0001, initial schema
+2026-12-24 18:53:21,311 INFO    alembic.runtime.migration: Running upgrade 0001 -> 0002, discovery
+2026-12-24 18:53:21,510 INFO    alembic.runtime.migration: Running upgrade 0002 -> 0003, innovation
+2026-12-24 18:53:21,526 INFO    alembic.runtime.migration: Running upgrade 0003 -> 0004, conversations
+2026-12-24 18:53:21,544 INFO    alembic.runtime.migration: Running upgrade 0004 -> 0005, production orders, what machines have shown, and what is remembered
+2026-12-24 18:53:21,569 INFO    alembic.runtime.migration: Running upgrade 0005 -> 0006, factories: what is known about them, what was decided, when their lines stood still, and what one shift tells the next
+2026-12-24 18:53:21,599 INFO    alembic.runtime.migration: Running upgrade 0006 -> 0007, the factory's memory: what gets a line running again
+2026-12-24 18:53:21,758 INFO    nexora: NEXORA 1.0.0 is ready
+2026-12-24 18:53:21,758 INFO    nexora.desktop: NEXORA answers at http://127.0.0.1:8000
+2026-12-24 18:54:00,634 INFO    nexora.desktop: NEXORA has stopped
+2026-12-24 18:54:03,040 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.schemas
+2026-12-24 18:54:03,040 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.tables
+2026-12-24 18:54:03,040 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.types
+2026-12-24 18:54:03,040 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.constraints
+2026-12-24 18:54:03,040 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.defaults
+2026-12-24 18:54:03,040 INFO    alembic.runtime.plugins: setup plugin alembic.autogenerate.comments
+2026-12-24 18:54:03,040 INFO    alembic.runtime.plugins: setup plugin alembic.ext.checkconstraint_byname
+2026-12-24 18:54:03,051 INFO    alembic.runtime.migration: Context impl SQLiteImpl.
+2026-12-24 18:54:03,051 INFO    alembic.runtime.migration: Will assume non-transactional DDL.
+2026-12-24 18:54:03,165 INFO    nexora: NEXORA 1.0.0 is ready
+2026-12-24 18:54:03,165 INFO    nexora.desktop: NEXORA answers at http://127.0.0.1:8000

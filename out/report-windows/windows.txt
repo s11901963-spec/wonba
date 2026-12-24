@@ -1,0 +1,9 @@
+Windows: Microsoft Windows Server 2025 Datacenter 10.0.26100
+Python: Python 3.13.17, signed by CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+Installed in 14 s
+On disk: 256 MB; setup file: 55.2 MB
+Begins with Windows: C:\Users\runneradmin\AppData\Local\Programs\NEXORA\python\pythonw.exe -I -m nexora.desktop run
+In the start menu: NEXORA.lnk
+Installed again over itself, while it was running, in 15 s
+Factories kept after the update: 1
+Removed: program left: False, begins with Windows: '', data kept: True

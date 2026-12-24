@@ -1,0 +1,89 @@
+{
+ "system": "linux",
+ "steps": [
+  {
+   "step": "starts, and answers",
+   "ok": true,
+   "seconds": 2.3,
+   "note": "http://127.0.0.1:8000 NEXORA runs at http://127.0.0.1:8000 "
+  },
+  {
+   "step": "shows its page",
+   "ok": true,
+   "seconds": 0.01,
+   "note": ""
+  },
+  {
+   "step": "makes the first account",
+   "ok": true,
+   "seconds": 0.07,
+   "note": ""
+  },
+  {
+   "step": "answers every question that has no name in its address",
+   "ok": false,
+   "seconds": 0.8,
+   "note": "AssertionError: /api/v1/computer/newest 503"
+  },
+  {
+   "step": "analyses the example factory",
+   "ok": true,
+   "seconds": 0.08,
+   "note": "11 pieces of advice"
+  },
+  {
+   "step": "makes the PDF and the Excel file",
+   "ok": true,
+   "seconds": 0.34,
+   "note": "73 KB, 16 KB"
+  },
+  {
+   "step": "keeps a live connection open",
+   "ok": true,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "step": "remembers what got the line running again",
+   "ok": true,
+   "seconds": 0.19,
+   "note": "66 stops, 20 KB"
+  },
+  {
+   "step": "runs the example “robots”",
+   "ok": true,
+   "seconds": 17.11,
+   "note": "succeeded"
+  },
+  {
+   "step": "runs the example “computing”",
+   "ok": false,
+   "seconds": 19.12,
+   "note": "AssertionError: \"met\": true, \"observed\": \"1 task\", \"needed\": true}]}, {\"key\": \"move\", \"before\": \"The job has to be finished without that computer.\", \"status\": \"not_happened\", \"started_at\": \"2026-12-24T18:53:48.232565+00:00\", \"finished_at\": \"2026-12-24T18:53:59.542304+00:00\", \"said\": [\"Node G carried on from part 4 of 12. No part was done twice.\"], \"facts\": [{\"statement\": \"The job was finished on another computer\", \"met\": true, \"observed\": \"Node G\", \"needed\": true}, {\"statement\": \"Every part of the computation ran exactly once\", \"met\": true, \"observed\": \"12 parts, 12 runs\", \"needed\": true}, {\"s"
+  },
+  {
+   "step": "lets a phone in by a code, over an encrypted door",
+   "ok": true,
+   "seconds": 0.14,
+   "note": "['https://10.1.1.193:8443']"
+  },
+  {
+   "step": "knows whether it begins with the computer",
+   "ok": true,
+   "seconds": 0.01,
+   "note": "True"
+  },
+  {
+   "step": "stops when told",
+   "ok": true,
+   "seconds": 1.49,
+   "note": ""
+  },
+  {
+   "step": "finds everything again after a new start",
+   "ok": true,
+   "seconds": 2.1,
+   "note": ""
+  }
+ ]
+}
