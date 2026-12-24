@@ -59,6 +59,7 @@ if systemd; then
   mkdir -p "$(dirname "$UNIT")"
   printf '[Unit]\nDescription=NEXORA\n\n[Service]\nExecStart="%s/python/bin/python3" -m nexora.desktop run\nRestart=on-failure\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n' "$PROGRAM" >"$UNIT"
   systemctl --user daemon-reload
+  loginctl --no-ask-password enable-linger >/dev/null 2>&1 </dev/null || true   # so that it also runs before anybody has signed in
 fi
 "$BIN" autostart-on || true
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then "$BIN" start; else "$BIN" start --no-browser; fi

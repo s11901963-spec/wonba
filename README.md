@@ -10,4 +10,4 @@ This branch holds what the installers are made from. GitHub builds them here, in
 | `linux-build.sh`, `linux.sh` | make `NEXORA-Linux.run` |
 | `try.py`, `windows-try.ps1`, `linux-try.sh` | install it, use it, update it, remove it |
 
-What the last trial found is in the branch `installers-report`.
+What the last trials found is in the branches `trial-windows`, `trial-ubuntu-22.04` and `trial-ubuntu-24.04-arm`.

@@ -23,9 +23,10 @@ jobs:
         run: .\windows-try.ps1
       - uses: actions/upload-artifact@v4
         with: { name: NEXORA-Setup, path: dist/, if-no-files-found: error }
-      - uses: actions/upload-artifact@v4
+      - name: Keep what was found
         if: always()
-        with: { name: report-windows, path: report/ }
+        shell: bash
+        run: bash report.sh windows
   linux:
     strategy:
       fail-fast: false
@@ -41,26 +42,17 @@ jobs:
         run: bash linux-try.sh
       - uses: actions/upload-artifact@v4
         with: { name: "NEXORA-${{ matrix.os }}", path: dist/, if-no-files-found: error }
-      - uses: actions/upload-artifact@v4
+      - name: Keep what was found
         if: always()
-        with: { name: "report-${{ matrix.os }}", path: report/ }
+        run: bash report.sh "${{ matrix.os }}"
   offer:
     needs: [windows, linux]
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: all }
-      # What was tried, and how it went, is kept beside the program, whether it went well or not.
-      - run: |
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan report && git rm -rfq --cached . && mkdir -p out && cp -r all/report-* out/ 2>/dev/null || true
-          (cd all && find . -name 'NEXORA*' -type f -exec sha256sum {} + ) > out/files.txt || true
-          find all -name 'NEXORA*' -type f -printf '%s %f\n' > out/sizes.txt
-          git add -f out && git commit -qm "Report of ${GITHUB_SHA::7}" && git push -fq origin report:installers-report
       - name: Offer for download
-        if: ${{ needs.windows.result == 'success' && needs.linux.result == 'success' }}
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           grep -qx offer PUBLISH || { echo "This one was only a trial."; exit 0; }

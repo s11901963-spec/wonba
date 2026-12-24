@@ -25,6 +25,7 @@ function Window($name) {
   Cut $name $r.L $r.T ($r.R - $r.L) ($r.B - $r.T); return $true
 }
 & "$env:LOCALAPPDATA\Programs\NEXORA\python\python.exe" -I -m nexora.desktop stop
+foreach ($key in "HKLM:\SOFTWARE\Policies\Microsoft\Edge", "HKLM:\SOFTWARE\Policies\Google\Chrome") { New-Item -Force $key | Out-Null; New-ItemProperty -Force $key -Name HideFirstRunExperience -Value 1 -PropertyType DWord | Out-Null; New-ItemProperty -Force $key -Name PromotionalTabsEnabled -Value 0 -PropertyType DWord | Out-Null }
 foreach ($lang in "ar", "en") {
   $setup = Start-Process -PassThru .\dist\NEXORA-Setup.exe -ArgumentList "/LANG=$lang", "/NORESTART"
   for ($i = 0; $i -lt 60 -and [Win]::Find("TWizardForm") -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 500 }
