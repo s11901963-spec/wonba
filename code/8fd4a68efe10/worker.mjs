@@ -1,7 +1,7 @@
 /** Runs NEXORA's own Python beside the page, so the interface stays smooth while it works. */
-import { loadPyodide } from "../../engine/08e2a4b4d493/pyodide.mjs";
+import { loadPyodide } from "../../engine/05d8b13f45a4/pyodide.mjs";
 
-const code = new URL("./", import.meta.url).href, here = new URL("../../engine/08e2a4b4d493/", import.meta.url).href, say = (stage, share = 0) => postMessage({ kind: "stage", stage, share });
+const code = new URL("./", import.meta.url).href, here = new URL("../../engine/05d8b13f45a4/", import.meta.url).href, say = (stage, share = 0) => postMessage({ kind: "stage", stage, share });
 
 /** Everything arrives as plain files. Python wants its library as one archive, so it is put together here. */
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -19,13 +19,27 @@ function archive(files) {
 }
 
 let have = 0, all = 1;
-/** Download with progress, as the first visit takes a moment. */
-async function get(name, from = here) {
-  const answer = await fetch(from + name); if (!answer.ok) throw new Error(`${name}: ${answer.status}`);
-  const parts = []; let size = 0;
-  for (const reader = answer.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); size += value.length; have += value.length; say("download", 0.02 + 0.6 * Math.min(1, have / all)); }
-  const out = new Uint8Array(size); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), raw = self.fetch.bind(self);
+/** A free host now and then answers one of many requests with “busy”, and a phone's connection drops for a second. Neither is a
+ *  reason to give up: the same file is asked for again, each time a little later. A file that is not there is not asked for again. */
+async function fetched(address, init, read = (a) => a) {
+  for (let turn = 0; ; turn++) {
+    let why; try { const answer = await raw(address, init); if (answer.ok) return await read(answer); why = new Error(`${String(address).split("/").pop()}: ${answer.status}`); why.final = answer.status < 500 && ![408, 425, 429].includes(answer.status); } catch (e) { why = e; }
+    if (why.final || turn >= 6) throw why; await pause(Math.min(8000, 350 * 2 ** turn) * (0.7 + 0.6 * Math.random()));
+  }
 }
+/** Six downloads at a time; asking for all at once is what makes a free host say “busy”. */
+let open = 0; const queue = [];
+const turn = async (work) => { if (open >= 6) await new Promise((ok) => queue.push(ok)); open++; try { return await work(); } finally { open--; queue.shift()?.(); } };
+/** Download with progress, as the first visit takes a moment. */
+const get = (name, from = here) => turn(() => {
+  let mine = 0; // what this file has brought so far: taken back if it has to start again
+  return fetched(from + name, undefined, async (answer) => {
+    have -= mine; mine = 0; const parts = [];
+    for (const reader = answer.body.getReader(); ;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); mine += value.length; have += value.length; say("download", 0.02 + 0.6 * Math.min(1, have / all)); }
+    const out = new Uint8Array(mine); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
+  });
+});
 const words = async (name, from) => JSON.parse(new TextDecoder().decode(await get(name, from)));
 
 const PASSED = new Set(["accept", "content-type", "authorization", "x-goog-api-key", "x-api-key", "anthropic-version", "anthropic-dangerous-direct-browser-access"]);
@@ -34,15 +48,16 @@ let host, py, keep = false, asked = 0; const thinking = new Map();
 globalThis.nexora_think = (text) => new Promise((ok) => { const id = ++asked; thinking.set(id, ok); postMessage({ kind: "think", id, text }); });
 async function start({ practice, fresh, relay }) {
   say("download", 0.02);
-  const contents = await (await fetch(code + "contents.json")).json(); all = contents.wasm + Object.values(contents.files).reduce((a, n) => a + n, 0);
+  const contents = await fetched(code + "contents.json", undefined, (a) => a.json()); all = contents.wasm + Object.values(contents.files).reduce((a, n) => a + n, 0);
   const library = words("python.json").then((f) => archive(Object.entries(f))), sources = Promise.all([words("packages.json"), words("nexora.json", code)]).then(([a, b]) => ({ ...a, ...b })), native = Promise.all(Object.entries(contents.native).map(async ([to, from]) => [to, await get(from)]));
   library.catch(() => {}); sources.catch(() => {}); native.catch(() => {});
-  const real = self.fetch.bind(self); // Python's own loader asks for its library by name, and for its program, whose progress is shown too
+  const real = raw; // Python's own loader asks for its library by name, and for its program, whose progress is shown too
   self.fetch = async (address, init) => {
     const name = String(address?.url ?? address);
     if (name.endsWith("python_stdlib.zip")) return new Response(await library);
+    if (name.endsWith("pyodide-lock.json")) return fetched(address, init);
     if (!name.endsWith("pyodide.asm.wasm")) return real(address, init);
-    const answer = await real(address, init); if (!answer.ok || !answer.body) return answer;
+    const answer = await fetched(address, init); if (!answer.body) return answer;
     const [a, b] = answer.body.tee(); (async () => { for (const r = b.getReader(); ;) { const { done, value } = await r.read(); if (done) break; have += value.length; say("download", 0.02 + 0.6 * Math.min(1, have / all)); } })().catch(() => {});
     return new Response(a, { headers: { "content-type": "application/wasm" } });
   };
@@ -95,7 +110,7 @@ host
 `);
   if (keep) setInterval(() => sync(false).catch(() => {}), 12000);
   const shelf = `${site}/nexora/sources/library`; py.FS.mkdirTree(shelf); // the two public datasets that come with NEXORA, once everything else is up
-  (async () => { for (const name of contents.library) py.FS.writeFile(`${shelf}/${name}`, new Uint8Array(await (await real(here + "library/" + name)).arrayBuffer())); })().catch(() => {});
+  (async () => { for (const name of contents.library) py.FS.writeFile(`${shelf}/${name}`, new Uint8Array(await fetched(here + "library/" + name, undefined, (a) => a.arrayBuffer()))); })().catch(() => {});
 }
 const sync = (load) => new Promise((ok, no) => py.FS.syncfs(load, (e) => (e ? no(e) : ok())));
 
