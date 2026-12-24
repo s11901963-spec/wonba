@@ -18,7 +18,8 @@ echo "$SUM  work/python.tar.gz" | sha256sum -c -
 tar -xzf work/python.tar.gz -C build
 tar -xzf payload.tar.gz -C build
 PY=build/python/bin/python3
-"$PY" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --target build/packages -r requirements.lock
+# Libraries that also run on systems a few years old, not only on ones as new as this
+"$PY" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --python-version 3.13 --implementation cp $(for g in 2_28 2_27 2_26 2_24 2_17; do echo "--platform manylinux_${g}_$MACHINE"; done) --platform "manylinux2014_$MACHINE" --target build/packages -r requirements.lock
 python3 slim.py build/packages
 rm -rf build/packages/bin build/python/share build/python/include build/python/lib/python3.*/{test,idlelib,ensurepip,turtledemo,tkinter,lib2to3} build/python/lib/python3.*/site-packages/* build/python/lib/{tcl,tk,itcl,thread}* build/python/bin/{pip,idle,pydoc,2to3}*
 SITE="$(ls -d build/python/lib/python3.*/site-packages)"

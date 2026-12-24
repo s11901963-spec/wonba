@@ -140,6 +140,15 @@ def _() -> None:
         assert s.recv(200).startswith(b"HTTP/1.1 101")
 
 
+@step("remembers what got the line running again")
+def _() -> str:
+    found = state["owner"].ask("POST", "/api/v1/memory/example", {"plant_id": state["plant"], "language": "ar"})
+    assert found["known"] and found["invented"], str(found)[:300]
+    pdf = state["owner"].ask("GET", f"/api/v1/memory/manual.pdf?plant_id={state['plant']}&lang=ar")
+    assert pdf[:4] == b"%PDF"
+    return f"{found['stops']} stops, {len(pdf) // 1000} KB"
+
+
 for example in ("robots", "computing"):  # simulated robots; heavy work shared between processors
 
     @step(f"runs the example “{example}”")
