@@ -9,7 +9,7 @@ const OPENAI_FORM = "/chat/completions";
    money. A visitor may name the one to ask first; the others stand in when it does not answer. */
 export const ROUTES = [
   { by: "Groq", secret: "GROQ_API_KEY", kind: "openai", base: "https://api.groq.com/openai/v1", models: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"], patience: 25_000 },
-  { by: "Google", secret: "GOOGLE_API_KEY", kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", models: ["gemini-flash-latest", "gemini-flash-lite-latest"], patience: 40_000 },
+  { by: "Google", secret: "GOOGLE_API_KEY", kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", models: ["gemini-flash-lite-latest", "gemini-flash-latest"], patience: 40_000 },
   { by: "Cerebras", secret: "CEREBRAS_API_KEY", kind: "openai", base: "https://api.cerebras.ai/v1", models: ["gpt-oss-120b"], patience: 25_000 },
   { by: "OpenRouter", secret: "OPENROUTER_API_KEY", kind: "openai", base: "https://openrouter.ai/api/v1", models: ["nvidia/nemotron-3-ultra-550b-a55b:free"], patience: 45_000 },
   { by: "Cloudflare", kind: "workers-ai", models: ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash"], patience: 60_000 },
@@ -115,7 +115,7 @@ async function openai(route, model, key, ask, patience) {
 const NEURONS = { "@cf/google/gemma-4-26b-a4b-it": [9_091, 27_273], "@cf/zai-org/glm-4.7-flash": [5_500, 36_400] };
 async function workersAI(env, model, ask, patience) {
   const messages = [{ role: "system", content: ask.system + shown(ask.schema) }, { role: "user", content: ask.prompt }];
-  const said = await Promise.race([env.AI.run(model, { messages, max_tokens: ask.tokens, temperature: 0.4 }), new Promise((_, no) => setTimeout(() => no(new Error("too slow")), patience))]);
+  const said = await Promise.race([env.AI.run(model, { messages, max_tokens: ask.tokens, temperature: 0.4, chat_template_kwargs: { enable_thinking: false } }), new Promise((_, no) => setTimeout(() => no(new Error("too slow")), patience))]);
   const text = typeof said?.response === "string" ? said.response : said?.response ? JSON.stringify(said.response) : (said?.choices?.[0]?.message?.content ?? "");
   const [dear, dearer] = NEURONS[model] ?? [30_000, 60_000], used = said?.usage ?? {};
   const read = used.prompt_tokens ?? JSON.stringify(messages).length / 3, wrote = used.completion_tokens ?? text.length / 3;

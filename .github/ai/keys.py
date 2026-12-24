@@ -66,6 +66,11 @@ def main() -> int:
     print("For the relay:", ", ".join(chosen) or "no key, only Cloudflare's own free model")
     with open("expected.json", "w") as file:  # names only, so that the check knows when the keys have arrived
         json.dump([SERVICE[c] for c in chosen], file)
+    if os.path.exists("try.json"):  # once, when the models are to be compared
+        import subprocess
+
+        sys.stdout.flush()
+        subprocess.run([sys.executable, "-I", "trial.py", sys.argv[1]], check=False)
     return 0
 
 
