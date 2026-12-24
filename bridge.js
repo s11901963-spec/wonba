@@ -13,6 +13,15 @@
     if (saver) { try { await saver.save({ filename, data: blob }); return "saved"; } catch (e) { return e?.code === "declined" ? "declined" : e?.code === "rate_limited" ? "busy" : "unavailable"; } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return "saved";
   };
+  /* The same host may lend this page its own model. It is asked only when the visitor asks for something that needs one. */
+  engine.lent = false; engine.framed = !!window.claude?.use; // inside another program's frame, other services cannot be reached
+  const lender = Promise.resolve(window.claude?.use?.("sample")).catch(() => null);
+  const lend = async () => { const sample = await lender; if (!sample) return; engine.lent = true; worker.postMessage({ kind: "offer", name: "Claude" }); tell(); };
+  const think = async ({ id, text }) => {
+    let how = "ok", said = "";
+    try { const sample = await lender; said = (await sample(text, { cache: false })).text; } catch (e) { how = "no"; said = String(e?.code ?? "unknown"); }
+    worker.postMessage({ kind: "thought", id, how, text: said });
+  };
   let worker;
   function begin(fresh) {
     worker?.terminate(); engine.error = "";
@@ -23,7 +32,8 @@
       if (data.kind === "answer") { const w = waiting.get(data.id); waiting.delete(data.id); w?.(new Response([204, 304].includes(data.status) ? null : data.body, { status: data.status, headers: data.headers })); }
       else if (data.kind === "live") for (const s of sockets) s.onmessage?.({ data: data.text });
       else if (data.kind === "stage") { engine.stage = data.stage; engine.share = Math.max(engine.share, data.share); tell(); }
-      else if (data.kind === "ready") { engine.stage = "ready"; engine.share = 1; engine.keep = data.keep; ready(); tell(); }
+      else if (data.kind === "think") think(data);
+      else if (data.kind === "ready") { engine.stage = "ready"; engine.share = 1; engine.keep = data.keep; ready(); tell(); lend(); }
       else if (data.kind === "failed") { engine.error = data.text; failed(new Error(data.text)); tell(); }
     };
     worker.postMessage({ kind: "start", practice: true, fresh });

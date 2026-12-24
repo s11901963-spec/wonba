@@ -28,7 +28,10 @@ async function get(name) {
 }
 const words = async (name) => JSON.parse(new TextDecoder().decode(await get(name)));
 
-let host, py, keep = false;
+const PASSED = new Set(["accept", "content-type", "authorization", "x-goog-api-key", "x-api-key", "anthropic-version", "anthropic-dangerous-direct-browser-access"]);
+let host, py, keep = false, asked = 0; const thinking = new Map();
+/** The program showing this page may lend its model; the question goes out through the page and the answer comes back here. */
+globalThis.nexora_think = (text) => new Promise((ok) => { const id = ++asked; thinking.set(id, ok); postMessage({ kind: "think", id, text }); });
 async function start({ practice, fresh }) {
   say("download", 0.02);
   const contents = await (await fetch(here + "contents.json")).json(); all = contents.wasm + Object.values(contents.files).reduce((a, n) => a + n, 0);
@@ -60,8 +63,8 @@ async function start({ practice, fresh }) {
   globalThis.nexora_say = (stage) => say(stage, { platform: 0.72, start: 0.88, ready: 1 }[stage] ?? 0.9);
   globalThis.nexora_tell = (text) => postMessage({ kind: "live", text });
   globalThis.nexora_fetch = async (method, url, headers, body) => {
-    const plain = Object.fromEntries(Object.entries(headers).filter(([k]) => ["accept", "content-type", "authorization"].includes(k.toLowerCase())));
-    const answer = await fetch(url, { method, headers: plain, body: method === "GET" || method === "HEAD" ? undefined : body, signal: AbortSignal.timeout(30000) });
+    const plain = Object.fromEntries(Object.entries(headers).filter(([k]) => PASSED.has(k.toLowerCase())));
+    const answer = await fetch(url, { method, headers: plain, body: method === "GET" || method === "HEAD" ? undefined : body, signal: AbortSignal.timeout(method === "POST" ? 150000 : 30000), credentials: "omit", referrerPolicy: "no-referrer" });
     return [answer.status, [...answer.headers.entries()], new Uint8Array(await answer.arrayBuffer())];
   };
   host = await py.runPythonAsync(`
@@ -88,6 +91,8 @@ const sync = (load) => new Promise((ok, no) => py.FS.syncfs(load, (e) => (e ? no
 
 onmessage = async ({ data }) => {
   if (data.kind === "start") { try { await start(data); postMessage({ kind: "ready", keep }); } catch (e) { postMessage({ kind: "failed", text: String(e?.message ?? e).slice(-900) }); } return; }
+  if (data.kind === "thought") { thinking.get(data.id)?.([data.how, data.text]); thinking.delete(data.id); return; }
+  if (data.kind === "offer") { host?.offer(data.name, globalThis.nexora_think); return; }
   if (data.kind === "save") { if (keep) await sync(false).catch(() => {}); postMessage({ kind: "saved" }); return; }
   const { id, method, path, headers, body } = data;
   try {
