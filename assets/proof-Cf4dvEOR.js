@@ -1,0 +1,1 @@
+import{Cn as e,jn as t,nt as n}from"./index-DoL47Iet.js";var r=t();function i(){return r.jsx(n,{title:e(`Did it work?`),children:null})}export{i as Proof};

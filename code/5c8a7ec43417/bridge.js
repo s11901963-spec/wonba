@@ -23,12 +23,18 @@
     try { const sample = await lender; said = (await sample(text, { cache: false })).text; } catch (e) { how = "no"; said = String(e?.code ?? "unknown"); }
     worker.postMessage({ kind: "thought", id, how, text: said });
   };
-  let worker;
+  let worker, tries = 0;
+  /* The start is tried again by itself while files are still arriving: what has been downloaded is kept by the browser, so the
+     next try goes on from there. Only when that does not help either is the visitor told. */
+  const trouble = (text) => {
+    if (engine.stage === "download" && tries < 3) { tries++; setTimeout(() => begin(false), 1200 * tries); return; }
+    engine.error = text; failed(new Error(text)); tell();
+  };
   function begin(fresh) {
     worker?.terminate(); engine.error = "";
     let blob = null;
     try { worker = new Worker(new URL("worker.mjs", base), { type: "module" }); } catch { blob = URL.createObjectURL(new Blob([`import ${JSON.stringify(new URL("worker.mjs", base).href)};`], { type: "text/javascript" })); worker = new Worker(blob, { type: "module" }); }
-    worker.onerror = (e) => { engine.error = e.message || "The engine could not be loaded."; failed(new Error(engine.error)); tell(); };
+    worker.onerror = (e) => trouble(e.message || "The engine could not be loaded.");
     worker.onmessage = ({ data }) => {
       if (data.kind === "answer") {
         const w = waiting.get(data.id), open = streams.get(data.id); waiting.delete(data.id); streams.delete(data.id);
@@ -42,7 +48,7 @@
       else if (data.kind === "stage") { engine.stage = data.stage; engine.share = Math.max(engine.share, data.share); tell(); }
       else if (data.kind === "think") think(data);
       else if (data.kind === "ready") { engine.stage = "ready"; engine.share = 1; engine.keep = data.keep; ready(); tell(); lend(); }
-      else if (data.kind === "failed") { engine.error = data.text; failed(new Error(data.text)); tell(); }
+      else if (data.kind === "failed") trouble(data.text);
     };
     worker.postMessage({ kind: "start", practice: true, fresh, relay: engine.framed ? "" : RELAY });
   }
