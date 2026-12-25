@@ -1,6 +1,10 @@
+**الجديد في 1.1.0:** الجوال يقرأ العدادات القديمة في جولة أو بثباته أمامها، ويسمع الآلة وينبّه إذا تغيّر صوتها، ويفحص كل قطعة ويعرض المختلفة منها، وشاشة وحدة للصالة كلها على تلفزيون.
+
 **ويندوز:** نزّل `NEXORA-Setup.exe` وافتحه. **لينكس:** نزّل `NEXORA-Linux.run` ثم `sh NEXORA-Linux.run`، ولأجهزة ARM مثل راسبيري باي `NEXORA-Linux-ARM.run`.
 يعمل على جهازك أنت، وبيانات مصنعك تبقى فيه. لا يحتاج صلاحيات المدير ولا إنترنت بعد التركيب.
 الملف غير موقّع بشهادة مدفوعة، فقد يعرض ويندوز تنبيهًا قبل التشغيل: «مزيد من المعلومات» ثم «تشغيل على أي حال». قارن بصمة الملف مع `SHA256SUMS.txt` إذا أردت التأكد.
+
+**New in 1.1.0:** the phone reads old gauges, on a round or by staying in front of one; it listens to a machine and says when it sounds different; it looks at every piece and shows the ones that differ; and one screen shows the whole hall on a television.
 
 **Windows:** get `NEXORA-Setup.exe` and open it. **Linux:** get `NEXORA-Linux.run`, then `sh NEXORA-Linux.run`; for ARM computers such as a Raspberry Pi, `NEXORA-Linux-ARM.run`.
 It runs on your own computer and your factory's data stays there. It needs no administrator, and no internet once installed.

@@ -149,6 +149,23 @@ def _() -> str:
     return f"{found['stops']} stops, {len(pdf) // 1000} KB"
 
 
+@step("keeps what an old gauge says, tells when it is outside, and hands out the sheet of the day")
+def _() -> str:
+    own = state["owner"]
+    gauge = own.ask("POST", "/api/v1/gauges", {"name": "ضغط الغلاية", "unit": "bar", "marks": [{"angle": 225, "value": 0}, {"angle": 135, "value": 10}], "low": 4, "high": 8})["id"]
+    assert own.ask("POST", f"/api/v1/gauges/{gauge}/readings", {"value": 6.2, "round_id": "r1"})["state"] == "in"
+    assert own.ask("POST", f"/api/v1/gauges/{gauge}/readings", {"value": 9.1, "round_id": "r2"})["state"] == "high"
+    until = time.monotonic() + 15  # people are told a moment later
+    while not any("9.1" in x["title"] for x in own.ask("GET", "/api/v1/notifications")["items"]):
+        assert time.monotonic() < until, "nobody was told"
+        time.sleep(0.5)
+    pdf, xlsx = own.ask("GET", "/api/v1/gauges/sheet.pdf?lang=ar"), own.ask("GET", "/api/v1/gauges/sheet.xlsx?lang=ar")
+    assert pdf[:4] == b"%PDF" and xlsx[:2] == b"PK"
+    hall = own.ask("GET", "/api/v1/wall")
+    assert hall["gauges"][0]["state"] == "high", str(hall)[:300]
+    return f"{len(pdf) // 1000} KB"
+
+
 for example in ("robots", "computing"):  # simulated robots; heavy work shared between processors
 
     @step(f"runs the example “{example}”")
@@ -173,6 +190,18 @@ def _() -> str:
     assert phone.ask("POST", "/api/v1/auth/join", {"code": code})["role"] == "technician"
     phone.ask("POST", "/api/v1/computer/stop", expect=403)
     return f"{here['network']}"
+
+
+@step("lets a television in by the number it shows, and it may only look")
+def _() -> str:
+    tv = Visitor(f"https://127.0.0.1:{told()['secure_port']}", trust=HOME / "door.crt")
+    waits = tv.ask("POST", "/api/v1/auth/screens")
+    assert tv.ask("POST", "/api/v1/auth/screens/ready", {"secret": waits["secret"]}) == {"ready": False}
+    state["owner"].ask("POST", "/api/v1/auth/screens/let-in", {"number": waits["number"], "name": "شاشة الصالة"})
+    assert tv.ask("POST", "/api/v1/auth/screens/ready", {"secret": waits["secret"]}) == {"ready": True}
+    assert tv.ask("GET", "/api/v1/wall")["gauges"]
+    tv.ask("POST", "/api/v1/gauges", {"name": "x1", "unit": ""}, expect=403)
+    return "six digits"
 
 
 @step("knows whether it begins with the computer")
