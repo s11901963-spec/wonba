@@ -1,0 +1,15 @@
+Linux: Ubuntu 24.04.5 LTS aarch64, glibc glibc 2.39, 101 MB file
+Checking the file…
+Unpacking NEXORA 1.3.0…
+NEXORA runs at http://127.0.0.1:8000
+Ready. Open it any time from the menu of programs, or with the command: nexora
+On disk: 356 MB; service: active
+NEXORA runs at http://127.0.0.1:8000
+Ready. Open it any time from the menu of programs, or with the command: nexora
+Factories kept after the update: 1
+The program is gone. Your factory's data is still in: /home/runner/.local/share/nexora
+ubuntu:20.04: works
+debian:12: works
+fedora:latest: works
+rockylinux:9: works
+opensuse/tumbleweed: works
