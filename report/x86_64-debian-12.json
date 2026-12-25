@@ -1,0 +1,113 @@
+{
+ "system": "linux",
+ "steps": [
+  {
+   "step": "starts, and answers",
+   "ok": true,
+   "seconds": 2.74,
+   "note": "http://127.0.0.1:8000 NEXORA runs at http://127.0.0.1:8000 "
+  },
+  {
+   "step": "shows its page",
+   "ok": true,
+   "seconds": 0.01,
+   "note": ""
+  },
+  {
+   "step": "makes the first account",
+   "ok": true,
+   "seconds": 0.07,
+   "note": ""
+  },
+  {
+   "step": "answers every question that has no name in its address",
+   "ok": true,
+   "seconds": 0.88,
+   "note": "79 addresses"
+  },
+  {
+   "step": "analyses the example factory",
+   "ok": true,
+   "seconds": 0.09,
+   "note": "11 pieces of advice"
+  },
+  {
+   "step": "makes the PDF and the Excel file",
+   "ok": true,
+   "seconds": 0.43,
+   "note": "73 KB, 16 KB"
+  },
+  {
+   "step": "keeps a live connection open",
+   "ok": true,
+   "seconds": 0.0,
+   "note": ""
+  },
+  {
+   "step": "remembers what got the line running again",
+   "ok": true,
+   "seconds": 0.22,
+   "note": "67 stops, 21 KB"
+  },
+  {
+   "step": "keeps what an old gauge says, tells when it is outside, and hands out the sheet of the day",
+   "ok": true,
+   "seconds": 0.06,
+   "note": "15 KB"
+  },
+  {
+   "step": "reads a display with digits, and puts the day into one message with what to do first",
+   "ok": true,
+   "seconds": 0.05,
+   "note": "160 came, 40 lost"
+  },
+  {
+   "step": "runs the example “robots”",
+   "ok": true,
+   "seconds": 17.11,
+   "note": "succeeded"
+  },
+  {
+   "step": "runs the example “computing”",
+   "ok": true,
+   "seconds": 20.13,
+   "note": "succeeded"
+  },
+  {
+   "step": "lets a phone in by a code, over an encrypted door",
+   "ok": true,
+   "seconds": 0.2,
+   "note": "['https://172.17.0.2:8443']"
+  },
+  {
+   "step": "lets a television in by the number it shows, and it may only look",
+   "ok": true,
+   "seconds": 0.1,
+   "note": "six digits"
+  },
+  {
+   "step": "a sticker opens its machine for any phone, without an account or a warning, and nothing else",
+   "ok": true,
+   "seconds": 0.09,
+   "note": "http://172.17.0.2:8088"
+  },
+  {
+   "step": "knows whether it begins with the computer",
+   "ok": true,
+   "seconds": 0.0,
+   "note": "True"
+  },
+  {
+   "step": "stops when told",
+   "ok": true,
+   "seconds": 1.51,
+   "note": ""
+  },
+  {
+   "step": "finds everything again after a new start",
+   "ok": true,
+   "seconds": 2.66,
+   "note": ""
+  }
+ ]
+}
