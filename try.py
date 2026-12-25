@@ -166,6 +166,20 @@ def _() -> str:
     return f"{len(pdf) // 1000} KB"
 
 
+@step("reads a display with digits, and puts the day into one message with what to do first")
+def _() -> str:
+    own = state["owner"]
+    oven = own.ask("POST", "/api/v1/gauges", {"name": "الفرن", "unit": "°C", "low": 210, "high": 240, "face": "digits:1"})["id"]
+    assert own.ask("POST", f"/api/v1/gauges/{oven}/readings", {"value": 224.6})["state"] == "in"
+    watch = own.ask("POST", "/api/v1/shifts", {"plant_id": None, "station": "", "way": "touch"})["id"]
+    own.ask("PUT", f"/api/v1/shifts/{watch}", {"length_s": 1200, "pieces": 160, "bad": 2, "usual_s": 6, "usual_how": "given", "unwatched": [], "minutes": [10] * 8 + [0] * 4 + [10] * 8, "stops": [{"from_s": 480, "to_s": 720, "why": "jam"}]})
+    day = own.ask("GET", "/api/v1/day")
+    assert day["measured"] and day["line"]["came"] == 160 and day["line"]["parts"][0]["why"] == "jam", str(day)[:400]
+    assert [x["do"] for x in day["todo"]][:2] == ["gauge", "reason"] and day["gauges"]["readings"] == 3, str(day["todo"])[:300]
+    assert own.ask("PUT", "/api/v1/day/reminder", {"at": "17:00"}) == {"at": "17:00"}
+    return f"{day['line']['came']} came, {day['line']['lost']} lost"
+
+
 for example in ("robots", "computing"):  # simulated robots; heavy work shared between processors
 
     @step(f"runs the example “{example}”")
