@@ -218,6 +218,25 @@ def _() -> str:
     return "six digits"
 
 
+@step("a sticker opens its machine for any phone, without an account or a warning, and nothing else")
+def _() -> str:
+    own = state["owner"]
+    machine = own.ask("POST", "/api/v1/upkeep/machines", {"name": "مكينة التغليف", "place": "التغليف", "line": True})
+    ways = own.ask("GET", "/api/v1/computer")["stickers"]
+    anyone, key = Visitor(f"http://127.0.0.1:{told()['sticker_port']}"), machine["key"]
+    assert b'id="root"' in anyone.ask("GET", f"/m/{key}") and anyone.ask("GET", f"/api/v1/sticker/{key}")["name"] == "مكينة التغليف"
+    job = anyone.ask("POST", f"/api/v1/sticker/{key}", {"why": "jam", "stands": True, "by": "Rahim"})
+    anyone.ask("GET", "/api/v1/upkeep", expect=404)
+    anyone.ask("POST", "/api/v1/auth/sign-in", {k: ME[k] for k in ("email", "password")}, expect=404)
+    assert own.ask("GET", "/api/v1/upkeep")["open"][0]["stands"] and own.ask("GET", "/api/v1/day")["todo"][0]["do"] == "machine"
+    own.ask("POST", f"/api/v1/upkeep/jobs/{job['id']}/take", {})
+    own.ask("POST", f"/api/v1/upkeep/jobs/{job['id']}/done", {"how": "tight", "text": "وسّعنا الدليل نصف لفة"})
+    assert anyone.ask("GET", f"/api/v1/sticker/{key}/{job['id']}")["done_at"]
+    anyone.ask("POST", f"/api/v1/sticker/{key}", {"why": "jam"})
+    assert own.ask("GET", "/api/v1/upkeep")["open"][0]["helps"]["text"] == "وسّعنا الدليل نصف لفة"
+    return ", ".join(ways) or "no network here"
+
+
 @step("knows whether it begins with the computer")
 def _() -> str:
     return f"{state['owner'].ask('GET', '/api/v1/computer')['autostart']}"
