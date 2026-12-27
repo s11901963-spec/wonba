@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="where_short">وين يشتغل</string>
+  <string name="where_long">على الجوال، أو مع كمبيوتر المصنع</string>
+  <string name="ch_standing">متابعة الآلات</string>
+  <string name="ch_alarm">آلة واقفة</string>
+  <string name="s_watching">يرن إذا وقفت آلة</string>
+  <string name="s_away">ما يوصل لكمبيوتر المصنع، ويحاول من جديد</string>
+  <string name="s_signed_out">سجّل الدخول من جديد عشان يقدر يرن</string>
+  <string name="stands">واقفة</string>
+  <string name="going">أنا رايح لها</string>
+  <string name="quiet">اسكت</string>
+  <string name="helped">اللي نفع قبل</string>
+  <string name="trial">هذي تجربة بس</string>
+  <string name="trial_name">آلة للتجربة</string>
+  <string name="trial_title">شيء عالق</string>
+  <string name="sent">اللي بلّغ يشوف الآن أنك جاي.</string>
+  <string name="not_sent">ما وصلت لكمبيوتر المصنع. جرّب مرة ثانية.</string>
+  <string name="saved">انحفظ في التنزيلات: %1$s</string>
+  <string name="saved_picture">الصورة انحفظت في الاستديو</string>
+  <string name="not_saved">ما قدرنا نحفظ الملف</string>
+  <string name="allow">اسمح به من إعدادات الجوال: التطبيقات، ثم NEXORA، ثم الأذونات</string>
+  <string name="nothing_opens">ما فيه شيء على هذا الجوال يفتحه</string>
+</resources>

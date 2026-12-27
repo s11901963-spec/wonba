@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="where" android:enabled="true" android:icon="@drawable/small" android:shortcutShortLabel="@string/where_short" android:shortcutLongLabel="@string/where_long">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.s11901963_spec.nexora" android:targetClass="nexora.Main"><extra android:name="page" android:value="/app" /></intent>
+  </shortcut>
+</shortcuts>

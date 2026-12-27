@@ -1,0 +1,59 @@
+# Builds NEXORA for Android, installs it on a phone that this workflow starts, tries it there, and only then offers it for download.
+name: android
+on:
+  push:
+    branches: [android]
+permissions:
+  contents: write
+concurrency: { group: android, cancel-in-progress: true }
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir -p report dist
+          bash build.sh "$(cat VERSION)" "$(cat CODE)" 2>&1 | tee report/build.txt; test "${PIPESTATUS[0]}" = 0
+          cp out/NEXORA-unsigned.apk dist/
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | sort -V | tail -1)"
+          if [ -f NEXORA.apk ]; then cp NEXORA.apk dist/NEXORA.apk
+          else # a key of this one hour, for the trial only
+            keytool -genkeypair -keystore /tmp/trial.p12 -storetype PKCS12 -storepass trial-only -alias a -keyalg RSA -keysize 2048 -validity 2 -dname CN=trial
+            "$TOOLS/apksigner" sign --ks /tmp/trial.p12 --ks-pass pass:trial-only --out dist/NEXORA.apk out/NEXORA-unsigned.apk
+          fi
+          "$TOOLS/apksigner" verify --print-certs dist/NEXORA.apk | tee -a report/build.txt
+      - name: A phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin"; IMAGE="$(cat IMAGE)"
+          yes | "$SDKM/sdkmanager" --install "emulator" "platform-tools" "$IMAGE" >/dev/null 2>&1 || true
+          echo no | "$SDKM/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6 --force
+          printf 'hw.ramSize=4096\nhw.keyboard=yes\ndisk.dataPartition.size=6G\n' >> ~/.android/avd/phone.avd/config.ini
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -camera-back virtualscene -camera-front emulated > report/emulator.txt 2>&1 &
+          A="$ANDROID_HOME/platform-tools/adb"; timeout 300 "$A" wait-for-device; for i in $(seq 1 150); do [ "$("$A" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+          "$A" shell getprop ro.build.version.release
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Try it
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          [ -f COMPUTER ] && curl -fsSL -o computer.run "$(cat COMPUTER)" || true
+          node try.mjs dist/NEXORA.apk; R=$?
+          adb logcat -d -t 4000 > report/logcat.txt 2>/dev/null || true; exit $R
+      - name: Keep what was found
+        if: always()
+        run: |
+          (cd dist && sha256sum NEXORA*.apk > ../report/sums.txt; wc -c NEXORA*.apk > ../report/sizes.txt) || true
+          [ -f NEXORA.apk ] || cp dist/NEXORA-unsigned.apk report/ || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan trial-android; git rm -rfq --cached . >/dev/null; git add -f report; git commit -qm "Trial of ${GITHUB_SHA:0:7} on Android"; git push -fq origin trial-android
+      - name: Offer for download
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git show "$GITHUB_SHA":PUBLISH | grep -qx offer || { echo "This one was only a trial."; exit 0; }
+          git cat-file -e "$GITHUB_SHA":NEXORA.apk || { echo "Only a signed one is offered."; exit 1; }
+          V="$(git show "$GITHUB_SHA":VERSION)"; TAG="nexora-android-$V"; mkdir -p give; cp dist/NEXORA.apk give/; git show "$GITHUB_SHA":NOTES.md > notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          gh release create "$TAG" give/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NEXORA for Android $V" --notes-file notes.md --latest=false

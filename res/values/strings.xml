@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="where_short">Where it works</string>
+  <string name="where_long">This phone, or the factory’s computer</string>
+  <string name="ch_standing">Watching the machines</string>
+  <string name="ch_alarm">A machine stands still</string>
+  <string name="s_watching">It rings when a machine stops</string>
+  <string name="s_away">The factory’s computer cannot be reached. It keeps trying.</string>
+  <string name="s_signed_out">Sign in again, then it can ring</string>
+  <string name="stands">stands still</string>
+  <string name="going">I am going there</string>
+  <string name="quiet">Quiet</string>
+  <string name="helped">What helped before</string>
+  <string name="trial">This is only a trial</string>
+  <string name="trial_name">Trial machine</string>
+  <string name="trial_title">Something is stuck</string>
+  <string name="sent">Whoever reported it sees that you are coming.</string>
+  <string name="not_sent">It did not reach the factory’s computer. Try again.</string>
+  <string name="saved">Saved in Downloads: %1$s</string>
+  <string name="saved_picture">The picture is saved in the gallery</string>
+  <string name="not_saved">The file could not be saved</string>
+  <string name="allow">Allow it in the phone’s settings: Apps, NEXORA, Permissions</string>
+  <string name="nothing_opens">Nothing on this phone opens that</string>
+</resources>
