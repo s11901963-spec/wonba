@@ -1,4 +1,6 @@
-**الجديد في 1.3.0:** ملصق لكل آلة: أي عامل يصوّره بجواله، بدون حساب، ويقول وش فيها بخمس لغات، والفني يعرف على طول. وكل آلة ينحفظ تاريخها: كم وقفت، ووش اللي نفع، وأي عطل يرجع، ومتى صيانتها. وعدّادات الكهرباء والماء وساعات التشغيل: كم راح كل يوم، وكم يستمر والمصنع واقف.
+**الجديد في 1.4.0:** قطع الغيار: كم باقي من كل قطعة، ومتى تطلبها. إذا قفل الفني بلاغًا وركّب قطعة ينقص العدد وحده، والرسالة للمورّد جاهزة وترسلها أنت. وصفحة «جاهز للتفتيش؟»: السجلات التي يطلبها مفتش الغذاء، ووثائق تنبّهك قبل انتهائها، وملف PDF واحد تسلّمه. والصفحة الرئيسية تبدأ بأول ثلاثة أشياء تحتاجك الآن.
+
+**في 1.3.0:** ملصق لكل آلة: أي عامل يصوّره بجواله، بدون حساب، ويقول وش فيها بخمس لغات، والفني يعرف على طول. وكل آلة ينحفظ تاريخها: كم وقفت، ووش اللي نفع، وأي عطل يرجع، ومتى صيانتها. وعدّادات الكهرباء والماء وساعات التشغيل: كم راح كل يوم، وكم يستمر والمصنع واقف.
 
 **في 1.2.0:** رسالة اليوم: صورة واحدة آخر اليوم فيها كم خرج وكم ضاع وبسبب ماذا وما أول شيء بكرة، وترسلها بلمسة، ويذكّرك بها في الوقت الذي تختاره. والجوال يقرأ الشاشات الرقمية أيضًا.
 
@@ -8,7 +10,9 @@
 يعمل على جهازك أنت، وبيانات مصنعك تبقى فيه. لا يحتاج صلاحيات المدير ولا إنترنت بعد التركيب.
 الملف غير موقّع بشهادة مدفوعة، فقد يعرض ويندوز تنبيهًا قبل التشغيل: «مزيد من المعلومات» ثم «تشغيل على أي حال». قارن بصمة الملف مع `SHA256SUMS.txt` إذا أردت التأكد.
 
-**New in 1.3.0:** a sticker for every machine: anybody scans it with a phone, without an account, and says what is wrong in one of five languages; the technician knows at once. Each machine keeps its history: how long it stood, what helped, which trouble comes back, and when its care is due. And counters of electricity, water and running hours: what each day took, and what goes on while nobody works.
+**New in 1.4.0:** spare parts: how many of each are left and when to order; closing a report with a part takes it off the count, and the message to the supplier is written for you to send. “Ready for the inspector?”: the records a food inspector asks for, papers that speak up before they run out, and one PDF to hand over. And the home page begins with the three things that need you now.
+
+**In 1.3.0:** a sticker for every machine: anybody scans it with a phone, without an account, and says what is wrong in one of five languages; the technician knows at once. Each machine keeps its history: how long it stood, what helped, which trouble comes back, and when its care is due. And counters of electricity, water and running hours: what each day took, and what goes on while nobody works.
 
 **In 1.2.0:** the day in one message: a picture at the end of the day with what came out, what was lost and to what, and what to do first; one touch sends it, and it reminds you at a time of your choice. And the phone reads displays with digits too.
 

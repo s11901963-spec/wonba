@@ -24,6 +24,34 @@ REPORT, COMMAND = Path(sys.argv[1]), sys.argv[2:]
 ME = {"email": "owner@factory.sa", "name": "صاحب المصنع", "password": "long-enough-1"}
 HOME = Path(os.environ.get("NEXORA_HOME") or (Path(os.environ["LOCALAPPDATA"]) / "NEXORA" if sys.platform == "win32" else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "nexora"))
 done: list[dict[str, Any]] = []
+PICTURE = (  # a small photographed paper
+    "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"
+)
 
 
 class Visitor:
@@ -235,6 +263,35 @@ def _() -> str:
     anyone.ask("POST", f"/api/v1/sticker/{key}", {"why": "jam"})
     assert own.ask("GET", "/api/v1/upkeep")["open"][0]["helps"]["text"] == "وسّعنا الدليل نصف لفة"
     return ", ".join(ways) or "no network here"
+
+
+@step("a mended machine takes its part from the shelf, and says when to order")
+def _() -> str:
+    own = state["owner"]
+    machine, key = next((m, k) for m, k in own.ask("GET", "/api/v1/upkeep/keys").items())
+    belt = own.ask("POST", "/api/v1/spares", {"name": "سير 1120", "count": 2, "least": 1, "machines": [machine], "supplier": "محل السيور"})["id"]  # a spare part
+    job = own.ask("POST", f"/api/v1/sticker/{key}", {"why": "noise"})["id"]
+    done_ = own.ask("POST", f"/api/v1/upkeep/jobs/{job}/done", {"how": "part", "text": "", "spare": belt})
+    assert done_["left"] == 1 and own.ask("GET", "/api/v1/spares")["order"] == 1
+    own.ask("PUT", f"/api/v1/spares/{belt}/order", {"count": 3})
+    own.ask("POST", f"/api/v1/spares/{belt}/moves", {"why": "came", "count": 3})
+    part = own.ask("GET", "/api/v1/spares")["parts"][0]
+    assert (part["count"], part["state"], part["ordered"]) == (4, "ok", None)
+    return f"{part['count']} on the shelf"
+
+
+@step("the inspector's file holds what was done, and a paper with its pages")
+def _() -> str:
+    own, page = state["owner"], "data:image/jpeg;base64,%s"
+    machine = own.ask("GET", "/api/v1/upkeep")["machines"][0]["id"]
+    care = own.ask("POST", f"/api/v1/upkeep/machines/{machine}/care", {"what": "غسيل وتعقيم", "every_days": 1, "kind": "clean"})
+    own.ask("POST", f"/api/v1/upkeep/care/{care['id']}/done", {"text": ""})
+    own.ask("POST", "/api/v1/ready/documents", {"item": "health", "title": "عامل 1", "until": "2099-01-01", "pages": [page % PICTURE]})
+    found = own.ask("GET", "/api/v1/ready")
+    assert {i["key"] for i in found["items"] if i["state"] == "ready"} >= {"cleaning", "health", "corrective"}, found["ready"]
+    paper = own.ask("GET", "/api/v1/ready/file.pdf?lang=ar&days=30")
+    assert paper[:5] == b"%PDF-" and len(paper) > 20_000
+    return f"{found['ready']} of {found['of']}, {len(paper) // 1024} KB"
 
 
 @step("knows whether it begins with the computer")
