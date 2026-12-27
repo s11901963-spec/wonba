@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import http.cookiejar
+import http.server
 import json
 import os
 import socket
@@ -334,6 +335,68 @@ def _() -> str:
         time.sleep(0.5)
     assert not stands()
     return f"reported after {took:.1f} s"
+
+
+@step("a sensor remembers what it said, and gives its record on paper")
+def _() -> str:
+    own = state["owner"]
+    sensor = next(x for x in own.ask("GET", "/api/v1/inlets") if x["name"] == "تيار المحرك")["id"]
+    past = own.ask("GET", f"/api/v1/inlets/{sensor}/past?days=1")
+    assert past["points"] and past["whole"]["low"] == 0.1 and past["whole"]["high"] == 4.8 and past["whole"]["out_s"] >= 1, str(past)[:400]
+    paper = own.ask("GET", f"/api/v1/inlets/{sensor}/record.pdf?days=31&lang=ar")
+    assert paper[:5] == b"%PDF-"
+    return f"{past['whole']['seconds']} s, {len(paper) // 1000} kB"
+
+
+@step("another system is told that a machine stopped, misses nothing while it is away, and a lamp burns as long as it stands")
+def _() -> str:
+    own, took, lamp, away = state["owner"], [], [], [False]
+
+    class There(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            if not away[0]:
+                took.append((body, self.headers.get("authorization"), time.monotonic()))
+            self.send_response(503 if away[0] else 204)
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            lamp.append(self.path.endswith("true"))
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *_: Any) -> None: ...
+
+    def until(true: Any, seconds: float) -> None:
+        end = time.monotonic() + seconds
+        while not true():
+            assert time.monotonic() < end, str({"took": took, "lamp": lamp, "seen": own.ask("GET", "/api/v1/outlets")})[:500]
+            time.sleep(0.05)
+
+    there = http.server.ThreadingHTTPServer(("127.0.0.1", 0), There)
+    threading.Thread(target=there.serve_forever, daemon=True).start()
+    at = f"http://127.0.0.1:{there.server_port}"
+    machine = own.ask("POST", "/api/v1/upkeep/machines", {"name": "الفرن", "place": "الخبز"})["id"]
+    key = own.ask("GET", "/api/v1/upkeep/keys")[machine]
+    system = own.ask("POST", "/api/v1/outlets", {"name": "ERP", "kind": "system", "address": f"{at}/in", "token": "Bearer trial", "machine_id": machine, "lang": "ar"})["id"]
+    light = own.ask("POST", "/api/v1/outlets", {"name": "لمبة", "kind": "lamp", "address": f"{at}/lamp?on=true", "off_address": f"{at}/lamp?on=false", "machine_id": machine})["id"]
+    assert own.ask("POST", f"/api/v1/outlets/{system}/test")["ok"] and took.pop()[0]["test"]
+    until(lambda: lamp == [False], 10)
+    began = time.monotonic()
+    job = own.ask("POST", f"/api/v1/sticker/{key}", {"why": "jam", "stands": True, "by": "سالم"})["id"]
+    until(lambda: took and lamp[-1], 10)
+    first, sign, when = took[0]
+    assert first["event"] == "machine.stopped" and first["report"]["id"] == job and first["machine"]["name"] == "الفرن" and sign == "Bearer trial", str(first)[:400]
+    away[0] = True
+    own.ask("POST", f"/api/v1/upkeep/jobs/{job}/done", {"how": "freed", "text": ""})
+    until(lambda: not lamp[-1] and own.ask("GET", "/api/v1/outlets")["systems"][0]["waiting"] == 1, 10)
+    away[0] = False
+    until(lambda: len(took) == 2, 45)
+    assert took[1][0]["event"] == "machine.running"
+    for x in (system, light):
+        own.ask("DELETE", f"/api/v1/outlets/{x}")
+    there.shutdown()
+    return f"told after {when - began:.2f} s"
 
 
 @step("the Neural Fabric learns from a real well's recording that comes along, and notices when its valve closed")
