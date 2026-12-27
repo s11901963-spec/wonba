@@ -141,9 +141,10 @@ public final class Main extends Activity {
             X509Certificate of = null; try { SslCertificate c = e.getCertificate(); if (Build.VERSION.SDK_INT >= 29) of = c.getX509Certificate(); else { byte[] b = SslCertificate.saveState(c).getByteArray("x509-certificate"); of = (X509Certificate) java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(new ByteArrayInputStream(b)); } } catch (Exception x) { /* then it is nobody */ }
             String at = Where.at(Main.this), url = e.getUrl().replaceFirst("^wss:", "https:"); if (of != null && Where.far(Main.this) && (url + "/").startsWith(at + "/") && Door.print(of).equals(Where.print(Main.this))) h.proceed(); else h.cancel();
         }
+        @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) { android.util.Log.i("nexora", "page " + Uri.parse(url).getAuthority() + Uri.parse(url).getPath()); }
         @Override public void onPageFinished(WebView v, String url) { CookieManager.getInstance().flush(); }
         /** The page took more memory than this phone had to give. It is opened anew; what was told is kept. */
-        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { String at = v.getUrl(); root.removeView(v); v.destroy(); make(); web.loadUrl(at != null && ours(Uri.parse(at)) ? at : page("/")); return true; }
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { android.util.Log.w("nexora", "the page was opened anew, " + (d.didCrash() ? "it fell over" : "the memory was needed")); String at = v.getUrl(); root.removeView(v); v.destroy(); make(); web.loadUrl(at != null && ours(Uri.parse(at)) ? at : page("/")); return true; }
     }
 
     private final class Chrome extends WebChromeClient {

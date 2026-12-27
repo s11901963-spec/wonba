@@ -75,11 +75,21 @@ final class Bridge {
             try {
                 if (!print.matches("[0-9a-f]{32}")) { X509Certificate c = Door.look(at); Main.tell("connect", of("at", at, "print", Door.print(c), "spoken", Door.spoken(c), "code", code).toString()); return; }
                 javax.net.ssl.HttpsURLConnection to = Door.open(at + "/api/health", print, 9000); int status = to.getResponseCode(); String said = status == 200 ? new String(Door.all(to.getInputStream()), "UTF-8") : ""; to.disconnect(); if (status != 200 && status != 503) { Main.tell("connect", of("wrong", "other").toString()); return; }
+                if (code.matches("[A-Za-z0-9_-]{20,80}") && !enter(at, print, code)) { Main.tell("connect", of("wrong", "code").toString()); return; }
                 String was = Where.at(m); boolean same = print.equals(Where.print(m)); SharedPreferences.Editor e = Where.kept(m).edit().putString("mode", "computer").putString("print", print); if (!same) e.remove("rung"); e.apply(); if (same && !was.isEmpty() && !was.equals(at)) Seek.move(m, was, at); Where.kept(m).edit().putString("at", at).apply();
                 Main.tell("connect", of("ok", true, "at", at, "said", said).toString()); if (Where.rings(m)) m.runOnUiThread(() -> { Ring.rest(m); Ring.tell(m, Ring.RUN); });
-                m.runOnUiThread(() -> m.web.postDelayed(() -> m.go(at + (code.matches("[A-Za-z0-9_-]{20,80}") ? "/join#" + code : "/")), 900));
+                m.runOnUiThread(() -> m.web.postDelayed(() -> m.go(at + "/"), 900));
             } catch (IOException e) { Main.tell("connect", of("wrong", Door.who(e) instanceof Door.Stranger ? "stranger" : "away", "at", at).toString()); }
         }, "connect").start();
+    }
+
+    /** Comes in with the code of the picture. It works once, so it is said once, here, and what lets this phone in is kept with the pages' own. */
+    private boolean enter(String at, String print, String code) throws IOException {
+        javax.net.ssl.HttpsURLConnection to = Door.open(at + "/api/v1/auth/join", print, 12_000);
+        try {
+            to.setRequestMethod("POST"); to.setRequestProperty("content-type", "application/json"); to.setRequestProperty("x-nexora-client", "web"); to.setDoOutput(true); to.getOutputStream().write(of("code", code).toString().getBytes("UTF-8")); if (to.getResponseCode() != 200) return false;
+            android.webkit.CookieManager jar = android.webkit.CookieManager.getInstance(); boolean in = false; for (java.util.Map.Entry<String, List<String>> h : to.getHeaderFields().entrySet()) if ("set-cookie".equalsIgnoreCase(h.getKey())) for (String one : h.getValue()) { jar.setCookie(at + "/", one); in = true; } jar.flush(); return in;
+        } finally { to.disconnect(); }
     }
 
     // --- Ringing --------------------------------------------------------------------------------------------------------------
