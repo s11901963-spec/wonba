@@ -1,24 +1,24 @@
 {
-  "version": "1.4.0",
-  "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-1.4.0/",
+  "version": "1.5.0",
+  "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-1.5.0/",
   "files": [
     {
       "system": "windows",
       "name": "NEXORA-Setup.exe",
-      "size": 58227008,
-      "sha256": "0b8f676222c15220d54363392fae0c47ff295c68375f0b7a33d8f7c7859ab384"
+      "size": 58276226,
+      "sha256": "8c8cb9850c5ee2f5d301399e2c993bc679922ed030f5274a576772cb1deff80d"
     },
     {
       "system": "linux",
       "name": "NEXORA-Linux.run",
-      "size": 111387299,
-      "sha256": "f54a9f3f1825b0bc00fa4500f82d4f0d48635e0ca95b8c509e9991ec68316907"
+      "size": 111473680,
+      "sha256": "9208da21298071dbd1f777981bca16c571e76636d777b052c089e596eea42195"
     },
     {
       "system": "arm",
       "name": "NEXORA-Linux-ARM.run",
-      "size": 105327144,
-      "sha256": "5eeb1707cf1d32b7c866cdc88a2da50c08e0480f25a406609d8e1c4932befad6"
+      "size": 105407341,
+      "sha256": "a3674159240d6e5c14e075cbac930abb65c84c8250d613c85f756911234d09ec"
     }
   ]
 }
