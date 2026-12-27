@@ -10,11 +10,12 @@ const top = () => /(?:ResumedActivity|topResumedActivity)[:=][^\n]*/.exec(sh("du
 async function wait(what, f, ms = 20000) { const end = Date.now() + ms; let last; for (;;) { try { const v = await f(); if (v) return v; last = v; } catch (e) { last = e.message; } if (Date.now() > end) throw new Error(`${what}: not within ${ms / 1000} s (${String(last).slice(0, 200)})`); await sleep(400); } }
 
 /** The page inside the app, asked through the tools every WebView of a test phone opens. */
-let socket, count = 0, port = 9300; const waiting = new Map();
+let socket, count = 0, port = 9300; const waiting = new Map(), said = [];
 async function attach() {
   socket?.close(); socket = null; const pid = await wait("the app runs", () => sh(`pidof ${ID}`).trim()); port++; adb("forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid.split(" ")[0]}`);
   const target = await wait("its window answers", async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page" && /^https:/.test(t.url)), 40000);
-  await new Promise((ok, no) => { socket = new WebSocket(target.webSocketDebuggerUrl); socket.onopen = ok; socket.onerror = () => no(new Error("no way in")); socket.onmessage = ({ data }) => { const m = JSON.parse(data); waiting.get(m.id)?.(m); waiting.delete(m.id); }; });
+  await new Promise((ok, no) => { socket = new WebSocket(target.webSocketDebuggerUrl); socket.onopen = ok; socket.onerror = () => no(new Error("no way in")); socket.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.method === "Runtime.consoleAPICalled") said.push(m.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)); else if (m.method === "Log.entryAdded") said.push(`${m.params.entry.level}: ${m.params.entry.text} ${m.params.entry.url ?? ""}`.slice(0, 300)); else if (m.method === "Runtime.exceptionThrown") said.push("thrown: " + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 400)); waiting.get(m.id)?.(m); waiting.delete(m.id); }; });
+  for (const method of ["Runtime.enable", "Log.enable"]) socket.send(JSON.stringify({ id: ++count, method }));
 }
 const page = async (js) => { const id = ++count, m = await new Promise((ok, no) => { waiting.set(id, ok); setTimeout(() => no(new Error("the page did not answer")), 60000); socket.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true, userGesture: true } })); }); if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description ?? "wrong"); return m.result?.result?.value; };
 const see = (sel, ms) => wait(`“${sel}” on the page`, () => page(`return !!document.querySelector(${JSON.stringify(sel)})`), ms);
@@ -31,7 +32,7 @@ await step("it is installed", () => { adb("install", "-r", APK); return sh(`dump
 await step("it opens and asks where it works", async () => { await start(); await see(".ia-two"); await sleep(1600); picture("1-where"); return `WebView ${(await page("return nexoraApp.state().engine"))}`; });
 await step("in Arabic too", async () => { await page(`const b = document.querySelector(".ia header .btn"); if (document.documentElement.lang !== "ar") b.click();`); await sleep(1500); picture("1-where-ar"); return page("return document.querySelector('.ia h1').textContent"); });
 await step("without internet, on this phone alone", async () => {
-  sh("cmd connectivity airplane-mode enable"); await sleep(2500); const at = Date.now(); await page(`document.querySelector(".ia-way").click()`); await see(".shell .stage", 240000); const s = Math.round((Date.now() - at) / 1000); await sleep(3500); picture("2-home"); const offline = await page("return !navigator.onLine"); if (!offline) throw new Error("the phone was still online"); return `ready after ${s} s, offline`;
+  sh("cmd connectivity airplane-mode enable"); await sleep(2500); const at = Date.now(); await page(`document.querySelector(".ia-way").click()`); try { await see(".shell .stage", 150000); } catch (e) { throw new Error(e.message + " " + await page("return JSON.stringify([nexoraPage.stage, nexoraPage.share, nexoraPage.error, navigator.onLine, location.href])")); } const s = Math.round((Date.now() - at) / 1000); await sleep(3500); picture("2-home"); const offline = await page("return !navigator.onLine"); if (!offline) throw new Error("the phone was still online"); return `ready after ${s} s, offline`;
 });
 await step("the example factory is worked out on the phone", async () => { await page(`location.hash = "#/plant/example"`).catch(() => {}); await page(`location.hash = "#/machines/example"`); await see(".stage h1", 60000); await sleep(2500); picture("3-machines"); await page(`location.hash = "#/day/example"`); await see(".told-of img", 60000); await sleep(1200); picture("3-day"); return page("return document.querySelector('.stage h1')?.textContent"); });
 await step("what is told is still there after the app was closed", async () => {
@@ -75,4 +76,4 @@ if (existsSync("computer.run")) {
     const job = await ask("POST", `/upkeep/machines/${machine}/reports`, { why: "heat", stands: true }); await wait("it rings", () => /nexora\.Alarm|channel=alarm/.test(top() + sh("dumpsys notification --noredact")), 40000); await sleep(1500); picture("11-after"); await ask("POST", `/upkeep/jobs/${job.id}/done`, { how: "nothing", text: "" }); return "without opening the app";
   });
 }
-writeFileSync("report/phone.json", JSON.stringify({ phone, steps }, null, 1)); const lost = steps.filter((s) => !s.ok); console.log(`${steps.length - lost.length} of ${steps.length}`); process.exit(lost.length ? 1 : 0);
+writeFileSync("report/said.txt", said.join("\n")); writeFileSync("report/phone.json", JSON.stringify({ phone, steps }, null, 1)); const lost = steps.filter((s) => !s.ok); console.log(`${steps.length - lost.length} of ${steps.length}`); process.exit(lost.length ? 1 : 0);

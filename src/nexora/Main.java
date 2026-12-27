@@ -21,6 +21,8 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -89,7 +91,9 @@ public final class Main extends Activity {
     private void make() {
         web = new WebView(this); web.setBackgroundColor(PAGE); web.setOverScrollMode(View.OVER_SCROLL_NEVER); root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1)); WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setSupportMultipleWindows(false); s.setBuiltInZoomControls(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false); web.addJavascriptInterface(bridge, "NexoraApp"); web.setWebViewClient(new Client()); web.setWebChromeClient(new Chrome());
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false); // what the engine beside the page asks for goes through the other of these two
+        ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() { @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return found(r); } });
+        web.addJavascriptInterface(bridge, "NexoraApp"); web.setWebViewClient(new Client()); web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, agent, how, type, size) -> { if (url.startsWith("https:") && ours(Uri.parse(url))) web.evaluateJavascript("window.nexoraApp&&nexoraApp.fetch(" + JSONObject.quote(url) + ")", null); else out(Uri.parse(url)); });
     }
     void out(Uri u) { try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (ActivityNotFoundException | SecurityException e) { Toast.makeText(this, Where.word(this, R.string.nothing_opens), Toast.LENGTH_LONG).show(); } }
@@ -121,13 +125,16 @@ public final class Main extends Activity {
         } finally { if (c != null) c.disconnect(); }
     }
 
+    /** What a page, or a program that runs beside it, asks for: from inside the app, or from the factory's computer. */
+    private WebResourceResponse found(WebResourceRequest r) {
+        Uri u = r.getUrl(); if (!"GET".equals(r.getMethod()) || !"https".equals(u.getScheme())) return null; String path = String.valueOf(u.getPath());
+        if (HOST.equals(u.getHost()) && path.startsWith(ROOT)) return inside(path.substring(ROOT.length()));
+        if (computer(u)) { if (path.equals("/nexora-app.js")) return inside("app.js"); if (r.isForMainFrame() && !path.startsWith("/api/")) return there(u.toString(), r.getRequestHeaders()); }
+        return null;
+    }
+
     private final class Client extends WebViewClient {
-        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-            Uri u = r.getUrl(); if (!"GET".equals(r.getMethod()) || !"https".equals(u.getScheme())) return null; String path = String.valueOf(u.getPath());
-            if (HOST.equals(u.getHost()) && path.startsWith(ROOT)) return inside(path.substring(ROOT.length()));
-            if (computer(u)) { if (path.equals("/nexora-app.js")) return inside("app.js"); if (r.isForMainFrame() && !path.startsWith("/api/")) return there(u.toString(), r.getRequestHeaders()); }
-            return null;
-        }
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return found(r); }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { if (ours(r.getUrl()) || !r.isForMainFrame()) return false; out(r.getUrl()); return true; }
         /** The factory's computer vouches for itself. It is let through only when it holds the key that stood in the picture. */
         @Override public void onReceivedSslError(WebView v, SslErrorHandler h, SslError e) {

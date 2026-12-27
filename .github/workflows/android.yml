@@ -39,7 +39,7 @@ jobs:
         with: { node-version: 22 }
       - name: Try it
         run: |
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          set +e; export PATH="$ANDROID_HOME/platform-tools:$PATH"
           [ -f COMPUTER ] && curl -fsSL -o computer.run "$(cat COMPUTER)" || true
           node try.mjs dist/NEXORA.apk; R=$?
           adb logcat -d -t 4000 > report/logcat.txt 2>/dev/null || true; exit $R
