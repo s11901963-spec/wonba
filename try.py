@@ -399,6 +399,57 @@ def _() -> str:
     return f"told after {when - began:.2f} s"
 
 
+@step("a shift counts itself with no page open, asks at the machine's sticker why the line stopped, and tells the group when it is over")
+def _() -> str:
+    own, device, took = state["owner"], Visitor(f"http://127.0.0.1:{told()['sticker_port']}"), []
+
+    class Group(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            took.append(json.loads(self.rfile.read(int(self.headers["content-length"]))))
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *_: Any) -> None: ...
+
+    group = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Group)
+    threading.Thread(target=group.serve_forever, daemon=True).start()
+    outlet = own.ask("POST", "/api/v1/outlets", {"name": "المجموعة", "kind": "chat", "address": f"http://127.0.0.1:{group.server_port}/hook", "news": ["shift"], "lang": "ar"})["id"]
+    machine = own.ask("POST", "/api/v1/upkeep/machines", {"name": "آخر الخط", "place": "التعبئة"})["id"]
+    key = own.ask("GET", "/api/v1/upkeep/keys")[machine]
+    eye = own.ask("POST", "/api/v1/inlets", {"name": "عين الخط", "tells": "count", "way": "board", "machine_id": machine})
+    now = time.gmtime(time.time() - 600)
+    begins, ends = f"{now.tm_hour:02}:{now.tm_min:02}", f"{(now.tm_hour + 6) % 24:02}:{now.tm_min:02}"
+    spec = {"days": list(range(7)), "hours": [{"begins": begins, "ends": ends}], "offset_min": 0}
+    own.ask("PUT", f"/api/v1/shifts/auto/{eye['id']}", spec)
+    time.sleep(2)
+
+    def pieces(n: int) -> None:
+        for _ in range(n):
+            device.ask("GET", f"/in/{eye['key']}?pulse=1")
+            time.sleep(0.4)
+
+    pieces(20)
+    began = time.monotonic()
+    while not (asks := device.ask("GET", f"/api/v1/sticker/{key}")["asks"]):
+        assert time.monotonic() - began < 60, str(own.ask("GET", "/api/v1/shifts/auto"))[:400]
+        device.ask("GET", f"/in/{eye['key']}?pulse=0")
+        time.sleep(1)
+    asked = time.monotonic() - began
+    device.ask("POST", f"/api/v1/sticker/{key}/reason", {"watch_id": asks[0]["watch_id"], "from_s": asks[0]["from_s"], "why": "material", "by": "رحيم"})
+    pieces(10)
+    own.ask("PUT", f"/api/v1/shifts/auto/{eye['id']}", spec | {"active": False})
+    while not took:
+        assert time.monotonic() - began < 90
+        time.sleep(0.1)
+    w = own.ask("GET", f"/api/v1/shifts/{asks[0]['watch_id']}")
+    assert w["status"] == "ended" and w["pieces"] in (29, 30) and [(s["why"], s["by"]) for s in w["stops"]] == [("material", "رحيم")], str(w)[:500]
+    assert "انتهت الوردية" in took[0]["text"], took[0]["text"]
+    own.ask("DELETE", f"/api/v1/outlets/{outlet}")
+    own.ask("DELETE", f"/api/v1/inlets/{eye['id']}")
+    group.shutdown()
+    return f"asked after {asked:.0f} s without a piece"
+
+
 @step("the Neural Fabric learns from a real well's recording that comes along, and notices when its valve closed")
 def _() -> str:
     r = state["owner"].ask("GET", "/api/v1/fabric/recordings/well-valve")
