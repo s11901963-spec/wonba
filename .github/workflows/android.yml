@@ -27,10 +27,11 @@ jobs:
       - name: A phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"; echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin"; IMAGE="$(cat IMAGE)"
           yes | "$SDKM/sdkmanager" --install "emulator" "platform-tools" "$IMAGE" >/dev/null 2>&1 || true
           echo no | "$SDKM/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6 --force
-          printf 'hw.ramSize=4096\nhw.keyboard=yes\ndisk.dataPartition.size=6G\n' >> ~/.android/avd/phone.avd/config.ini
+          printf 'hw.ramSize=4096\nhw.keyboard=yes\ndisk.dataPartition.size=6G\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -camera-back virtualscene -camera-front emulated > report/emulator.txt 2>&1 &
           A="$ANDROID_HOME/platform-tools/adb"; timeout 300 "$A" wait-for-device; for i in $(seq 1 150); do [ "$("$A" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
           "$A" shell getprop ro.build.version.release
