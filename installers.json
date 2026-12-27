@@ -1,24 +1,24 @@
 {
-  "version": "1.7.0",
-  "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-1.7.0/",
+  "version": "1.8.0",
+  "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-1.8.0/",
   "files": [
     {
       "system": "windows",
       "name": "NEXORA-Setup.exe",
-      "size": 58441415,
-      "sha256": "d90c36f2700e5df14f6fa1f836d9dde67269169bd3a4671f8c453b3eec17f433"
+      "size": 58485630,
+      "sha256": "0b65426ab82fb130b66c6ac904f6fa5897e3dda80cdfe30fb945a49b7ec4e235"
     },
     {
       "system": "linux",
       "name": "NEXORA-Linux.run",
-      "size": 111706988,
-      "sha256": "a08650cefaf3d607c44588e0b16386b204afa4f40a5259dfcee68fa35f2b870b"
+      "size": 111772195,
+      "sha256": "97212f0df87dce8445536c83a0c69576d28032459a8f718b220f283ab3a6b913"
     },
     {
       "system": "arm",
       "name": "NEXORA-Linux-ARM.run",
-      "size": 105658187,
-      "sha256": "507d531d7efdd2947aa904e3b83352908e190197019d19eece30ff6e59f97176"
+      "size": 105725830,
+      "sha256": "f310fb1c033152d7c935251790cdce324b3f1c8cd07a8ab528082a2cd5d709aa"
     }
   ],
   "android": {
