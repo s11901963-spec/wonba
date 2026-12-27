@@ -36,6 +36,7 @@
     window.webkitSpeechRecognition = class { constructor() { Object.assign(this, { lang: "", interimResults: false, continuous: false, onresult: null, onend: null, onerror: null }); } start() { if (now) throw new DOMException("It listens already", "InvalidStateError"); now = this; app.listen(this.lang || document.documentElement.lang || "en"); } stop() { app.enough(); } abort() { app.enough(); } };
   }
 
-  /* The app's own words are in the language that was chosen in the page. */
+  /* The language chosen once holds everywhere: in the app itself, and on the factory's computer. */
+  try { const l = app.tongue(); if (l && !localStorage.getItem("nexora.language")) localStorage.setItem("nexora.language", l); } catch { /* then it speaks as the phone does */ }
   const tongue = () => { const l = document.documentElement.lang.slice(0, 2); if (l) app.language(l); }; new MutationObserver(tongue).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] }); addEventListener("DOMContentLoaded", tongue);
 })();

@@ -57,7 +57,8 @@ final class Bridge {
         return of("version", version, "code", code, "android", Build.VERSION.RELEASE, "phone", Build.MANUFACTURER + " " + Build.MODEL, "maker", Build.MANUFACTURER.toLowerCase(Locale.ROOT), "engine", web, "mode", Where.mode(m), "at", Where.far(m) ? Where.at(m) : "", "ring", Where.rings(m), "ears", Ring.state, "notes", n.areNotificationsEnabled(),
             "full", Build.VERSION.SDK_INT < 34 || n.canUseFullScreenIntent(), "battery", m.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(m.getPackageName())).toString();
     }
-    @JavascriptInterface public void language(String lang) { if (lang.matches("[a-z]{2}")) Where.kept(m).edit().putString("lang", lang).apply(); }
+    @JavascriptInterface public void language(String lang) { if (lang.equals("ar") || lang.equals("en")) Where.kept(m).edit().putString("lang", lang).apply(); }
+    @JavascriptInterface public String tongue() { return Where.kept(m).getString("lang", ""); }
     @JavascriptInterface public void settings() { m.runOnUiThread(() -> m.go(m.page("/app"))); }
     /** The platform inside the app, on this phone alone. */
     @JavascriptInterface public void here() { Where.kept(m).edit().putString("mode", "here").apply(); Ring.rest(m); m.runOnUiThread(() -> m.go(Main.HOME)); }
