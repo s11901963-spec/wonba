@@ -22,10 +22,10 @@
     }
   ],
   "android": {
-    "version": "1.7.0",
-    "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-android-1.7.0/",
+    "version": "1.8.0",
+    "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-android-1.8.0/",
     "name": "NEXORA.apk",
-    "size": 14762689,
-    "sha256": "ed4d643aa91985a8c040d644ca65467c46f68e464ae1613b139b7da2505e550b"
+    "size": 14791445,
+    "sha256": "28830b696dfbb02f2a1450e394a689a210a986c0e30649786ade1d12bb19c9f6"
   }
 }
