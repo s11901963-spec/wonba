@@ -315,6 +315,47 @@ def _() -> str:
     return f"after {heard[0][1] - began:.2f} s"
 
 
+@step("a sensor reports through the same door, says by itself that its machine stands still, and that it runs again")
+def _() -> str:
+    own, device = state["owner"], Visitor(f"http://127.0.0.1:{told()['sticker_port']}")
+    machine = own.ask("POST", "/api/v1/upkeep/machines", {"name": "المضخة", "place": "الغلاية"})["id"]
+    sensor = own.ask("POST", "/api/v1/inlets", {"name": "تيار المحرك", "tells": "power", "unit": "A", "way": "web", "machine_id": machine})
+    device.ask("GET", f"/in/{sensor['key']}?v=4.8")
+    own.ask("PATCH", f"/api/v1/inlets/{sensor['id']}", {"watch": {"when": "low", "limit": 2.4, "hold_s": 1, "means": "stopped"}})
+    device.ask("GET", "/in/not-an-address?v=1", expect=404)
+    stands, began = lambda: [j for j in own.ask("GET", "/api/v1/upkeep")["open"] if j["machine"]["id"] == machine], time.monotonic()
+    while not stands() and time.monotonic() - began < 25:
+        device.ask("GET", f"/in/{sensor['key']}?v=0.1")
+        time.sleep(0.5)
+    took = time.monotonic() - began
+    assert stands() and stands()[0]["why"] == "stopped", str(own.ask("GET", "/api/v1/inlets"))[:300]
+    while stands() and time.monotonic() - began < 60:
+        device.ask("GET", f"/in/{sensor['key']}?v=4.7")
+        time.sleep(0.5)
+    assert not stands()
+    return f"reported after {took:.1f} s"
+
+
+@step("the Neural Fabric learns from a real well's recording that comes along, and notices when its valve closed")
+def _() -> str:
+    r = state["owner"].ask("GET", "/api/v1/fabric/recordings/well-valve")
+    assert r["truth"][0] < r["noticed"] <= r["truth"][0] + 12, str({k: r[k] for k in ("truth", "noticed", "first")})
+    return f"{(r['noticed'] - r['truth'][0]) * r['step_s']} s after it"
+
+
+@step("a demonstration counts only what really happened, and gives its papers")
+def _() -> str:
+    own = state["owner"]
+    shown = own.ask("POST", "/api/v1/visits", {"name": "مصنع التجربة"})
+    steps = shown["steps"]
+    trial = own.ask("GET", "/api/v1/visits/trial.pdf?lang=ar")
+    assert trial[:5] == b"%PDF-" and any(not x.get("at") for x in steps), str(steps)[:300]
+    own.ask("POST", f"/api/v1/visits/{shown['id']}/end", {"note": ""})
+    report = own.ask("GET", f"/api/v1/visits/{shown['id']}/report.pdf?lang=ar")
+    assert report[:5] == b"%PDF-"
+    return f"{len(steps)} steps"
+
+
 @step("the inspector's file holds what was done, and a paper with its pages")
 def _() -> str:
     own, page = state["owner"], "data:image/jpeg;base64,%s"
