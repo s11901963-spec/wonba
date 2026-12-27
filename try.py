@@ -14,6 +14,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -226,8 +227,8 @@ for example in ("robots", "computing"):  # simulated robots; heavy work shared b
 @step("lets a phone in by a code, over an encrypted door")
 def _() -> str:
     here = state["owner"].ask("PUT", "/api/v1/computer", {"share": True})
-    assert here["share"] and not here["trouble"], str(here)
-    phone = Visitor(f"https://127.0.0.1:{told()['secure_port']}", trust=HOME / "door.crt")
+    assert here["share"] and not here["trouble"] and len(here["print"]) == 32, str(here)  # the print of its key, for the app on a phone
+    phone = state["phone"] = Visitor(f"https://127.0.0.1:{told()['secure_port']}", trust=HOME / "door.crt")
     code = state["owner"].ask("POST", "/api/v1/auth/invitations", {"name": "جوال التعبئة"})["code"]
     assert phone.ask("POST", "/api/v1/auth/join", {"code": code})["role"] == "technician"
     phone.ask("POST", "/api/v1/computer/stop", expect=403)
@@ -278,6 +279,40 @@ def _() -> str:
     part = own.ask("GET", "/api/v1/spares")["parts"][0]
     assert (part["count"], part["state"], part["ordered"]) == (4, "ok", None)
     return f"{part['count']} on the shelf"
+
+
+@step("a machine's steps are read from its sticker in the worker's language, and it is written down who learnt them")
+def _() -> str:
+    own, anyone = state["owner"], Visitor(f"http://127.0.0.1:{told()['sticker_port']}")
+    machine, key = next((m, k) for m, k in own.ask("GET", "/api/v1/upkeep/keys").items())
+    own.ask("PUT", f"/api/v1/upkeep/machines/{machine}/guides/start", {"steps": [{"text": "أغلق الباب", "say": {"ur": "دروازہ بند کریں"}, "photo": "data:image/jpeg;base64," + PICTURE}, {"text": "اضغط الزر الأخضر", "sign": "s_button"}]})
+    guide = anyone.ask("GET", f"/api/v1/sticker/{key}")["guides"][0]["id"]
+    seen = anyone.ask("GET", f"/api/v1/sticker/{key}/guides/{guide}")["steps"]
+    assert seen[0]["say"]["ur"] == "دروازہ بند کریں" and anyone.ask("GET", f"/api/v1/sticker/{key}/pictures/{seen[0]['picture']}")["photo"].startswith("data:image/jpeg")
+    anyone.ask("POST", f"/api/v1/sticker/{key}/guides/{guide}", {"name": "Rahim", "lang": "ur"})
+    learnt = own.ask("GET", f"/api/v1/upkeep/machines/{machine}/guides")[0]["learnt"]
+    assert [(x["name"], x["lang"], x["old"]) for x in learnt] == [("Rahim", "ur", False)], str(learnt)
+    return f"{len(seen)} steps, learnt by {learnt[0]['name']}"
+
+
+@step("a phone in a pocket is told at once that a machine stands still, and falls silent when somebody goes there")
+def _() -> str:
+    own, phone, heard = state["owner"], state["phone"], []
+    key = next(iter(own.ask("GET", "/api/v1/upkeep/keys").values()))
+    for j in own.ask("GET", "/api/v1/upkeep")["open"]:
+        own.ask("POST", f"/api/v1/upkeep/jobs/{j['id']}/done", {"how": "nothing", "text": ""})
+    assert phone.ask("GET", "/api/v1/upkeep/ring") == {"mark": "", "jobs": []}
+    waits = threading.Thread(target=lambda: heard.append((phone.ask("GET", "/api/v1/upkeep/ring?wait=40"), time.monotonic())))
+    waits.start()
+    time.sleep(1.5)
+    began = time.monotonic()
+    job = own.ask("POST", f"/api/v1/sticker/{key}", {"why": "heat", "stands": True})["id"]
+    waits.join(20)
+    assert heard and heard[0][0]["jobs"][0]["id"] == job, str(heard)[:300]
+    own.ask("POST", f"/api/v1/upkeep/jobs/{job}/take", {})
+    assert phone.ask("GET", "/api/v1/upkeep/ring")["jobs"] == []
+    own.ask("POST", f"/api/v1/upkeep/jobs/{job}/done", {"how": "nothing", "text": ""})
+    return f"after {heard[0][1] - began:.2f} s"
 
 
 @step("the inspector's file holds what was done, and a paper with its pages")
