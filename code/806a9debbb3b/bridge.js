@@ -77,11 +77,11 @@
     e.preventDefault(); e.stopPropagation(); const answer = await ask(url), kind = answer.headers.get("content-type") ?? "text/plain", said = /filename="?([^";]+)/.exec(answer.headers.get("content-disposition") ?? "")?.[1];
     await engine.give(a.download || said || url.pathname.split("/").pop() || "nexora.txt", new Blob([await answer.arrayBuffer()], { type: kind }));
   }, true);
-  /* The sticker of the example is scanned by phones that want nothing else here: they are spared the engine until they go on. */
-  engine.idle = /^#\/m\/example-/.test(location.hash); engine.wake = () => { if (engine.idle) { engine.idle = false; begin(false); } };
+  /* The sticker of the example is scanned by phones that want nothing else here: they are spared the engine until they go on. And so is the app on a phone, until somebody has said where it works. */
+  engine.idle = /^#\/m\/example-/.test(location.hash) || (!!window.NexoraApp && /^#\/app\b/.test(location.hash)); engine.wake = () => { if (engine.idle) { engine.idle = false; begin(false); } };
   if (!engine.idle) begin(false);
 
   /* Once it runs, its files are kept in this browser: the next visit opens at once, and even without a connection. */
-  if ("serviceWorker" in navigator && !engine.framed && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+  if ("serviceWorker" in navigator && !engine.framed && !window.NexoraApp && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
     navigator.serviceWorker.register(new URL("../../sw.js", base)).then(() => up).then(() => navigator.serviceWorker.ready).then((r) => setTimeout(() => r.active?.postMessage("keep"), 5000)).catch(() => {});
 })();
