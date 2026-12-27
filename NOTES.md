@@ -1,4 +1,4 @@
-**الجديد في 1.6:** حسّاسات تركب على اللي عندك: أي حسّاس أو جهاز تحكم أو عدّاد أو نظام يقدر يفتح رابطًا، أو قطعة واي فاي صغيرة نكتب برنامجها، أو كيبل USB. إذا وقفت الآلة ينكتب البلاغ لحاله ويرنّ الجوال. والنسيج العصبي يتعلّم كيف تمشي حسّاسات الآلة مع بعض ويقول أي واحد طلع عنها. وصفحة للعرض في المصنع بدون أي محاكاة. والإنجليزية انكتبت من جديد.
+**الجديد في 1.6:** حسّاسات تركب على اللي عندك: أي حسّاس أو جهاز تحكم أو عدّاد أو نظام يقدر يفتح رابطًا، أو قطعة واي فاي صغيرة نكتب برنامجها، أو كيبل USB، أو الجوال نفسه إذا حطيته على الآلة. إذا وقفت الآلة ينكتب البلاغ لحاله ويرنّ الجوال. والنسيج العصبي يتعلّم كيف تمشي حسّاسات الآلة مع بعض ويقول أي واحد طلع عنها. وصفحة للعرض في المصنع بدون أي محاكاة. والإنجليزية انكتبت من جديد.
 
 **في 1.5:** خطوات العمل على كل آلة، بالصور وبلغة العامل، يقرأها من ملصقها بدون حساب، وينكتب من تعلّمها. وجرس يرن على أي صفحة إذا وقفت آلة. وجوال الأندرويد يرتبط بالكمبيوتر بتصوير رمز، ويرن إذا وقفت آلة حتى وهو مقفل، ما دام على شبكة المصنع.
 
@@ -14,7 +14,7 @@
 يعمل على جهازك أنت، وبيانات مصنعك تبقى فيه. لا يحتاج صلاحيات المدير ولا إنترنت بعد التركيب.
 الملف غير موقّع بشهادة مدفوعة، فقد يعرض ويندوز تنبيهًا قبل التشغيل: «مزيد من المعلومات» ثم «تشغيل على أي حال». قارن بصمة الملف مع `SHA256SUMS.txt` إذا أردت التأكد.
 
-**New in 1.6:** sensors on what you already have: anything that can open a web address, a small Wi-Fi board whose program is written for you, or a USB cable. When a machine stops, the report writes itself and the phone rings. The Neural Fabric learns how a machine's sensors move together and says which one left the others. A page for showing NEXORA in a factory with nothing simulated. And the English was rewritten.
+**New in 1.6:** sensors on what you already have: anything that can open a web address, a small Wi-Fi board whose program is written for you, a USB cable, or the phone itself laid on the machine. When a machine stops, the report writes itself and the phone rings. The Neural Fabric learns how a machine's sensors move together and says which one left the others. A page for showing NEXORA in a factory with nothing simulated. And the English was rewritten.
 
 **In 1.5:** the steps for working at each machine, in pictures and in the worker's language, read from its sticker without an account, and written down who learnt them. An alarm on whatever page is open when a machine stops. And an Android phone joins the computer by scanning a picture, and rings when a machine stops, also when it is locked, as long as it is in the factory's network.
 
