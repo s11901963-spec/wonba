@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import http.cookiejar
 import http.server
+import io
 import json
 import os
 import socket
@@ -26,6 +27,8 @@ REPORT, COMMAND = Path(sys.argv[1]), sys.argv[2:]
 ME = {"email": "owner@factory.sa", "name": "صاحب المصنع", "password": "long-enough-1"}
 HOME = Path(os.environ.get("NEXORA_HOME") or (Path(os.environ["LOCALAPPDATA"]) / "NEXORA" if sys.platform == "win32" else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "nexora"))
 done: list[dict[str, Any]] = []
+if isinstance(sys.stdout, io.TextIOWrapper):  # a window that knows no Arabic shows a mark instead, and the trial goes on
+    sys.stdout.reconfigure(errors="replace")
 PICTURE = (  # a small photographed paper
     "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8"
     "fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCADcAKADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkK"
