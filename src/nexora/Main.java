@@ -127,7 +127,7 @@ public final class Main extends Activity {
 
     /** What a page, or a program that runs beside it, asks for: from inside the app, or from the factory's computer. */
     private WebResourceResponse found(WebResourceRequest r) {
-        Uri u = r.getUrl(); if (!"GET".equals(r.getMethod()) || !"https".equals(u.getScheme())) return null; String path = String.valueOf(u.getPath());
+        Uri u = r.getUrl(); if (android.util.Log.isLoggable("nexora", android.util.Log.DEBUG)) android.util.Log.d("nexora", r.getMethod() + " " + u.getPath() + " " + r.getRequestHeaders().get("Accept")); if (!"GET".equals(r.getMethod()) || !"https".equals(u.getScheme())) return null; String path = String.valueOf(u.getPath());
         if (HOST.equals(u.getHost()) && path.startsWith(ROOT)) return inside(path.substring(ROOT.length()));
         if (computer(u)) { if (path.equals("/nexora-app.js")) return inside("app.js"); if (r.isForMainFrame() && !path.startsWith("/api/")) return there(u.toString(), r.getRequestHeaders()); }
         return null;

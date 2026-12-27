@@ -41,6 +41,7 @@ jobs:
         run: |
           set +e; export PATH="$ANDROID_HOME/platform-tools:$PATH"
           [ -f COMPUTER ] && curl -fsSL -o computer.run "$(cat COMPUTER)" || true
+          [ -f DIAG ] && { node diag.mjs dist/NEXORA.apk 2>&1 | tee report/diag.txt; adb logcat -d > report/logcat.txt; exit 1; }
           node try.mjs dist/NEXORA.apk; R=$?
           adb logcat -d -t 4000 > report/logcat.txt 2>/dev/null || true; exit $R
       - name: Keep what was found
