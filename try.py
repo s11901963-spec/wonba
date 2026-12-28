@@ -7,6 +7,7 @@ example factory, makes its papers, plans an order, lets a phone in by a code, st
 from __future__ import annotations
 
 import base64
+import datetime
 import http.cookiejar
 import http.server
 import io
@@ -137,7 +138,9 @@ def _() -> None:
 @step("makes the first account")
 def _() -> None:
     assert state["owner"].ask("GET", "/api/v1/auth/state")["setup_required"]
-    assert state["owner"].ask("POST", "/api/v1/auth/setup", ME)["role"] == "admin"
+    assert state["owner"].ask("POST", "/api/v1/auth/setup", ME | {"factory": "مصنع الواحة"})["role"] == "admin"
+    assert state["owner"].ask("GET", "/api/v1/auth/state")["factory"] == "مصنع الواحة"
+    state["mine"] = state["owner"].ask("GET", "/api/v1/plants")[0]["id"]
 
 
 @step("answers every question that has no name in its address")
@@ -204,7 +207,7 @@ def _() -> str:
     own = state["owner"]
     oven = own.ask("POST", "/api/v1/gauges", {"name": "الفرن", "unit": "°C", "low": 210, "high": 240, "face": "digits:1"})["id"]
     assert own.ask("POST", f"/api/v1/gauges/{oven}/readings", {"value": 224.6})["state"] == "in"
-    watch = own.ask("POST", "/api/v1/shifts", {"plant_id": None, "station": "", "way": "touch"})["id"]
+    watch = own.ask("POST", "/api/v1/shifts", {"plant_id": state["mine"], "station": "", "way": "touch"})["id"]
     own.ask("PUT", f"/api/v1/shifts/{watch}", {"length_s": 1200, "pieces": 160, "bad": 2, "usual_s": 6, "usual_how": "given", "unwatched": [], "minutes": [10] * 8 + [0] * 4 + [10] * 8, "stops": [{"from_s": 480, "to_s": 720, "why": "jam"}]})
     day = own.ask("GET", "/api/v1/day")
     assert day["measured"] and day["line"]["came"] == 160 and day["line"]["parts"][0]["why"] == "jam", str(day)[:400]
@@ -237,6 +240,22 @@ def _() -> str:
     assert phone.ask("POST", "/api/v1/auth/join", {"code": code})["role"] == "technician"
     phone.ask("POST", "/api/v1/computer/stop", expect=403)
     return f"{here['network']}"
+
+
+@step("somebody who works there asks from a phone, and comes in when the manager says so")
+def _() -> str:
+    own, phone = state["owner"], Visitor(f"https://127.0.0.1:{told()['secure_port']}", trust=HOME / "door.crt")
+    secret = {"secret": phone.ask("POST", "/api/v1/auth/ask", {"email": "fahad@factory.sa", "name": "فهد", "job": "technician", "password": "long-enough-2"})["secret"]}
+    assert phone.ask("POST", "/api/v1/auth/asked", secret) == {"waiting": True, "user": None}
+    phone.ask("GET", "/api/v1/plants", expect=401)
+    phone.ask("POST", "/api/v1/auth/sign-in", {"email": "fahad@factory.sa", "password": "long-enough-2"}, expect=401)
+    asks = own.ask("GET", "/api/v1/users/asking")
+    assert [(a["name"], a["job"]) for a in asks] == [("فهد", "technician")], str(asks)
+    own.ask("POST", f"/api/v1/users/asking/{asks[0]['id']}", {"role": "technician"})
+    assert phone.ask("POST", "/api/v1/auth/asked", secret)["user"]["role"] == "technician"
+    assert phone.ask("GET", "/api/v1/plants")
+    phone.ask("GET", "/api/v1/users/asking", expect=403)
+    return "one question, one answer"
 
 
 @step("lets a television in by the number it shows, and it may only look")
@@ -402,7 +421,7 @@ def _() -> str:
     return f"told after {when - began:.2f} s"
 
 
-@step("a shift counts itself with no page open, asks at the machine's sticker why the line stopped, and tells the group when it is over")
+@step("a shift counts itself with no page open, asks at the machine's sticker why the line stopped, finishes an order at its last unit, and tells the group")
 def _() -> str:
     own, device, took = state["owner"], Visitor(f"http://127.0.0.1:{told()['sticker_port']}"), []
 
@@ -416,15 +435,16 @@ def _() -> str:
 
     group = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Group)
     threading.Thread(target=group.serve_forever, daemon=True).start()
-    outlet = own.ask("POST", "/api/v1/outlets", {"name": "المجموعة", "kind": "chat", "address": f"http://127.0.0.1:{group.server_port}/hook", "news": ["shift"], "lang": "ar"})["id"]
+    outlet = own.ask("POST", "/api/v1/outlets", {"name": "المجموعة", "kind": "chat", "address": f"http://127.0.0.1:{group.server_port}/hook", "news": ["shift", "orders"], "lang": "ar"})["id"]
     machine = own.ask("POST", "/api/v1/upkeep/machines", {"name": "آخر الخط", "place": "التعبئة"})["id"]
     key = own.ask("GET", "/api/v1/upkeep/keys")[machine]
     eye = own.ask("POST", "/api/v1/inlets", {"name": "عين الخط", "tells": "count", "way": "board", "machine_id": machine})
     now = time.gmtime(time.time() - 600)
     begins, ends = f"{now.tm_hour:02}:{now.tm_min:02}", f"{(now.tm_hour + 6) % 24:02}:{now.tm_min:02}"
-    spec = {"days": list(range(7)), "hours": [{"begins": begins, "ends": ends}], "offset_min": 0}
+    spec = {"plant_id": state["mine"], "station": "التعبئة", "days": list(range(7)), "hours": [{"begins": begins, "ends": ends}], "offset_min": 0}
     own.ask("PUT", f"/api/v1/shifts/auto/{eye['id']}", spec)
     time.sleep(2)
+    order = own.ask("POST", "/api/v1/promises", {"count": 25, "due": (datetime.date.today() + datetime.timedelta(days=2)).isoformat(), "name": "مدرسة النور", "plant_id": state["mine"], "station": "التعبئة"})["id"]
 
     def pieces(n: int) -> None:
         for _ in range(n):
@@ -441,16 +461,17 @@ def _() -> str:
     device.ask("POST", f"/api/v1/sticker/{key}/reason", {"watch_id": asks[0]["watch_id"], "from_s": asks[0]["from_s"], "why": "material", "by": "رحيم"})
     pieces(10)
     own.ask("PUT", f"/api/v1/shifts/auto/{eye['id']}", spec | {"active": False})
-    while not took:
-        assert time.monotonic() - began < 90
+    while not all(any(w in t["text"] for t in took) for w in ("انتهت الوردية", "خلص طلب «مدرسة النور»")):
+        assert time.monotonic() - began < 120, str(took)[:600]
         time.sleep(0.1)
     w = own.ask("GET", f"/api/v1/shifts/{asks[0]['watch_id']}")
     assert w["status"] == "ended" and w["pieces"] in (29, 30) and [(s["why"], s["by"]) for s in w["stops"]] == [("material", "رحيم")], str(w)[:500]
-    assert "انتهت الوردية" in took[0]["text"], took[0]["text"]
+    over = [r for r in own.ask("GET", "/api/v1/promises")["done"] if r["id"] == order]
+    assert len(over) == 1 and over[0]["made"] == 25, str(over)
     own.ask("DELETE", f"/api/v1/outlets/{outlet}")
     own.ask("DELETE", f"/api/v1/inlets/{eye['id']}")
     group.shutdown()
-    return f"asked after {asked:.0f} s without a piece"
+    return f"asked after {asked:.0f} s without a piece; the order was done at its unit 25"
 
 
 @step("the Neural Fabric learns from a real well's recording that comes along, and notices when its valve closed")
@@ -507,7 +528,8 @@ def _() -> None:
     program("start", "--no-browser")
     owner = Visitor(ready())
     owner.ask("POST", "/api/v1/auth/sign-in", {k: ME[k] for k in ("email", "password")})
-    assert [p["id"] for p in owner.ask("GET", "/api/v1/plants")] == [state["plant"]] and owner.ask("GET", "/api/v1/computer")["share"]
+    assert state["plant"] in [p["id"] for p in owner.ask("GET", "/api/v1/plants")] and owner.ask("GET", "/api/v1/computer")["share"]
+    assert owner.ask("GET", "/api/v1/auth/state")["factory"] == "مصنع الواحة" and [r["name"] for r in owner.ask("GET", "/api/v1/promises")["done"]] == ["مدرسة النور"]
 
 
 REPORT.write_text(json.dumps({"system": sys.platform, "steps": done}, ensure_ascii=False, indent=1), "utf-8")
