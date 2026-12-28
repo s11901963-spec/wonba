@@ -421,7 +421,7 @@ def _() -> str:
     return f"told after {when - began:.2f} s"
 
 
-@step("a shift counts itself with no page open, asks at the machine's sticker why the line stopped, finishes an order at its last unit, and tells the group")
+@step("a shift counts itself with no page open, asks at the machine's sticker why the line stopped, finishes an order at its last unit, takes its bottles off the store, and tells the group")
 def _() -> str:
     own, device, took = state["owner"], Visitor(f"http://127.0.0.1:{told()['sticker_port']}"), []
 
@@ -446,6 +446,8 @@ def _() -> str:
     time.sleep(2)
     order = own.ask("POST", "/api/v1/promises", {"count": 25, "due": (datetime.date.today() + datetime.timedelta(days=2)).isoformat(), "name": "مدرسة النور", "plant_id": state["mine"], "station": "التعبئة"})["id"]
 
+    bottles = own.ask("POST", "/api/v1/materials", {"name": "عبوات 330 مل", "unit": "عبوة", "each": 24, "count": 1000, "days": 4, "plant_id": state["mine"], "station": "التعبئة"})["id"]
+
     def pieces(n: int) -> None:
         for _ in range(n):
             device.ask("GET", f"/in/{eye['key']}?pulse=1")
@@ -468,10 +470,14 @@ def _() -> str:
     assert w["status"] == "ended" and w["pieces"] in (29, 30) and [(s["why"], s["by"]) for s in w["stops"]] == [("material", "رحيم")], str(w)[:500]
     over = [r for r in own.ask("GET", "/api/v1/promises")["done"] if r["id"] == order]
     assert len(over) == 1 and over[0]["made"] == 25, str(over)
+    left = next(m["left"] for p in own.ask("GET", "/api/v1/materials")["places"] for m in p["materials"] if m["id"] == bottles)
+    assert left == 1000 - 24 * w["pieces"], f"{left} bottles are left after {w['pieces']} cartons"
+    found = own.ask("POST", f"/api/v1/materials/{bottles}/moves", {"why": "counted", "amount": left - 6})
+    assert found["lost"] == 6 and found["units"] == w["pieces"], str(found)
     own.ask("DELETE", f"/api/v1/outlets/{outlet}")
     own.ask("DELETE", f"/api/v1/inlets/{eye['id']}")
     group.shutdown()
-    return f"asked after {asked:.0f} s without a piece; the order was done at its unit 25"
+    return f"asked after {asked:.0f} s without a piece; the order was done at its unit 25; {left:.0f} of 1,000 bottles are left"
 
 
 @step("a trial of two weeks compares the days before one change with the days after it, and puts the answer on paper")
