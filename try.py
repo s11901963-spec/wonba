@@ -304,6 +304,22 @@ def _() -> str:
     return f"{part['count']} on the shelf"
 
 
+@step("a list out of Excel is understood, taken over once, and brought up to date by a newer file")
+def lists() -> str:
+    own = state["owner"]
+    table = "جرد المستودع\n\nرقم القطعة\tاسم القطعة\tالكمية المتوفرة\tحد الطلب\tجوال المورد\nBR-6204\tرمان بلي\t{}\t4\t512345678\nVB-1120\tسير مروحة\t٣\t2\t\nالإجمالي\t\t15\t\t\n"
+    seen = own.ask("POST", "/api/v1/lists/read", {"text": table.format(12)})
+    assert seen["kind"] == "spares" and [r["is"] for r in seen["rows"]] == ["new", "new"] and seen["rows"][0]["values"]["phone"] == "0512345678", str(seen)[:600]
+    first = own.ask("POST", "/api/v1/lists/take", {"text": table.format(12), "kind": "spares"})
+    later = own.ask("POST", "/api/v1/lists/take", {"text": table.format(9), "kind": "spares", "renew": True})
+    part = next(p for p in own.ask("GET", "/api/v1/spares")["parts"] if p["name"] == "رمان بلي BR-6204")
+    assert (first["added"], later["added"], later["renewed"], later["left"], part["count"]) == (2, 0, 1, 1, 9), f"{first} {later} {part}"[:600]
+    book = own.ask("GET", "/api/v1/lists/spares.xlsx?lang=ar")
+    back = own.ask("POST", "/api/v1/lists/read", {"data": base64.b64encode(book).decode()})
+    assert book[:2] == b"PK" and {r["is"] for r in back["rows"]} == {"there"}, str(back)[:400]
+    return f"{len(back['rows'])} parts, {len(book) // 1000} kB as a file"
+
+
 @step("a machine's steps are read from its sticker in the worker's language, and it is written down who learnt them")
 def _() -> str:
     own, anyone = state["owner"], Visitor(f"http://127.0.0.1:{told()['sticker_port']}")
