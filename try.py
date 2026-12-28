@@ -474,6 +474,25 @@ def _() -> str:
     return f"asked after {asked:.0f} s without a piece; the order was done at its unit 25"
 
 
+@step("a trial of two weeks compares the days before one change with the days after it, and puts the answer on paper")
+def _() -> str:
+    own, today = state["owner"], datetime.date.today()
+    trial = own.ask("POST", "/api/v1/trials", {"plant_id": state["mine"], "way": "hand", "aim": 4, "offset_min": 0})["id"]
+    day = lambda n, good: own.ask("PUT", f"/api/v1/trials/{trial}/days/{today - datetime.timedelta(days=n)}", {"good": good, "bad": 40, "hours": 8})
+    for n, good in zip((9, 8, 7, 6), (4610, 4385, 4790, 4520), strict=True):
+        day(n, good)
+    own.ask("PUT", f"/api/v1/trials/{trial}/change", {"title": "الكراتين عند الخط قبل الوردية", "on": str(today - datetime.timedelta(days=5))})
+    for n, good in zip((5, 4, 3, 2), (4985, 5120, 4890, 5235), strict=True):
+        day(n, good)
+    said = own.ask("GET", f"/api/v1/trials/{trial}")
+    assert said["trial"]["phase"] == "result" and said["proof"]["result"]["verdict"] == "worked", str(said)[:600]
+    paper = own.ask("GET", f"/api/v1/plants/{state['mine']}/steps/{trial}/case.pdf?lang=ar")
+    assert paper[:5] == b"%PDF-" and len(paper) > 15_000, f"{len(paper)} bytes"
+    own.ask("POST", f"/api/v1/trials/{trial}/end", {})
+    assert own.ask("GET", f"/api/v1/trials/{trial}")["trial"]["phase"] == "done"
+    return f"{round(said['proof']['result']['difference'][1])} more a day; {len(paper) // 1000} kB of paper"
+
+
 @step("the Neural Fabric learns from a real well's recording that comes along, and notices when its valve closed")
 def _() -> str:
     r = state["owner"].ask("GET", "/api/v1/fabric/recordings/well-valve")

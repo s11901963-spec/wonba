@@ -1,4 +1,6 @@
-**الجديد في 1.9:** «الطلبات»: تكتب كم وعدت العميل ومتى، والخط يعدّ لحاله، وتعرف من بدري إذا بتلحق على الموعد أو لا، ووش يخليك تلحق: ساعات زيادة، أو يوم إجازة تشتغله، أو تقديم طلب على طلب. وقبل ما توعد أحد، تسأل «متى يخلص؟» وتاخذ موعد آمن. والطلب يطلع على شاشة الصالة وفي رسالة اليوم، والمجموعة تدري إذا بيتأخر. وتسجيل الدخول صار باسم المصنع: الموظف يطلب حسابه من جواله بإيميله ووش يشتغل، والمدير يدخله بلمسة. وصفحة أسئلة شائعة فيها فيديوهات تشرح المنصة.
+**الجديد في 1.10:** «تجربة الأسبوعين»: ينعدّ الخط خمسة أيام عادية، وتغيّرون شيء واحد، وينعدّ خمسة أيام ثانية. ويطلع الجواب: نجحت، أو ما نجحت، أو ما تأكد للحين، ومعه كم تجيب في الشهر، وورقتين PDF للتوقيع فيها كل يوم برقمه. وتصليحات في كل الصفحات: رسائل خطأ واضحة تقول وش الناقص، ورجوع واحد في كل مكان، وصفحات الشغل اليومي باللهجة، وجداول ترتاح على شاشة الجوال.
+
+**في 1.9:** «الطلبات»: تكتب كم وعدت العميل ومتى، والخط يعدّ لحاله، وتعرف من بدري إذا بتلحق على الموعد أو لا، ووش يخليك تلحق: ساعات زيادة، أو يوم إجازة تشتغله، أو تقديم طلب على طلب. وقبل ما توعد أحد، تسأل «متى يخلص؟» وتاخذ موعد آمن. والطلب يطلع على شاشة الصالة وفي رسالة اليوم، والمجموعة تدري إذا بيتأخر. وتسجيل الدخول صار باسم المصنع: الموظف يطلب حسابه من جواله بإيميله ووش يشتغل، والمدير يدخله بلمسة. وصفحة أسئلة شائعة فيها فيديوهات تشرح المنصة.
 
 **في 1.8:** وردية تبدأ وتنتهي لحالها كل يوم من الحسّاس بدون صفحة مفتوحة، وتسأل على ملصق الآلة ليش وقف الخط، ورسالة آخر اليوم توصل لمجموعة المحادثة لحالها.
 
@@ -20,7 +22,9 @@
 يعمل على جهازك أنت، وبيانات مصنعك تبقى فيه. لا يحتاج صلاحيات المدير ولا إنترنت بعد التركيب.
 الملف غير موقّع بشهادة مدفوعة، فقد يعرض ويندوز تنبيهًا قبل التشغيل: «مزيد من المعلومات» ثم «تشغيل على أي حال». قارن بصمة الملف مع `SHA256SUMS.txt` إذا أردت التأكد.
 
-**New in 1.9:** “Orders”: write how many you promised and by when. The line counts by itself, and you know early whether you will make it, and what would help: longer hours, a day off worked, or one order before another. Before you promise anything, ask “When would it be ready?” and get a safe date. The order stands on the hall screen and in the day's message, and the group hears if it will be late. Signing in now goes by the factory's name: people ask for an account from their phone with their email and what they do, and the manager lets them in with one touch. A page of common questions holds films that explain the platform.
+**New in 1.10:** the two-week trial: the line is counted for five ordinary days, you change one thing, and it is counted for five more. The answer is one of three: it worked, it didn’t, or it is not certain yet, with what it earns in a month and two PDF pages to sign that show every single day. And faults mended on every page: messages that say in plain words what is missing, one way back everywhere, and tables that fit a phone.
+
+**In 1.9:** “Orders”: write how many you promised and by when. The line counts by itself, and you know early whether you will make it, and what would help: longer hours, a day off worked, or one order before another. Before you promise anything, ask “When would it be ready?” and get a safe date. The order stands on the hall screen and in the day's message, and the group hears if it will be late. Signing in now goes by the factory's name: people ask for an account from their phone with their email and what they do, and the manager lets them in with one touch. A page of common questions holds films that explain the platform.
 
 **In 1.8:** a shift that begins and ends by itself every day from its sensor, with no page open; it asks at the machine's sticker why the line stopped, and the message at the end of the day reaches the chat group by itself.
 
