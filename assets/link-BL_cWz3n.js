@@ -1,1 +1,0 @@
-import{Da as e,La as t,Wn as n,gi as r}from"./index-CLmIR9FW.js";var i=t(),a=({kind:t,big:a})=>i.jsxs(n,{className:a?`btn big`:`btn`,to:`/lists/${t}`,children:[i.jsx(r,{size:a?19:17,"aria-hidden":!0}),e(`From Excel`)]});export{a as t};
