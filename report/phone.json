@@ -1,0 +1,141 @@
+{
+ "phone": {
+  "android": "15",
+  "sdk": "35",
+  "model": "sdk_gphone64_x86_64"
+ },
+ "steps": [
+  {
+   "step": "it is installed",
+   "ok": true,
+   "seconds": 3,
+   "note": "versionName=1.13.0"
+  },
+  {
+   "step": "it opens and asks where it works",
+   "ok": true,
+   "seconds": 7.4,
+   "note": "WebView 124.0.6367.219"
+  },
+  {
+   "step": "in Arabic too",
+   "ok": true,
+   "seconds": 2.5,
+   "note": "وين يشتغل هذا الجوال؟"
+  },
+  {
+   "step": "without internet, on this phone alone",
+   "ok": true,
+   "seconds": 58.2,
+   "note": "ready after 51 s, offline"
+  },
+  {
+   "step": "the example factory is worked out on the phone",
+   "ok": true,
+   "seconds": 7.5,
+   "note": "رسالة اليوم"
+  },
+  {
+   "step": "a job is shown twice, and the phone says what was left out",
+   "ok": true,
+   "seconds": 51.4,
+   "note": "called after 45 s"
+  },
+  {
+   "step": "the Neural Fabric notices the fault in a real well's recording, inside the phone",
+   "ok": true,
+   "seconds": 6.1,
+   "note": "60 s after it began"
+  },
+  {
+   "step": "what is told is still there after the app was closed",
+   "ok": true,
+   "seconds": 36.4,
+   "note": "opened again in 32 s"
+  },
+  {
+   "step": "the camera",
+   "ok": true,
+   "seconds": 4.6,
+   "note": "480×640"
+  },
+  {
+   "step": "the microphone",
+   "ok": true,
+   "seconds": 2.9,
+   "note": "1 live"
+  },
+  {
+   "step": "a file is saved",
+   "ok": true,
+   "seconds": 0,
+   "note": "تقرير التجربة.csv"
+  },
+  {
+   "step": "a picture is shared",
+   "ok": true,
+   "seconds": 5.2,
+   "note": "the phone's own list opened"
+  },
+  {
+   "step": "the stickers are printed",
+   "ok": true,
+   "seconds": 6.4,
+   "note": "the phone's own printing opened"
+  },
+  {
+   "step": "reading aloud",
+   "ok": true,
+   "seconds": 0,
+   "note": "9 voices on this phone"
+  },
+  {
+   "step": "it rings over the lock",
+   "ok": true,
+   "seconds": 13.1,
+   "note": "screen dark, then the alarm with sound; quiet after one touch"
+  },
+  {
+   "step": "the factory's computer is set up beside it",
+   "ok": true,
+   "seconds": 6.5,
+   "note": "https://10.0.142.234:8443"
+  },
+  {
+   "step": "a computer with another key is not let in",
+   "ok": true,
+   "seconds": 2.3,
+   "note": "{\"wrong\":\"stranger\",\"at\":\"https://10.0.2.2:8443\"}"
+  },
+  {
+   "step": "the phone joins by the picture's words",
+   "ok": true,
+   "seconds": 10.1,
+   "note": "جوال الفني, technician, camera true"
+  },
+  {
+   "step": "the same picture lets nobody else in",
+   "ok": true,
+   "seconds": 8.8,
+   "note": "{\"wrong\":\"code\"}"
+  },
+  {
+   "step": "it rings when a machine stops, with the phone in a pocket",
+   "ok": true,
+   "seconds": 10.8,
+   "note": "rang 0.6 s after the report; جوال الفني goes to مكينة التغليف"
+  },
+  {
+   "step": "somebody else goes there, and it falls silent by itself",
+   "ok": true,
+   "seconds": 5.4,
+   "note": ""
+  },
+  {
+   "step": "it goes on ringing after the phone was switched off and on",
+   "ok": true,
+   "seconds": 69.6,
+   "note": "without opening the app"
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+warning: WebSocket connection to 'wss://10.0.2.2:8443/api/v1/live' failed: WebSocket is closed before the connection is established. https://10.0.2.2:8443/assets/index-DtOPjpH8.js
+warning: WebSocket connection to 'wss://10.0.2.2:8443/api/v1/live' failed: WebSocket is closed before the connection is established. https://10.0.2.2:8443/assets/index-DtOPjpH8.js
