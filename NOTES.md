@@ -5,7 +5,9 @@ NEXORA for Android 8 or newer. One file, `NEXORA.apk`, for every phone and table
 - *On this phone*: the whole platform is inside the app and works without internet. You sign in with your email, what you do and the factory's name; there is no password, because what you tell it stays on the phone.
 - *With the factory's computer*: scan the picture that NEXORA shows there under “Install and run”, “Connect a phone”. The app knows the computer by its key, so no warning about a certificate appears, and nobody in between can read along. With “Ring when a machine stops” it rings when somebody reports that a machine stands still, also over the locked screen, until somebody goes there.
 
-**New in 1.12.** Lists from Excel: machines, spare parts, materials and orders come in from the file you already have.
+**New in 1.13.** Teach it the job: do it twice in front of the phone, and from then on it says which step was left out, before the box is closed. It looks at the bench, not at people, and keeps no film. Tried on drawn benches and one short real recording, never in a factory.
+
+**In 1.12.** Lists from Excel: machines, spare parts, materials and orders come in from the file you already have.
 
 **In 1.11.** Materials: how much is left of everything that goes into what you make, the last day to order, and which order it is not enough for. Touching a question no longer picks its first answer.
 
