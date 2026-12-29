@@ -320,6 +320,20 @@ def lists() -> str:
     return f"{len(back['rows'])} parts, {len(book) // 1000} kB as a file"
 
 
+@step("a job that a phone was taught comes back as it was, its pieces are counted once for each day, and it can be deleted")
+def _() -> str:
+    own, day, picture = state["owner"], time.strftime("%Y-%m-%d", time.gmtime()), "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8 a small picture \xff\xd9").decode()
+    steps = [{"name": n, "picture": picture, "box": {"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4}, "faint": False} for n in ("الكرتون", "القارورة", "الورقة")]
+    job = own.ask("POST", "/api/v1/bench", {"name": "علبة هدية", "plant_id": None, "steps": steps, "packed": '{"v":1,"w":240,"h":180,"strict":true,"steps":[]}'})["id"]
+    for _ in range(2):  # the second time the answer was lost on the way
+        own.ask("POST", f"/api/v1/bench/{job}/count", {"turn": "trial-of-the-installer", "day": day, "done": 12, "caught": 1, "gone": 0, "asked": 2})
+    back = own.ask("GET", f"/api/v1/bench/{job}")
+    assert back["steps"] == steps and [(d["done"], d["caught"], d["asked"]) for d in back["days"]] == [(12, 1, 2)], str(back["days"])
+    own.ask("DELETE", f"/api/v1/bench/{job}")
+    assert own.ask("GET", "/api/v1/bench") == []
+    return "12 pieces, 1 put right after the call"
+
+
 @step("a machine's steps are read from its sticker in the worker's language, and it is written down who learnt them")
 def _() -> str:
     own, anyone = state["owner"], Visitor(f"http://127.0.0.1:{told()['sticker_port']}")

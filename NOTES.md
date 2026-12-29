@@ -1,4 +1,6 @@
-**الجديد في 1.12:** «قوائمك من إكسل»: الآلات وقطع الغيار والمواد والطلبات تدخل من الملف اللي عندك مرة وحدة، بنفس العناوين اللي تستخدمها، عربي أو إنجليزي. توريك وش فهمت قبل ما تضيف، وتقدر تصلّح الخانة الغلط في مكانها. وإذا جبت ملف أحدث بعدين، تحدّث الأعداد. وتقدر تاخذ أي قائمة ملف إكسل.
+**الجديد في 1.13:** «علّمه الشغلة»: سوّ الشغلة مرتين قدّام جوالك، ومن بعدها يتابع معك ويقول وش الخطوة اللي انتست، قبل ما يتقفل الكرتون. يهتز، ويوريك صورة الناقص ومكانه، وينطق اسمه إذا سمّيته. كل شي يصير في الجوال نفسه: يشوف الطاولة مو الناس، وما ينحفظ تصوير. انجرّب على طاولات مرسومة وتسجيل حقيقي قصير، وما انجرّب في مصنع.
+
+**في 1.12:** «قوائمك من إكسل»: الآلات وقطع الغيار والمواد والطلبات تدخل من الملف اللي عندك مرة وحدة، بنفس العناوين اللي تستخدمها، عربي أو إنجليزي. توريك وش فهمت قبل ما تضيف، وتقدر تصلّح الخانة الغلط في مكانها. وإذا جبت ملف أحدث بعدين، تحدّث الأعداد. وتقدر تاخذ أي قائمة ملف إكسل.
 
 **في 1.11:** «المواد»: تكتب مرة وحدة كم تاخذ الحبة من كل مادة وكم الموجود، وتنقص لحالها مع عدّ الخط. وتعرف متى تخلص، وآخر يوم تطلب فيه، وأي طلب عميل ما تكفيه. والرسالة للمورّد جاهزة وترسلها أنت. وإذا جردت المستودع، يقول لك كم يضيع عند الآلة. ومجموعة المحادثة تدري إذا مادة لازم تنطلب. وتصليح: كان لمس السؤال نفسه يختار أول جواب بالغلط.
 
@@ -26,7 +28,9 @@
 يعمل على جهازك أنت، وبيانات مصنعك تبقى فيه. لا يحتاج صلاحيات المدير ولا إنترنت بعد التركيب.
 الملف غير موقّع بشهادة مدفوعة، فقد يعرض ويندوز تنبيهًا قبل التشغيل: «مزيد من المعلومات» ثم «تشغيل على أي حال». قارن بصمة الملف مع `SHA256SUMS.txt` إذا أردت التأكد.
 
-**New in 1.12:** “Lists from Excel”: machines, spare parts, materials and orders come in at once from the file you already have, with the headings you already use, in Arabic or English. It shows what it understood before it adds anything, and a wrong cell can be put right on the spot. A newer file later brings the counts up to date. And every list can be taken away as an Excel file.
+**New in 1.13:** “Teach it the job”: do a job twice in front of your phone, and from then on it follows along and says which step was left out, before the box is closed. It vibrates, shows the missing thing and where it belongs, and says its name if you gave it one. Everything happens on the phone itself: it looks at the bench, not at people, and keeps no film. Tried on drawn benches and one short real recording, never in a factory.
+
+**In 1.12:** “Lists from Excel”: machines, spare parts, materials and orders come in at once from the file you already have, with the headings you already use, in Arabic or English. It shows what it understood before it adds anything, and a wrong cell can be put right on the spot. A newer file later brings the counts up to date. And every list can be taken away as an Excel file.
 
 **In 1.11:** “Materials”: write down once how much of each material goes into one unit and how much is there, and it goes down by itself as the line counts. You know when it runs out, the last day to order, and which customer’s order it isn’t enough for. The message to the supplier is written for you to send. When you count the store, it says how much is wasted at the machine. A chat group hears when something has to be ordered. And a mended fault: touching a question no longer picks its first answer.
 
