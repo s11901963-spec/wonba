@@ -1,0 +1,1 @@
+import{Ba as e,Wn as t,ka as n,vi as r}from"./index-BLfAvd50.js";var i=e(),a=({kind:e,big:a})=>i.jsxs(t,{className:a?`btn big`:`btn`,to:`/lists/${e}`,children:[i.jsx(r,{size:a?19:17,"aria-hidden":!0}),n(`From Excel`)]});export{a as t};
