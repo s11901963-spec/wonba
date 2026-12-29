@@ -22,10 +22,10 @@
     }
   ],
   "android": {
-    "version": "1.12.0",
-    "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-android-1.12.0/",
+    "version": "1.13.0",
+    "at": "https://github.com/s11901963-spec/wonba/releases/download/nexora-android-1.13.0/",
     "name": "NEXORA.apk",
-    "size": 15362767,
-    "sha256": "933e7b9a15f6b9726149077caed55e315a8f1870374682cd68aa7c3dc98e3a0b"
+    "size": 15441007,
+    "sha256": "e6c0dc724c8b0b0a58e5ce6e3bc6467a466dff966b51cbb6f0de78ab8e1d4211"
   }
 }
